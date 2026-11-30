@@ -1,5 +1,6 @@
 import { createFile, Log, MP4BoxBuffer } from 'mp4box'
 import { videoMessage } from './videoMessages'
+import { resolutionAllowed, videoModeOf } from './videoMode'
 
 // Checks a video in the browser before anything is uploaded (specs/002 research R13), with the
 // same rules as the server (research R4). Only the box headers, `ftyp` and `moov` are read, so a
@@ -44,7 +45,28 @@ async function findBoxes(file) {
   return found
 }
 
-/** Parses ftyp + moov with mp4box.js; returns { majorBrand, videoTrack } or null. */
+/** The rotation in degrees from the track header matrix (16.16 fixed point); 0 without one. */
+export function matrixRotation(matrix) {
+  if (!matrix || matrix.length < 2) return 0
+  const a = matrix[0] / 65536
+  const b = matrix[1] / 65536
+  if (!a && !b) return 0
+  return Math.round((Math.atan2(b, a) * 180) / Math.PI)
+}
+
+/** The pixel aspect ratio from the `pasp` box of the track's sample entry, as "h:v", or null. */
+function pixelAspect(mp4, trackId) {
+  try {
+    const trak = mp4.moov?.traks?.find((t) => t.tkhd?.track_id === trackId)
+    const pasp = trak?.mdia?.minf?.stbl?.stsd?.entries?.[0]?.pasp
+    if (!pasp?.hSpacing || !pasp?.vSpacing) return null
+    return `${pasp.hSpacing}:${pasp.vSpacing}`
+  } catch {
+    return null
+  }
+}
+
+/** Parses ftyp + moov with mp4box.js; returns { majorBrand, videoTrack, sampleAspectRatio } or null. */
 async function parseMovie(file, boxes) {
   if (!boxes?.ftyp || !boxes?.moov || boxes.moov.size > MAX_MOOV_BYTES) return null
   const ftyp = await read(file, boxes.ftyp.start, boxes.ftyp.start + boxes.ftyp.size)
@@ -72,7 +94,12 @@ async function parseMovie(file, boxes) {
       resolve(null)
       return
     }
-    resolve({ majorBrand: (mp4.ftyp?.major_brand ?? '').trim(), videoTrack: info.videoTracks?.[0] ?? null })
+    const videoTrack = info.videoTracks?.[0] ?? null
+    resolve({
+      majorBrand: (mp4.ftyp?.major_brand ?? '').trim(),
+      videoTrack,
+      sampleAspectRatio: videoTrack ? pixelAspect(mp4, videoTrack.id) : null,
+    })
   })
 }
 
@@ -83,8 +110,10 @@ function withTimeout(promise) {
 const invalid = (code, settings) => ({ status: 'invalid', code, message: videoMessage(code, settings) })
 
 /**
- * Returns { status: 'ok', width, height } | { status: 'invalid', code, message } |
- * { status: 'unknown' } for one File. `settings` is the answer of upload-settings.
+ * Returns { status: 'ok', width, height, videoMode } | { status: 'invalid', code, message } |
+ * { status: 'unknown' } for one File. `settings` is the answer of upload-settings. The type
+ * ('360' or 'flat') follows the same rule as the server (specs/012 FR-001, FR-003); the server
+ * decides it again after the upload.
  */
 export async function checkVideo(file, settings) {
   if (!/\.mp4$/i.test(file.name)) return invalid('video_unsupported_format', settings)
@@ -105,7 +134,10 @@ export async function checkVideo(file, settings) {
 
   const width = track.video?.width ?? track.track_width
   const height = track.video?.height ?? track.track_height
-  if (!width || !height || width !== 2 * height) return invalid('video_not_360', settings)
-  if (width > settings.maxWidth || height > settings.maxHeight) return invalid('video_resolution_too_high', settings)
-  return { status: 'ok', width, height }
+  if (!width || !height) return invalid('video_unreadable', settings)
+  const videoMode = videoModeOf({ width, height, sampleAspectRatio: movie.sampleAspectRatio, rotation: matrixRotation(track.matrix) })
+  if (!resolutionAllowed({ width, height, videoMode }, settings)) {
+    return invalid('video_resolution_too_high', { ...settings, videoMode })
+  }
+  return { status: 'ok', width, height, videoMode }
 }

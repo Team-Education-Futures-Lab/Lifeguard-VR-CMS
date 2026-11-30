@@ -66,7 +66,7 @@ describe('toEditor', () => {
 
   it('keeps video details apart, also for a video that is no longer available', () => {
     expect(toEditor(doc).stepVideos).toEqual({
-      17: { name: 'Zwembad', durationSeconds: 95, thumbnailUrl: '/api/organisation/courses/12/steps/101/videos/17/thumbnail', available: false, keptByLiveVersion: false, keptFromOriginal: false },
+      17: { name: 'Zwembad', durationSeconds: 95, thumbnailUrl: '/api/organisation/courses/12/steps/101/videos/17/thumbnail', available: false, keptByLiveVersion: false, keptFromOriginal: false, videoMode: null },
     })
   })
 

@@ -89,3 +89,18 @@ describe('libraryView', () => {
     expect(result.length).toBeGreaterThan(0)
   })
 })
+
+describe('filter on type (specs/012 FR-011)', () => {
+  const MIXED = [
+    video(1, 'Bad', { videoMode: '360' }),
+    video(2, 'Telefoon', { videoMode: 'flat', owner: other }),
+    video(3, 'Duik', { videoMode: 'flat' }),
+  ]
+  it('keeps only videos of the chosen type, together with the other filters', () => {
+    expect(ids(filterVideos(MIXED, { videoMode: 'all' }))).toEqual([1, 2, 3])
+    expect(ids(filterVideos(MIXED, { videoMode: '360' }))).toEqual([1])
+    expect(ids(filterVideos(MIXED, { videoMode: 'flat' }))).toEqual([2, 3])
+    expect(ids(filterVideos(MIXED, { videoMode: 'flat', ownership: 'own' }))).toEqual([3])
+    expect(ids(libraryView(MIXED, { query: 'tele', ownership: 'all', videoMode: 'flat' }))).toEqual([2])
+  })
+})

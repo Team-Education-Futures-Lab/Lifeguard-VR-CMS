@@ -293,7 +293,9 @@ niet meer in de bibliotheek staat, terwijl het bestand en de gegevens nog bestaa
 - **FR-002**: Het systeem MUST alleen MP4-bestanden met H.264-video accepteren. MOV, H.265 en
   andere formaten of codecs MUST geweigerd worden. Bij een verkeerd bestandstype is de melding
   "Dit bestandstype kan niet worden gebruikt. Kies een MP4-video (de bestandsnaam eindigt op .mp4)."; bij een verkeerde codec "Deze video is op een manier opgeslagen die de VR-bril niet kan afspelen. Sla de video in je bewerkingsprogramma opnieuw op als MP4 met de instelling ‘H.264’."
-- **FR-003**: Het systeem MUST alleen 360°-video's accepteren: het beeld MUST precies twee keer
+- **FR-003** *(vervangen door spec 012, FR-001, 2026-11-30: een video met een andere verhouding
+  wordt een platte video in plaats van geweigerd; de melding "Dit is geen 360°-video" bestaat niet
+  meer)*: Het systeem MUST alleen 360°-video's accepteren: het beeld MUST precies twee keer
   zo breed als hoog zijn (equirectangulair). 360°-metadata in het bestand is niet vereist. Een
   video met een andere verhouding MUST geweigerd worden met de melding "Dit is geen 360°-video. Kies een video die met een 360°-camera is gemaakt; zo'n beeld is twee keer zo breed als hoog."
 - **FR-002a**: Het geluidsspoor MUST NOT gecontroleerd worden: een video zonder geluid of met

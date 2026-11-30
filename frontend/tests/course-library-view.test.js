@@ -16,12 +16,12 @@ const OTHER = { id: 4, name: 'Brandweer Noord', isOwn: false }
 const COURSES = [
   {
     id: 11, name: 'Redden in open water', description: 'Stroming en golven.\nVoor gevorderden.', owner: OTHER,
-    versionNumber: 3, publishedAt: '2026-11-20T09:12:00.000Z', stepCount: 14, videoCount: 6,
+    versionNumber: 3, publishedAt: '2026-11-20T09:12:00.000Z', stepCount: 14, videoCount: 6, videoMode: 'flat',
     thumbnailUrl: '/api/organisation/course-library/11/thumbnail',
   },
   {
     id: 12, name: 'Duiken', description: null, owner: OWN, versionNumber: 1, publishedAt: '2026-11-22T10:00:00.000Z',
-    stepCount: 1, videoCount: 1, thumbnailUrl: null, visibility: 'selective', accessOrganisations: [{ id: 4, name: 'Brandweer Noord' }],
+    stepCount: 1, videoCount: 1, videoMode: '360', thumbnailUrl: null, visibility: 'selective', accessOrganisations: [{ id: 4, name: 'Brandweer Noord' }],
   },
 ]
 
@@ -201,5 +201,21 @@ describe('taking over a course', () => {
     await openWindow(wrapper, 'Duiken')
     expect(wrapper.get('[data-test="details-receivers"]').text()).toBe('1 organisatie: Brandweer Noord')
     expect(wrapper.find('[data-test="add-course"]').exists()).toBe(false)
+  })
+})
+
+describe('type of a course in the library (specs/012 FR-013)', () => {
+  it('shows "360°" or "Plat" and filters on the type, cleared with the other filters', async () => {
+    const wrapper = await mountView()
+    expect(cards(wrapper).map((c) => c.find('[data-test="video-mode"]').text())).toEqual(['360°', 'Plat'])
+    await wrapper.find('[data-test="video-mode-filter"]').setValue('flat')
+    expect(cards(wrapper).map((c) => c.find('.name').text())).toEqual(['Redden in open water'])
+    await wrapper.find('[data-test="video-mode-filter"]').setValue('360')
+    await wrapper.find('[data-test="ownership-others"]').trigger('click')
+    expect(cards(wrapper)).toHaveLength(0)
+    const clear = wrapper.findAll('button').find((b) => /wissen/i.test(b.text()))
+    await clear.trigger('click')
+    expect(wrapper.find('[data-test="video-mode-filter"]').element.value).toBe('all')
+    expect(cards(wrapper)).toHaveLength(2)
   })
 })

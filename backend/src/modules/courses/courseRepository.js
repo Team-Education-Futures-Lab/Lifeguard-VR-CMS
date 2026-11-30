@@ -1,4 +1,5 @@
 import { db } from '../../db/knex.js'
+import { versionVideoMode } from '../../lib/videoMode.js'
 import { visibleVideosQuery } from '../videos/videoRepository.js'
 
 // Queries from specs/004 data-model.md. Every function takes the organisation id explicitly; it
@@ -273,8 +274,29 @@ export async function videoFiles(videoIds, trx = db) {
   if (videoIds.length === 0) return new Map()
   const rows = await trx('Video')
     .whereIn('id', videoIds)
-    .select('id', 'storageKey', 'thumbnailStorageKey', 'fileSizeBytes', 'durationSeconds')
+    .select('id', 'storageKey', 'thumbnailStorageKey', 'fileSizeBytes', 'durationSeconds', 'videoMode')
   return new Map(rows.map((row) => [row.id, { ...row, fileSizeBytes: Number(row.fileSizeBytes) }]))
+}
+
+/**
+ * The type of videos, Map videoId → '360' | 'flat' (specs/012). Not filtered on deletedAt,
+ * visibility or VideoAccess: every video in a version counts for its type (spec, decision 2).
+ */
+export async function videoModes(videoIds, trx = db) {
+  const ids = [...new Set(videoIds)].filter((id) => id !== null && id !== undefined)
+  if (ids.length === 0) return new Map()
+  const rows = await trx('Video').whereIn('id', ids).select('id', 'videoMode')
+  return new Map(rows.map((row) => [row.id, row.videoMode]))
+}
+
+/**
+ * The type of several versions from contents of versionContents, in one query: Map versionId →
+ * '360' | 'flat' | 'mixed' | null (specs/012 data-model.md).
+ */
+export async function versionVideoModes(contents, trx = db) {
+  const videoIds = [...contents.values()].flatMap(({ steps }) => steps.map((step) => step.videoId))
+  const modes = await videoModes(videoIds, trx)
+  return new Map([...contents].map(([versionId, { steps }]) => [versionId, versionVideoMode(steps, modes)]))
 }
 
 /** Whether a video is used by a step of one of these versions (specs/007 data-model.md). */
@@ -380,7 +402,7 @@ export async function stepVideos(versionId, trx = db) {
   const rows = await trx('CourseStep as s')
     .join('Video as v', 'v.id', 's.videoId')
     .where('s.courseVersionId', versionId)
-    .select('s.id as stepId', 'v.id', 'v.name', 'v.durationSeconds', 'v.thumbnailStorageKey')
+    .select('s.id as stepId', 'v.id', 'v.name', 'v.durationSeconds', 'v.thumbnailStorageKey', 'v.videoMode')
   return new Map(rows.map((row) => [row.stepId, row]))
 }
 

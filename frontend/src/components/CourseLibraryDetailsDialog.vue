@@ -12,6 +12,7 @@ import { confirmDialog, toast } from '../lib/ui'
 import { useCourseReferences } from '../stores/courseReferences'
 import Modal from './Modal.vue'
 import OwnerPill from './OwnerPill.vue'
+import VideoModePill from './VideoModePill.vue'
 
 const props = defineProps({ course: { type: Object, required: true } })
 const emit = defineEmits(['close', 'filter-owner', 'added', 'unavailable'])
@@ -65,7 +66,7 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
     <div class="view" data-test="library-details">
       <img v-if="course.thumbnailUrl" class="th" :src="course.thumbnailUrl" :alt="course.name" />
       <div v-else class="th placeholder" aria-hidden="true" />
-      <p class="owner"><OwnerPill :owner="course.owner" subject="course" @filter="emit('filter-owner', $event)" /></p>
+      <p class="owner"><OwnerPill :owner="course.owner" subject="course" @filter="emit('filter-owner', $event)" /> <VideoModePill :mode="course.videoMode" /></p>
       <p v-if="course.description" class="description" data-test="details-description">{{ course.description }}</p>
       <dl class="facts">
         <dt>Versie</dt>

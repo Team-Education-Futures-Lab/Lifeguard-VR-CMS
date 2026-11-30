@@ -34,6 +34,40 @@ nieuwe versies; meegekregen video's blijven werken, ook na beperken. Van de hand
 bevonden (resultaten in de quickstart). Scenario 4 (Quest) is op 2026-11-27 getest. Nog open: de
 SQL-controle uit de quickstart.
 
+## Platte video's naast 360°-video's (FR-19, spec 012) — gebouwd
+
+Wens van de stakeholder (2026-11-30): ook gewone, platte video's gebruiken, handig voor demo's.
+Vastgelegd in `docs/requirements.docx` als FR-19 (CMS) en FR-10-VR (Quest); FR-13 verwijst ernaar.
+Spec 012 (`specs/012-flat-video-mode`) is op 2026-11-30 gespecificeerd, verduidelijkt, gepland,
+geanalyseerd en gebouwd. De geautomatiseerde tests slagen (backend, frontend en de e2e-tests van 002,
+004, 006, 009, 010, 011 en 012). De handmatige scenario's 1–8 van
+`specs/012-flat-video-mode/quickstart.md` (taak T069) zijn op 2026-11-30 goed bevonden. Na de test
+toont de videokeuze bij video's van het andere soort alleen nog het label "360°"/"Plat" (geen
+tussenkop en uitlegzin meer). Wensen uit de test staan hieronder: eigen cursussen in de
+cursusbibliotheek, zoeken op "plat"/"360" en het drukke venster van een overgenomen cursus (UI-refactor). Kern: het CMS
+bepaalt het type bij het uploaden (beeld zoals je het ziet precies 2:1 = 360°, anders plat; ligt
+daarna vast), een cursus is nooit gemengd, labels en filters in bibliotheken en overzicht, en
+`videoMode` per cursus in de Quest-API. Het contract van spec 007 is al bijgewerkt. Daarna volgt de
+Quest-spec (zie `docs/backlog-quest-app.md`, "Platte video's (pancake mode)").
+
+## Eigen cursussen in de cursusbibliotheek tonen, apart van de rest
+
+Uit de handmatige test van spec 012 (2026-11-30, stap 4). Wens: in de cursusbibliotheek ook alle
+eigen cursussen tonen, niet alleen de eigen cursussen die gedeeld zijn, duidelijk gescheiden van de
+cursussen van andere organisaties (bijvoorbeeld onder een eigen balk of kop). Nu staat een eigen
+cursus er alleen in als hij "Algemeen beschikbaar" of "Selectief beschikbaar" is (spec 009, FR-014).
+Uitzoeken: wat bij een eigen cursus zonder live versie (alleen concept) of met "Alleen eigen
+organisatie" staat, of de filters en zoeken over beide delen werken, en of een aangepaste kopie
+(spec 011, nooit in de bibliotheek) er dan wel in hoort als eigen cursus.
+
+## Zoeken op "plat" of "360" in de video- en cursusbibliotheek
+
+Uit de handmatige test van spec 012 (2026-11-30, stap 6). Het filter "Soort video" werkt, maar wie
+"plat" of "360" in het zoekveld typt, krijgt niets (zoeken kijkt alleen naar naam, beschrijving en
+organisatie). Wens: zoeken vindt ook het soort video, in de videobibliotheek, de cursusbibliotheek en
+de videokeuze van de editor (bijvoorbeeld "plat", "platte", "360", "360°"). Let op dat een naam met
+"360" erin dan ook gevonden wordt; dat is waarschijnlijk prima.
+
 ## Koppeling tussen oude en nieuwe cursus op de Quest na aanpassen
 
 Besloten bij spec 011 (2026-11-27, research R7): de Quest-API verandert niet. Na "Aanpassen" ziet een
@@ -153,6 +187,13 @@ Wat er nu in de editor kan staan (`frontend/src/editor/`):
   - De hint "Jullie hebben al een aangepaste kopie van deze cursus" in het venster van de
     bibliotheek (handmatige test 011, scenario 11: kan duidelijker).
   - De vensters van een overgenomen cursus.
+  - **Het venster van een overgenomen cursus is echt heel druk** (handmatige test spec 012,
+    2026-11-30, stap 7): thumbnail, pil "Overgenomen van", label 360°/Plat, beschrijving, vijf
+    gegevens, de uitleg over een nieuwe versie, de waarschuwing over een ander soort video en
+    drie knoppen staan allemaal in één venster. Bij de refactor dit venster als eerste opnieuw
+    indelen.
+- **Labels sinds spec 012**: "360°"/"Plat" in de kop van de editor en in de videokeuze; bij het
+  opnieuw indelen van de kop meenemen.
 
 ## Waarschuwing bij delen: ook de al gedeelde video's tonen
 
@@ -229,6 +270,27 @@ Aangevuld bij spec 010 (2026-11-27, research R7): een cursus met zijn versies ma
 `OrganisationCourse`-rij van een actieve organisatie (verwijzing, `isOwner = FALSE`) er nog naar
 wijst. Een versie die een verwijzing als `courseVersionId` heeft, moet altijd blijven, ook als het
 geen live versie meer is.
+
+## QR-code bij Quest koppelen
+
+Wens van 2026-11-30, voor de Quest-app (zie `docs/backlog-quest-app.md`, "Koppelen met een QR-code
+(passthrough)"). Op de pagina "Quest koppelen" naast de koppelcode een QR-code tonen die alleen die
+koppelcode bevat, zodat een Quest 3/3S hem met de camera kan scannen. Een Quest 2 blijft de koppelcode
+intypen; het API-contract (spec 007) verandert niet. De QR-code wordt in de browser gemaakt en verandert
+mee als de koppelcode vernieuwd wordt.
+
+## Overzicht van alle video's voor de beheerder
+
+Wens van 2026-11-30. De beheerder heeft nu geen functies voor video's of cursussen (specs 009–011:
+"de beheerder krijgt hier geen functies voor"). Wens: een overzicht van alle video's in het CMS, van
+alle organisaties, met eigenaar, grootte, beschikbaarheid en waar ze gebruikt worden, zodat de beheerder
+een goed beeld heeft van wat er daadwerkelijk op het CMS (en de schijf van de VPS) staat. De beheerder
+kan er ook video's verwijderen, maar alleen met toestemming van of in overleg met de organisatie waar de
+video van is. Uitzoeken: hoe die toestemming of communicatie gaat (een verzoek dat de organisatie in
+het CMS bevestigt, of een melding achteraf), wat verwijderen betekent voor cursussen en overgenomen
+versies die de video gebruiken (constitutie V, FR-13, FR-14), en of het in het actielogboek komt.
+Hangt samen met "Zien waar een verwijderde video nog gebruikt wordt" en "Cursussen en video's van
+verwijderde cursussen echt opruimen".
 
 ## Zien waar een verwijderde video nog gebruikt wordt
 

@@ -1,0 +1,28 @@
+{
+  "description": "Shared cases for the video type and resolution rules (specs/012 research R1-R3). Used by backend/tests/unit/videoMode.test.js and frontend/tests/video-mode.test.js, so the browser and the server stay equal.",
+  "limits": { "maxWidth": 5760, "maxHeight": 2880 },
+  "cases": [
+    { "name": "360, 4K", "width": 3840, "height": 1920, "videoMode": "360", "allowed": true },
+    { "name": "360, exactly the maximum", "width": 5760, "height": 2880, "videoMode": "360", "allowed": true },
+    { "name": "360, above the maximum", "width": 6144, "height": 3072, "videoMode": "360", "allowed": false },
+    { "name": "360, small", "width": 512, "height": 256, "videoMode": "360", "allowed": true },
+    { "name": "360, square pixels written as 1:1", "width": 1024, "height": 512, "sampleAspectRatio": "1:1", "videoMode": "360", "allowed": true },
+    { "name": "360, rotation 180 keeps the shape", "width": 1024, "height": 512, "rotation": 180, "videoMode": "360", "allowed": true },
+    { "name": "flat, full HD landscape", "width": 1920, "height": 1080, "videoMode": "flat", "allowed": true },
+    { "name": "flat, full HD portrait", "width": 1080, "height": 1920, "videoMode": "flat", "allowed": true },
+    { "name": "flat, 4K portrait phone video", "width": 2160, "height": 3840, "videoMode": "flat", "allowed": true },
+    { "name": "flat, 4K landscape", "width": 3840, "height": 2160, "videoMode": "flat", "allowed": true },
+    { "name": "flat, square", "width": 1024, "height": 1024, "videoMode": "flat", "allowed": true },
+    { "name": "flat, 16:9 small", "width": 640, "height": 360, "videoMode": "flat", "allowed": true },
+    { "name": "flat, tiny (no minimum)", "width": 160, "height": 90, "videoMode": "flat", "allowed": true },
+    { "name": "flat, portrait at the limit", "width": 2880, "height": 5760, "videoMode": "flat", "allowed": true },
+    { "name": "flat, short side above the limit", "width": 3000, "height": 3000, "videoMode": "flat", "allowed": false },
+    { "name": "flat, long side above the limit", "width": 6000, "height": 1000, "videoMode": "flat", "allowed": false },
+    { "name": "flat, 8K", "width": 7680, "height": 4320, "videoMode": "flat", "allowed": false },
+    { "name": "2:1 stored, rotated 90: shown upright, so flat", "width": 1920, "height": 960, "rotation": 90, "videoMode": "flat", "allowed": true },
+    { "name": "2:1 stored, rotated -90 (270): flat", "width": 1920, "height": 960, "rotation": -90, "videoMode": "flat", "allowed": true },
+    { "name": "1:2 stored, rotated 90: shown 2:1, still flat (360 cameras never rotate)", "width": 960, "height": 1920, "rotation": 90, "videoMode": "flat", "allowed": true },
+    { "name": "2:1 with non-square pixels: flat", "width": 1440, "height": 720, "sampleAspectRatio": "4:3", "videoMode": "flat", "allowed": true },
+    { "name": "2:1 with 0:1 pixel ratio means square: 360", "width": 1440, "height": 720, "sampleAspectRatio": "0:1", "videoMode": "360", "allowed": true }
+  ]
+}

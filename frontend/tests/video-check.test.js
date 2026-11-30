@@ -19,13 +19,29 @@ describe('checkVideo with the shared test videos', () => {
     ['valid-silent-1024x512.mp4', 1024, 512],
     ['valid-opus-audio-512x256.mp4', 512, 256],
     ['valid-max-5760x2880.mp4', 5760, 2880],
-  ])('accepts %s', async (name, width, height) => {
-    expect(await checkVideo(await fixtureFile(name), SETTINGS)).toEqual({ status: 'ok', width, height })
+  ])('accepts %s as a 360° video', async (name, width, height) => {
+    expect(await checkVideo(await fixtureFile(name), SETTINGS)).toEqual({ status: 'ok', width, height, videoMode: '360' })
+  })
+
+  // specs/012 FR-001: the same type as the server decides for the same file.
+  it.each([
+    ['not-360-640x360.mp4', 640, 360],
+    ['square-1024x1024.mp4', 1024, 1024],
+    ['portrait-360x640.mp4', 360, 640],
+    ['rotated-512x256.mp4', 512, 256],
+  ])('accepts %s as a flat video', async (name, width, height) => {
+    expect(await checkVideo(await fixtureFile(name), SETTINGS)).toEqual({ status: 'ok', width, height, videoMode: 'flat' })
+  })
+
+  it('rejects a flat video whose short side is above the limit, naming both orientations (FR-002a)', async () => {
+    expect(await checkVideo(await fixtureFile('flat-too-large-3000x3000.mp4'), SETTINGS)).toEqual({
+      status: 'invalid',
+      code: 'video_resolution_too_high',
+      message: videoMessage('video_resolution_too_high', { ...SETTINGS, videoMode: 'flat' }),
+    })
   })
 
   it.each([
-    ['not-360-640x360.mp4', 'video_not_360'],
-    ['square-1024x1024.mp4', 'video_not_360'],
     ['too-large-6144x3072.mp4', 'video_resolution_too_high'],
     ['h265-512x256.mp4', 'video_unsupported_codec'],
     ['quicktime-512x256.mp4', 'video_unsupported_format'],
@@ -56,13 +72,13 @@ describe('checkVideo limits from the settings', () => {
     expect(result).toEqual({
       status: 'invalid',
       code: 'video_resolution_too_high',
-      message: videoMessage('video_resolution_too_high', { maxWidth: 1000, maxHeight: 500 }),
+      message: videoMessage('video_resolution_too_high', { ...SETTINGS, maxWidth: 1000, maxHeight: 500, videoMode: '360' }),
     })
     expect(result.message).toContain('maximaal 1000 × 500 beeldpunten')
   })
 
   it('finds the moov box when it is at the end of the file', async () => {
     // quicktime-512x256.mp4 and not-360 were made without +faststart: moov after mdat.
-    expect(await checkVideo(await fixtureFile('not-360-640x360.mp4'), SETTINGS)).toMatchObject({ code: 'video_not_360' })
+    expect(await checkVideo(await fixtureFile('not-360-640x360.mp4'), SETTINGS)).toEqual({ status: 'ok', width: 640, height: 360, videoMode: 'flat' })
   })
 })

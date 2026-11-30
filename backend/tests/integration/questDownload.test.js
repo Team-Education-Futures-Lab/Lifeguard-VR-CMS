@@ -44,6 +44,8 @@ describe('GET /api/quest/v1/courses/:courseId', () => {
       publishedAt: '2026-11-20T10:00:00.000Z',
       // specs/008: the route starts with a question whose answer A leads to `own`.
       thumbnailUrl: `/api/quest/v1/courses/${course.courseId}/thumbnail?v=1`,
+      // specs/012 FR-014: the videos of this version are 360°.
+      videoMode: '360',
       startStepId: q.id,
       steps: [
         { id: v1.id, type: 'video', videoId: own.id, nextStepId: null },

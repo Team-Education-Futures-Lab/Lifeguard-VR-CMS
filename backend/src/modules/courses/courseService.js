@@ -6,6 +6,7 @@ import { sameContent } from '../../lib/courseContent.js'
 import { MESSAGES, validateCourseFields, validateDraft } from '../../lib/courseDraft.js'
 import { sharedVideosWarning as videosToConfirm } from '../../lib/courseSharing.js'
 import { parseOrganisationIds, validateAccessOrganisations, validateVisibility } from '../../lib/videoChoices.js'
+import { MIXED_VIDEO_MODES_MESSAGE, versionVideoMode } from '../../lib/videoMode.js'
 import { receiversOf } from '../courseReferences/courseReferenceRepository.js'
 import * as repo from './courseRepository.js'
 
@@ -27,6 +28,8 @@ function toStepVideo(courseId, stepId, row, library, liveVideoIds, grantedVideoI
     thumbnailUrl: row.thumbnailStorageKey
       ? `/api/organisation/courses/${courseId}/steps/${stepId}/videos/${row.id}/thumbnail`
       : null,
+    // '360' or 'flat': the editor and the completeness check need it (specs/012 research R6).
+    videoMode: row.videoMode,
     available: library.has(row.id),
     keptByLiveVersion: liveVideoIds.has(row.id),
     keptFromOriginal: grantedVideoIds.has(row.id),
@@ -53,12 +56,19 @@ async function publicationInfo(courses, organisationId, trx = db) {
   const library = await repo.libraryVideoIds(organisationId, [...new Set([...liveVideos.values()].flatMap((set) => [...set]))], trx)
   // Videos an own copy got from its original are not unavailable (specs/011 FR-014).
   const granted = await repo.grantedVideoIds(ids, trx)
+  // The type of the draft and of the live version (specs/012 FR-012), in one query.
+  const modes = await repo.versionVideoModes(contents, trx)
 
   const info = new Map()
   for (const course of courses) {
     const version = live.get(course.id)
     const liveVideoIds = liveVideos.get(course.id) ?? new Set()
-    const base = { lastPublishedVersionNumber: latest.get(course.id)?.versionNumber ?? null, liveVideoIds }
+    const base = {
+      lastPublishedVersionNumber: latest.get(course.id)?.versionNumber ?? null,
+      liveVideoIds,
+      videoMode: modes.get(course.versionId) ?? null,
+      liveVideoMode: version ? (modes.get(version.id) ?? null) : null,
+    }
     if (!version) {
       info.set(course.id, { ...base, status: 'draft', publication: null })
       continue
@@ -96,6 +106,9 @@ async function toDraftDocument(course, organisationId, trx) {
     status: info.status,
     publication: info.publication,
     lastPublishedVersionNumber: info.lastPublishedVersionNumber,
+    // The type of the draft: '360', 'flat' or null without videos (specs/012 FR-012).
+    videoMode: info.videoMode,
+    liveVideoMode: info.liveVideoMode,
     availability: await repo.courseAvailability(course.id, trx),
     // Who took this course over (specs/010 FR-019); only the owner gets this document.
     receivers: (await receiversOf([course.id], trx)).get(course.id) ?? [],
@@ -143,7 +156,7 @@ export async function listCourses(organisationId) {
   const receivers = await receiversOf(rows.map((row) => row.id))
   const basedOn = await repo.basedOnOf(rows.map((row) => row.id))
   return rows.map((row) => {
-    const { status, publication, lastPublishedVersionNumber } = info.get(row.id)
+    const { status, publication, lastPublishedVersionNumber, videoMode, liveVideoMode } = info.get(row.id)
     return {
       id: row.id,
       name: row.name,
@@ -153,6 +166,9 @@ export async function listCourses(organisationId) {
       status,
       publication,
       lastPublishedVersionNumber,
+      // specs/012 FR-012: the type of the draft, and of the live version for the status.
+      videoMode,
+      liveVideoMode,
       visibility: row.visibility,
       receiverCount: receivers.get(row.id)?.length ?? 0,
       basedOn: basedOn.get(row.id) ?? null,
@@ -308,6 +324,15 @@ async function lockCurrentDraft(courseId, organisationId, trx) {
   return course
 }
 
+/**
+ * A course is never mixed (specs/012 FR-008, research R5): the videos of the new draft, also soft
+ * deleted, restricted or granted ones, are all 360° or all flat. Otherwise nothing is saved.
+ */
+async function checkVideoModes(steps, trx) {
+  const modes = await repo.videoModes(steps.map((step) => step.videoId), trx)
+  if (versionVideoMode(steps, modes) === 'mixed') throw validationError({ steps: MIXED_VIDEO_MODES_MESSAGE })
+}
+
 function saveDraftTransaction(courseId, organisationId, draft) {
   return db.transaction(async (trx) => {
     const course = await lockDraft(courseId, organisationId, trx)
@@ -318,6 +343,7 @@ function saveDraftTransaction(courseId, organisationId, draft) {
     const storedAnswers = await repo.listAnswers(storedSteps.map((step) => step.id), trx)
     checkIds(draft.steps, storedSteps, storedAnswers)
     await checkVideos(draft.steps, storedSteps, organisationId, trx)
+    await checkVideoModes(draft.steps, trx)
 
     const keep = new Set(draft.steps.filter((step) => step.id !== undefined).map((step) => step.id))
     await repo.deleteSteps(trx, storedSteps.filter((step) => !keep.has(step.id)).map((step) => step.id))

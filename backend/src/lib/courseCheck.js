@@ -16,6 +16,7 @@ export const CHECK_MESSAGES = {
   videoUnavailable: () => 'Video niet meer beschikbaar: kies een andere.',
   noQuestion: () => 'Vul de vraag in',
   emptyAnswer: (letter) => `Antwoord ${letter} is leeg`,
+  mixedVideoModes: () => "Gebruik in één cursus alleen 360°-video's of alleen platte video's.",
 }
 
 /** The next steps of a step: the next step of a video, the connected answers of a question. */
@@ -65,6 +66,10 @@ export function checkCourse(draft, { libraryVideoIds = new Set(), liveVideoIds =
       })
     }
   }
+
+  // A course is never mixed (specs/012 FR-009): every video 360° or every video flat.
+  const modes = new Set(steps.filter((step) => step.stepType === 'video' && step.video?.videoMode).map((step) => step.video.videoMode))
+  if (modes.size > 1) add('mixedVideoModes')
 
   // Without a start everything is unreachable: only ask for a start (specs/005 FR-010).
   const byId = new Map(steps.map((step) => [step.id, step]))

@@ -150,6 +150,8 @@ export async function seedUsabilityVideos(bigLoginCode, total) {
           fileSizeBytes: randomInt(150, 4000) * 1024 ** 2,
           durationSeconds: randomInt(20, 600),
           visibility,
+          // About one in five is flat (specs/012), for the type label and filter.
+          videoMode: Math.random() < 0.2 ? 'flat' : '360',
           // Spread over the last year, so sorting on date shows a realistic mix.
           uploadedAt: new Date(Date.now() - randomInt(0, 365 * 24 * 60) * 60 * 1000),
         })

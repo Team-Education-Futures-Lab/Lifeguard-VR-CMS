@@ -4,10 +4,14 @@
 // editor's stepVideos map, so a video that is no longer available still shows (FR-016).
 // A search field filters on name, description and owner, the same search as the library, and
 // long names wrap instead of being cut off (FR-014b).
+// A course is never mixed (specs/012 FR-007): videos of the other type are listed last, switched
+// off, with only their type label ("360°" or "Plat"); the reason is the tooltip (handmatige test
+// 2026-11-30: no extra text). The step a video is chosen for does not count for the type.
 import { ref, computed, onMounted } from 'vue'
 import { listVideos } from '../api/videos'
 import { filterVideos } from '../lib/videoLibrary'
 import { formatDuration } from '../lib/util'
+import VideoModePill from '../components/VideoModePill.vue'
 import { useEditor } from './context'
 
 const props = defineProps({ node: Object, idBase: { type: String, default: 'vp' } })
@@ -18,6 +22,16 @@ const loadState = ref('loading') // loading | ready | error
 const current = computed(() => (props.node.videoId ? ed.stepVideos[props.node.videoId] : null))
 const query = ref('')
 const shown = computed(() => filterVideos(videos.value, { query: query.value }))
+// The type of the course without this step: null (or 'mixed') means every video fits.
+const courseMode = computed(() => ed.videoModeFor(props.node.id))
+const fits = (v) => !courseMode.value || courseMode.value === 'mixed' || !v.videoMode || v.videoMode === courseMode.value
+const fitting = computed(() => shown.value.filter(fits))
+const notFitting = computed(() => shown.value.filter((v) => !fits(v)))
+const notFittingReason = computed(() =>
+  courseMode.value === '360'
+    ? "Platte video: deze cursus gebruikt 360°-video's."
+    : "360°-video: deze cursus gebruikt platte video's.",
+)
 
 async function load() {
   loadState.value = 'loading'
@@ -32,6 +46,7 @@ onMounted(load)
 
 // Replacing a video that can no longer be picked asks first (FR-020b); cancel closes the list.
 async function choose(video) {
+  if (!fits(video)) return
   await ed.chooseVideo(props.node, video)
   picking.value = false
   query.value = ''
@@ -63,13 +78,20 @@ function cancel() {
       :id="idBase + '-search'"
       data-test="video-search"
     />
+    <p
+      v-if="(!current || picking) && loadState === 'ready' && !courseMode && videos.some((v) => v.videoMode === 'flat') && videos.some((v) => v.videoMode === '360')"
+      class="hint muted small"
+      data-test="video-mode-hint"
+    >
+      Je kunt 360°-video's of platte video's kiezen. Een cursus gebruikt één soort.
+    </p>
     <ul v-if="!current || picking" class="options">
       <li v-if="loadState === 'loading'" class="muted small empty">Video's laden…</li>
       <li v-else-if="loadState === 'error'" class="muted small empty">
         De video's konden niet worden geladen. <button class="btn btn-sm btn-ghost" @click="load">Opnieuw</button>
       </li>
       <template v-else>
-        <li v-for="v in shown" :key="v.id">
+        <li v-for="v in fitting" :key="v.id">
           <button class="opt" :class="{ on: v.id === node.videoId }" :title="v.name" data-test="video-option" @click="choose(v)">
             <span class="th" :style="{ backgroundImage: `url(${v.thumbnailUrl})` }"></span>
             <span class="info">
@@ -79,10 +101,29 @@ function cancel() {
               <span class="meta">
                 <span class="muted small">{{ formatDuration(v.durationSeconds ?? 0) }}</span>
                 <span class="owner" :class="{ own: v.owner.isOwn }" :title="v.owner.isOwn ? null : v.owner.name">{{ v.owner.isOwn ? 'Eigen' : v.owner.name }}</span>
+                <VideoModePill :mode="v.videoMode" />
               </span>
             </span>
           </button>
         </li>
+        <template v-if="notFitting.length">
+          <li v-for="v in notFitting" :key="v.id">
+            <button
+              type="button"
+              class="opt off"
+              aria-disabled="true"
+              :title="notFittingReason"
+              data-test="video-option-off"
+              @click.prevent
+            >
+              <span class="th" :style="{ backgroundImage: `url(${v.thumbnailUrl})` }"></span>
+              <span class="info">
+                <span class="name">{{ v.name }}</span>
+                <span class="meta"><VideoModePill :mode="v.videoMode" /></span>
+              </span>
+            </button>
+          </li>
+        </template>
         <li v-if="!videos.length" class="muted small empty">Nog geen video’s. Upload ze bij Video’s.</li>
         <li v-else-if="!shown.length" class="muted small empty" data-test="video-search-empty">
           Geen video’s gevonden voor “{{ query.trim() }}”.
@@ -129,6 +170,9 @@ function cancel() {
 .opt:hover { background: var(--surface-2); }
 .opt.on { background: var(--brand-soft); }
 .empty { padding: 8px; }
+.hint { margin: 0 0 6px; }
+.opt.off { cursor: not-allowed; opacity: 0.6; }
+.opt.off:hover { background: transparent; }
 .owner {
   min-width: 0;
   overflow: hidden;

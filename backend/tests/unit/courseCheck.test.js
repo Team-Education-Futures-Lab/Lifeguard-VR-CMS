@@ -56,6 +56,7 @@ describe('the messages', () => {
     expect(CHECK_MESSAGES.videoUnavailable()).toBe('Video niet meer beschikbaar: kies een andere.')
     expect(CHECK_MESSAGES.noQuestion()).toBe('Vul de vraag in')
     expect(CHECK_MESSAGES.emptyAnswer('A')).toBe('Antwoord A is leeg')
+    expect(CHECK_MESSAGES.mixedVideoModes()).toBe("Gebruik in één cursus alleen 360°-video's of alleen platte video's.")
   })
 
   it('carry the answer letter', () => {

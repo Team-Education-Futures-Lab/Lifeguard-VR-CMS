@@ -39,6 +39,7 @@ describe('GET /api/quest/v1/courses', () => {
       'publishedAt',
       'thumbnailUrl',
       'versionNumber',
+      'videoMode',
     ])
     // specs/008 FR-006: the address carries the version number of the live version.
     expect(courses[0].thumbnailUrl).toBe(`/api/quest/v1/courses/${live.courseId}/thumbnail?v=1`)

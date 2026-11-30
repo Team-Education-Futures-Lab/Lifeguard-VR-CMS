@@ -9,6 +9,7 @@ import {
   newVersionLabel,
   noticeCountLabel,
   receiversSentence,
+  videoModeChangeText,
   withdrawnText,
 } from '../src/lib/courseReference'
 
@@ -83,5 +84,20 @@ describe('copy texts (specs/011)', () => {
   it('hint and sharing texts', () => {
     expect(HAS_COPY_HINT).toBe('Jullie hebben al een aangepaste kopie van deze cursus.')
     expect(COPY_NOT_SHARED).toBe('Een aangepaste cursus is alleen voor jouw organisatie en kan niet gedeeld worden.')
+  })
+})
+
+describe('videoModeChangeText (specs/012 FR-016a)', () => {
+  it('names a change of type of the new version, and nothing otherwise', () => {
+    expect(videoModeChangeText(ref({ videoMode: '360', newVersion: { versionNumber: 3, videoMode: 'flat' } }))).toBe(
+      "Let op: de nieuwe versie gebruikt platte video's in plaats van 360°-video's.",
+    )
+    expect(videoModeChangeText(ref({ videoMode: 'flat', newVersion: { versionNumber: 3, videoMode: '360' } }))).toBe(
+      "Let op: de nieuwe versie gebruikt 360°-video's in plaats van platte video's.",
+    )
+    expect(videoModeChangeText(ref({ videoMode: '360', newVersion: { versionNumber: 3, videoMode: '360' } }))).toBe('')
+    // A version without videos counts as 360°.
+    expect(videoModeChangeText(ref({ videoMode: null, newVersion: { versionNumber: 3, videoMode: '360' } }))).toBe('')
+    expect(videoModeChangeText(ref({ videoMode: 'flat' }))).toBe('')
   })
 })

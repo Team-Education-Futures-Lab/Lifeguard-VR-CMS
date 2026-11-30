@@ -44,3 +44,16 @@ describe('libraryView', () => {
     expect(ids(libraryView(COURSES, { query: 'r', ownership: 'others', ownerId: SOUTH.id, sort: 'name-asc' }))).toEqual([4, 3])
   })
 })
+
+describe('filter on type (specs/012 FR-013)', () => {
+  const owner = { id: 1, name: 'A', isOwn: true }
+  const list = [
+    { id: 1, name: 'Rond', description: null, owner, publishedAt: '2026-11-20T10:00:00Z', videoMode: '360' },
+    { id: 2, name: 'Plat', description: null, owner, publishedAt: '2026-11-21T10:00:00Z', videoMode: 'flat' },
+  ]
+  it('keeps only courses of the chosen type', () => {
+    expect(filterCourses(list, { videoMode: 'flat' }).map((c) => c.id)).toEqual([2])
+    expect(filterCourses(list, { videoMode: '360' }).map((c) => c.id)).toEqual([1])
+    expect(libraryView(list, { query: '', ownership: 'all', videoMode: 'all' }).map((c) => c.id)).toEqual([2, 1])
+  })
+})

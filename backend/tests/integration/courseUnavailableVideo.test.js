@@ -69,6 +69,7 @@ for (const [label, makeUnavailable] of Object.entries(CASES)) {
         available: false,
         keptByLiveVersion: false,
         keptFromOriginal: false,
+        videoMode: '360',
       })
     })
 

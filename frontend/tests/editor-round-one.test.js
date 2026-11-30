@@ -107,12 +107,12 @@ describe('punt 4: kleuren en banen', () => {
 })
 
 describe('punt 6: gegroepeerde nog-te-doen-lijst', () => {
-  it('puts each of the ten message types in exactly one group', () => {
+  it('puts each of the eleven message types in exactly one group (mixedVideoModes: specs/012)', () => {
     const codes = ISSUE_GROUPS.flatMap((g) => g.codes)
     expect(codes.sort()).toEqual(
-      ['answerOpen', 'emptyAnswer', 'empty', 'neverEnds', 'noEnd', 'noQuestion', 'noStart', 'noVideo', 'unreachable', 'videoUnavailable'].sort(),
+      ['answerOpen', 'emptyAnswer', 'empty', 'mixedVideoModes', 'neverEnds', 'noEnd', 'noQuestion', 'noStart', 'noVideo', 'unreachable', 'videoUnavailable'].sort(),
     )
-    expect(new Set(codes).size).toBe(10)
+    expect(new Set(codes).size).toBe(11)
     expect(ISSUE_GROUPS[0]).toMatchObject({ key: 'course', courseLevel: true })
   })
 

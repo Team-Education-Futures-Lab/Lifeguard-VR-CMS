@@ -24,9 +24,20 @@ $FF -f lavfi -i "$PATTERN:size=512x256" -f lavfi -i "sine=duration=2" -shortest 
 # Valid: H.264 at exactly the default maximum resolution 5760x2880 (FR-003a), 1 frame per second
 $FF -f lavfi -i "testsrc=duration=2:rate=1:size=5760x2880" $X264 -movflags +faststart valid-max-5760x2880.mp4
 
-# Not 360°: 16:9 and 1:1 (3D top-bottom is not supported)
+# Flat videos (specs/012): 16:9 and 1:1 are not twice as wide as high
 $FF -f lavfi -i "$PATTERN:size=640x360" $X264 not-360-640x360.mp4
 $FF -f lavfi -i "$PATTERN:size=1024x1024" $X264 square-1024x1024.mp4
+
+# Flat, portrait (higher than wide), as filmed upright with a phone
+$FF -f lavfi -i "$PATTERN:size=360x640" $X264 portrait-360x640.mp4
+
+# Stored as 512x256 (twice as wide as high) with a 90 degree rotation: shown upright, so flat
+$FF -f lavfi -i "$PATTERN:size=512x256" $X264 rotated-tmp.mp4
+$FF -display_rotation 90 -i rotated-tmp.mp4 -c copy rotated-512x256.mp4
+rm rotated-tmp.mp4
+
+# Flat, short side above 2880 (long side within 5760): too large for a flat video
+$FF -f lavfi -i "testsrc=duration=2:rate=1:size=3000x3000" $X264 flat-too-large-3000x3000.mp4
 
 # Twice as wide as high, but above 5760x2880
 $FF -f lavfi -i "testsrc=duration=2:rate=1:size=6144x3072" $X264 too-large-6144x3072.mp4

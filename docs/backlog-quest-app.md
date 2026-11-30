@@ -1,10 +1,4 @@
-# Backlog van de Quest-app
-
-> **Kopie.** Het origineel staat in de Quest-repository:
-> [docs/backlog.md](https://github.com/Team-Education-Futures-Lab/Yonder-Futureslab-VR-Lifeguard/blob/Development/docs/backlog.md).
-> Beide bestanden MUST gelijk blijven: wie een item toevoegt, wijzigt of weghaalt, werkt in dezelfde
-> werksessie beide bij (constitutie van de Quest-app, sectie Ontwikkelworkflow). Zo ziet het CMS-team
-> welke wensen van de Quest een CMS-spec of contractuitbreiding nodig hebben.
+# Backlog
 
 Uitgestelde wensen voor de Quest-app. Een item hier is nog geen afspraak; het gaat via de Spec Kit-flow
 zodra het wordt opgepakt.
@@ -12,30 +6,55 @@ zodra het wordt opgepakt.
 Dit bestand staat ook in de CMS-repository als `docs/backlog-quest-app.md`. Werk bij elke wijziging
 beide bij (constitutie 1.2.0, Ontwikkelworkflow).
 
+## Platte video's (pancake mode) — CMS-spec 012 gebouwd, nu de Quest-spec
+
+Wens van de stakeholder (2026-11-30): naast 360°-video's ook gewone, platte video's ("pancake") kunnen
+gebruiken. Platte video's zijn makkelijker te vinden en te maken, dus handig voor demo's. Vastgelegd in
+`requirements.docx` als FR-19 (CMS) en FR-10-VR (Quest).
+
+Het CMS-deel is gebouwd in CMS-spec 012 (`specs/012-flat-video-mode`, 2026-11-30); de API geeft
+`videoMode` al mee. Besluiten, geen mix binnen één cursus:
+
+- Het CMS bepaalt het type zelf bij het uploaden: beeld zoals je het ziet precies twee keer zo breed als
+  hoog = 360°, anders plat. Het type ligt daarna vast. Geaccepteerd risico: een platte video van precies
+  2:1 wordt als 360° gezien.
+- Een cursus is helemaal 360° of helemaal plat. Het type volgt de video's die er nu in zitten; haal je de
+  laatste video weg, dan past weer elk type. Een nieuwe versie van een cursus mag dus van type wisselen;
+  een gepubliceerde versie houdt haar type.
+- Het API-contract (CMS `specs/007-quest-api/contracts/quest-api.md`) heeft per cursus
+  `"videoMode": "360" | "flat"` in `GET /courses` en `GET /courses/:id`: het type van de live (of gekozen)
+  versie. Geen veld per video. Ontbreekt het veld, dan geldt 360°.
+- Er zijn nog geen Quests in gebruik buiten het projectteam; er komen in het CMS geen maatregelen voor
+  oude apps.
+
+Voor de Quest-spec (CMS-spec 012, research R14):
+
+- Speel een platte cursus af op een scherm in de ruimte in plaats van op de skybox (`Video360Skybox` in
+  `CoursePlayer`).
+- Telefoonvideo's kunnen een rotatiekenmerk hebben (rechtop gefilmd, liggend opgeslagen) en platte video's
+  kunnen niet-vierkante beeldpunten hebben: toon het beeld zoals het bedoeld is. Het CMS geeft geen
+  afmetingen door; de speler kan ze zelf lezen.
+- Een update van een gedownloade cursus kan een ander type hebben dan de gedownloade versie: lees
+  `videoMode` per versie.
+- Thumbnails van platte video's zijn in het CMS 2:1 met donkere balken; de cursusafbeelding verandert dus
+  niet van vorm.
+
 ## Nieuwe versie beschikbaar tonen
 
 Een gedownloade cursus blijft op de oude versie staan (zo bedoeld in spec 003), maar er staat nergens dat
 er een nieuwere versie is. Dit zijn FR-06-VR ("Update beschikbaar") en FR-07-VR (zelf bijwerken; de oude
-versie blijft speelbaar tot de nieuwe binnen is). Volgens de bouwvolgorde wordt dit **spec 005**; het item
+versie blijft speelbaar tot de nieuwe binnen is). Dit komt na "Platte video's (pancake mode)" (wens van de stakeholder, 2026-11-30); het item
 gaat weg als die spec begint. Er is al op voorbereid: de opslag per cursus en versie (spec 003 FR-007), en
 "Mijn cursussen" speelt de hoogste complete versie (spec 004). Bevestigd in de Quest-test van CMS-spec 010
 (2026-11-27): een overgenomen cursus die naar een nieuwe versie overstapt, toont op de Quest geen update;
 alleen na het verwijderen van de oude versie kwam de nieuwe binnen.
 
-## Ontkoppelen en opslag van andere organisaties
+## Quest helemaal leegmaken
 
-Er moet een knop komen om de Quest te ontkoppelen, bijvoorbeeld om hem aan een ander zwembad te geven
-(editortest spec 003, E17). In spec 002 is bewust gekozen voor geen ontkoppelknop; dat besluit wordt
-hiermee herzien.
-
-Samen te bepalen: wat er dan gebeurt met de gedownloade cursussen. Nu (spec 003 FR-038) blijven de
-cursussen van de vorige organisatie op de Quest staan als de Quest aan een andere organisatie wordt
-gekoppeld, maar ze worden niet getoond. Ze houden ruimte bezet die de gebruiker niet ziet en niet kan
-vrijmaken (bijv. een Quest van lang geleden die helemaal vol staat). Hetzelfde geldt sinds spec 004 voor een
-cursus waarvan de inhoud zo beschadigd is dat zelfs naam en versie niet te lezen zijn (spec 004, research
-R4). Mogelijke oplossingen: een overzicht van alle cursussen op de Quest waarin je cursussen van andere
-organisaties (en onleesbare cursussen) kunt verwijderen, of alle cursussen tonen terwijl alleen die van de
-eigen organisatie te spelen zijn. Let op constitutie III: nooit automatisch weggooien.
+Besluit bij spec 005 (ontkoppelen) (2026-11-30): ontkoppelen met "cursussen verwijderen" haalt alleen de cursussen van de
+huidige organisatie weg. Cursussen van eerdere organisaties en onleesbare cursussen (spec 003 FR-038, spec 004
+research R4) blijven verborgen staan en houden ruimte bezet. Een toekomstige spec maakt het mogelijk de Quest
+helemaal leeg te maken, met de vrij te maken ruimte erbij. Let op constitutie III: nooit automatisch weggooien.
 
 ## Aangepaste kopie herkennen (spec 011 van het CMS)
 
@@ -49,14 +68,19 @@ grootte, de kopie is bijna gelijk maar versie 1. Niet te zien wat het verschil i
 "gebaseerd op", geen aanduiding dat de oude niet meer in het CMS staat die opvalt. Wens: per cursus de
 eigenaar (of "eigen"/"overgenomen"/"aangepast") tonen en de oude duidelijk als vervangen markeren.
 
-## Reden tonen als je opnieuw moet koppelen
+## Koppelen met een QR-code (passthrough)
 
-Editortest spec 003 (E16): na een vernieuwde koppelcode werd je naar het koppelscherm gestuurd zonder dat
-duidelijk was waarom. Spec 002 (FR-008) bedoelt dat daar "De koppelcode is veranderd. Vul de nieuwe koppelcode
-in." staat. In de editortest van spec 004 (E13: koppelcode vernieuwd tijdens een download, terwijl er een cursus
-speelde) kwam het koppelscherm na terugkomst in het menu goed terug. **Nog controleren in de Quest-sessie**
-(`docs/quest-testsessie.md`, stap 18): staat de reden erbij en valt hij genoeg op? Daarna dit item weghalen of
-aanscherpen.
+Wens van 2026-11-30: de lange koppelcode intypen in VR is omslachtig. Voorstel: in het CMS staat bij
+"Quest koppelen" naast de koppelcode een QR-code; op de Quest scan je die met de camera (passthrough) en
+de app koppelt. De QR-code bevat alleen de bestaande koppelcode, dus het API-contract (CMS spec 007)
+verandert niet; het CMS moet wel de QR-code tonen (CMS-backlog "QR-code bij Quest koppelen").
+
+Voorwaarde: **beide manieren blijven werken**. Het camerabeeld lezen kan alleen op Quest 3 en 3S met een
+recente Horizon OS (Meta Passthrough Camera API) en na toestemming van de gebruiker voor de camera. Op een
+Quest 2 (of zonder toestemming, of als scannen niet lukt) koppel je zoals nu met de koppelcode. Uitzoeken:
+de exacte eisen van de Passthrough Camera API (Quest-modellen, OS-versie, permissie), een bibliotheek voor
+QR (bijv. ZXing), en hoe scannen bij slecht licht gaat. Past na spec 005 (ontkoppelen); het koppelscherm
+houdt daar ruimte voor (spec 005 FR-014).
 
 ## Melding als een download klaar is
 
@@ -64,17 +88,6 @@ Editortest spec 003 (E10): een download loopt door als je het cursussenscherm sl
 maar je krijgt geen melding als hij klaar is. Sinds spec 004 verschijnt de cursus wel vanzelf onder "Mijn
 cursussen". Een duidelijke melding is er nog niet (bijv. een pop-up of een regel in het menu: "Cursus X is
 gedownload"), ook niet als het cursussenscherm dicht is.
-
-## Afbeeldingscache opruimen
-
-Editortest na spec 003: de map `thumbnails/` in `persistentDataPath` groeit steeds. Dat is de cache met
-afbeeldingen voor de kaarten op het cursussenscherm, per adres (`?v=<versie>`, spec 003 research R11). Die
-wordt niet opgeruimd: niet als een cursus wordt verwijderd, niet bij een nieuwe versie (nieuw adres, de oude
-afbeelding blijft) en niet als een cursus uit het CMS verdwijnt (regel P5 is in spec 003 bewust geschrapt,
-analyse M3). De afbeelding van een gedownloade cursus zelf (`courses/<id>/v<n>/thumbnail.jpg`) gaat wel weg bij
-verwijderen. Uitzoeken hoe de cache klein blijft, bijv. bij het opstarten afbeeldingen weggooien die bij geen
-cursus uit de laatste lijst horen, of een index adres → cursus-id bijhouden. Ook nagaan hoe groot dit in de
-praktijk wordt (±100 KB per afbeelding).
 
 ## Commandline-build en CI
 
@@ -99,16 +112,26 @@ De UI is in spec 001 hergebruikt van het prototype en werkt, maar moet nog verbe
 alleen met toestemming van het team.
 
 - **Menu**: de cursuslijst ("Mijn cursussen", `AnswerButton`-knoppen op de plek van de oude startknop) en
-  het serverlabel. Sinds spec 004: staan er geen cursussen op de bril, dan loopt de uitleg "Er staan nog
-  geen cursussen op deze bril…" over de andere tekst heen. Die tekst (`EmptyText` in `MainMenu.unity`) moet
-  een eigen plek en grootte krijgen.
+  het serverlabel. (Lege-menutekst: spec 005.)
 - **Cursussenscherm** (spec 003, E8): de kaart met voortgangsbalk en de knoppen "Pauzeren"/"Annuleren"
   werkt, maar de opmaak moet beter (`CourseCard.prefab`).
-- **Verwijderen** (spec 003, E13): de vraag "Deze cursus van de bril verwijderen?" staat op de kaart in de
-  plaats van de status en valt weinig op. Duidelijker maken, vooral bij een cursus die niet meer in het CMS
-  staat: die is na verwijderen niet opnieuw te downloaden, en dat zou de vraag ook moeten zeggen.
 - **Stopscherm**: de oude reflectietekst is verborgen.
 - **Vraag- en feedbackschermen**: de timer in `QuestionUI` wordt niet gebruikt.
+
+## Plek van de knop "Ontkoppelen"
+
+Quest-test spec 005 (2026-11-30): de knop "Ontkoppelen" staat op een slechte plek. Hij wordt in code onderaan
+het hoofdmenu gezet (`MainMenuController.CreateUnlinkButton`, uit het `AnswerButton`-prefab), zonder scène- of
+prefabwijziging. Een betere plek kiezen, bijvoorbeeld bij het serverlabel of de organisatienaam, of als vaste
+plek in `MainMenu.unity`; samen met het team bepalen. Hetzelfde geldt voor het venster van spec 005
+(`ConfirmDialogView`) als dat ook niet goed oogt.
+
+## Koppelen voelt traag
+
+Quest-test spec 005 (2026-11-30): na een gelukte koppeling staat "Gekoppeld aan {organisatie}" er nog even
+voordat het menu verschijnt. Dat voelt te lang. Het wachten is `linkedMessageSeconds` in `LinkPanelController`
+(2 seconden, ook zo ingesteld in `LinkCodePanel.prefab`). Korter maken (bijv. 0,5 s) of meteen naar het menu
+gaan en de organisatienaam daar laten zien (die staat er al, spec 002 FR-007).
 
 ## UI volgt het hoofd te snel
 

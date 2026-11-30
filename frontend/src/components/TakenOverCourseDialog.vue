@@ -6,11 +6,12 @@
 import { computed, ref } from 'vue'
 import { copyReference, removeReference, useNewVersion, keepVersion } from '../api/courseReferences'
 import { formatPublishedAt } from '../lib/publication'
-import { COPY_DONE, COPY_GONE, copyConfirmation, withdrawnText } from '../lib/courseReference'
+import { COPY_DONE, COPY_GONE, copyConfirmation, videoModeChangeText, withdrawnText } from '../lib/courseReference'
 import { confirmDialog, toast } from '../lib/ui'
 import { useCourseReferences } from '../stores/courseReferences'
 import Icon from './Icon.vue'
 import Modal from './Modal.vue'
+import VideoModePill from './VideoModePill.vue'
 
 const props = defineProps({ reference: { type: Object, required: true } })
 // copied: the id of the own copy (specs/011); stale: the course is gone meanwhile, reload the lists.
@@ -104,7 +105,7 @@ async function remove() {
     <div class="view" data-test="taken-over-details">
       <img v-if="current.thumbnailUrl" class="th" :src="current.thumbnailUrl" :alt="current.name" />
       <div v-else class="th placeholder" aria-hidden="true" />
-      <p class="owner"><span class="pill" data-test="taken-over-pill">Overgenomen van {{ current.owner.name }}</span></p>
+      <p class="owner"><span class="pill" data-test="taken-over-pill">Overgenomen van {{ current.owner.name }}</span> <VideoModePill :mode="current.videoMode" /></p>
       <p v-if="current.description" class="description">{{ current.description }}</p>
       <dl class="facts">
         <dt>Versie</dt>
@@ -127,6 +128,8 @@ async function remove() {
           {{ formatPublishedAt(current.version.publishedAt) }}. Er is een nieuwe versie: versie
           {{ current.newVersion.versionNumber }} van {{ formatPublishedAt(current.newVersion.publishedAt) }}.
         </p>
+        <!-- specs/012 FR-016a: the new version plays in another way on the VR glasses. -->
+        <p v-if="videoModeChangeText(current)" class="mode-change" data-test="video-mode-change">{{ videoModeChangeText(current) }}</p>
         <div class="choice-buttons">
           <button type="button" class="btn btn-primary" :disabled="busy" data-test="use-new-version" @click="useNew">Nieuwe versie gebruiken</button>
           <button v-if="current.notice" type="button" class="btn" :disabled="busy" data-test="keep-version" @click="keep">Huidige versie houden</button>
@@ -145,6 +148,7 @@ async function remove() {
 .view { display: grid; gap: 8px; }
 .th { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: var(--r); background: var(--surface-2); }
 .owner { margin: 0; }
+.mode-change { margin: 0 0 8px; font-weight: 600; }
 .pill {
   display: inline-flex;
   padding: 2px 9px;

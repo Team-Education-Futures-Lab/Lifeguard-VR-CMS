@@ -82,6 +82,7 @@ describe('GET /course-library', () => {
       publishedAt: '2026-11-21T10:00:00.000Z',
       stepCount: 3,
       videoCount: 2,
+      videoMode: '360',
       thumbnailUrl: `/api/organisation/course-library/${course.courseId}/thumbnail`,
       takenOver: false,
     })

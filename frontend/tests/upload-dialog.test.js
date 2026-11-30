@@ -43,7 +43,6 @@ describe('upload dialog: checks before uploading (FR-013)', () => {
   it.each([
     ['clip.mov', 'video_unsupported_format'],
     ['h265-512x256.mp4', 'video_unsupported_codec'],
-    ['not-360-640x360.mp4', 'video_not_360'],
     ['too-large-6144x3072.mp4', 'video_resolution_too_high'],
   ])('shows the problem with %s in red and keeps "Uploaden" off', async (name, code) => {
     const wrapper = await mountDialog([name])
@@ -55,14 +54,28 @@ describe('upload dialog: checks before uploading (FR-013)', () => {
     expect(wrapper.emitted('submit')).toBeUndefined()
   })
 
-  it('lets a file through that the browser cannot read (FR-013b)', async () => {
+  it('lets a file through that the browser cannot read (FR-013b) and says the type follows later', async () => {
     const wrapper = await mountDialog(['corrupt.mp4'])
     expect(wrapper.find('[data-test="problem"]').exists()).toBe(false)
     expect(uploadButton(wrapper).attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('[data-test="video-mode-info"]').text()).toBe('Het soort video (360° of plat) wordt na het uploaden bepaald.')
+  })
+
+  // specs/012 FR-003: the type is shown before the upload and cannot be chosen.
+  it.each([
+    ['valid-512x256.mp4', '360°-video — In de VR-bril kijk je er helemaal omheen.'],
+    ['not-360-640x360.mp4', 'Platte video — In de VR-bril zie je hem op een scherm, zoals een gewone video.'],
+    ['portrait-360x640.mp4', 'Platte video — In de VR-bril zie je hem op een scherm, zoals een gewone video.'],
+  ])('shows the type of %s before the upload, without a choice', async (name, text) => {
+    const wrapper = await mountDialog([name])
+    expect(wrapper.find('[data-test="video-mode-info"]').text().replace(/\s+/g, ' ')).toBe(text)
+    expect(wrapper.find('[data-test="problem"]').exists()).toBe(false)
+    expect(uploadButton(wrapper).attributes('disabled')).toBeUndefined()
+    expect(wrapper.findAll('select, input[type="radio"][name*="mode"]')).toHaveLength(0)
   })
 
   it('keeps "Uploaden" off until the invalid file is taken out of the list', async () => {
-    const wrapper = await mountDialog(['valid-512x256.mp4', 'square-1024x1024.mp4'])
+    const wrapper = await mountDialog(['valid-512x256.mp4', 'too-large-6144x3072.mp4'])
     expect(uploadButton(wrapper).attributes('disabled')).toBeDefined()
 
     await wrapper.findAll('[data-test="entry"]')[1].find('button.remove').trigger('click')

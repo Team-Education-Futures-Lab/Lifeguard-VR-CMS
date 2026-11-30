@@ -27,7 +27,8 @@ export async function resetDatabase() {
 /**
  * Inserts a verified video directly (without an upload), with a small JPEG thumbnail and a
  * placeholder video file on disk. `uploadedAt` can be set to control the order;
- * `accessOrganisationIds` writes VideoAccess rows (for visibility 'selective').
+ * `accessOrganisationIds` writes VideoAccess rows (for visibility 'selective'); `videoMode` is '360' or
+ * 'flat' (specs/012).
  */
 export async function createVideoRow({
   organisationId,
@@ -39,6 +40,7 @@ export async function createVideoRow({
   fileSizeBytes = 3221225472,
   uploadedAt = new Date(),
   deletedAt = null,
+  videoMode = '360',
 } = {}) {
   const keys = videoStorage.newVideoKeys(organisationId)
   for (const [key, bytes] of [[keys.storageKey, Buffer.from('video')], [keys.thumbnailStorageKey, JPG_BYTES]]) {
@@ -56,6 +58,7 @@ export async function createVideoRow({
     visibility,
     uploadedAt,
     deletedAt,
+    videoMode,
   })
   if (accessOrganisationIds.length > 0) {
     await db('VideoAccess').insert(accessOrganisationIds.map((accessId) => ({ videoId: id, organisationId: accessId })))

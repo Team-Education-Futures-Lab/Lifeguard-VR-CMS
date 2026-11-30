@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { config } from '../config/env.js'
 import { videoMessage } from './videoMessages.js'
+import { resolutionAllowed, videoModeOf } from './videoMode.js'
 
 // Checks an uploaded file with ffprobe and creates the thumbnail with ffmpeg (specs/002
 // research R4). Audio is never checked (FR-002a).
@@ -13,8 +14,8 @@ const PROBE_TIMEOUT_MS = 20_000
 const THUMBNAIL_TIMEOUT_MS = 20_000
 
 export class VideoRejectedError extends Error {
-  constructor(code) {
-    super(videoMessage(code))
+  constructor(code, details = {}) {
+    super(videoMessage(code, details))
     this.code = code
     this.status = 422
   }
@@ -33,13 +34,22 @@ async function ffprobe(file) {
   }
 }
 
-/** A missing, 0:1 or 1:1 sample aspect ratio means square pixels. */
-const squarePixels = (sar) => !sar || sar === '0:1' || sar === '1:1'
+/**
+ * The rotation of the video stream in degrees (0 without one): from the display matrix that newer
+ * ffprobe versions report, or the older `rotate` tag. A phone video filmed upright is often stored
+ * landscape with a rotation of 90 or -90 (specs/012 research R1).
+ */
+export function streamRotation(video) {
+  const matrix = (video.side_data_list ?? []).find((data) => data.rotation !== undefined)
+  if (matrix) return Number(matrix.rotation) || 0
+  return Number(video.tags?.rotate) || 0
+}
 
 /**
- * Checks, in this order: readable with a video stream, MP4 (not QuickTime), H.264, width twice
- * the height, and at most VIDEO_MAX_WIDTH x VIDEO_MAX_HEIGHT (FR-003a). Returns the duration in
- * whole seconds and the frame size.
+ * Checks, in this order: readable with a video stream, MP4 (not QuickTime), H.264, and the
+ * resolution limit for its type (specs/012 FR-002, FR-002a). Decides the type itself: '360' when
+ * the picture as shown is exactly twice as wide as high, otherwise 'flat' (FR-001, FR-004).
+ * Returns the duration in whole seconds, the frame size and the type.
  */
 export async function probeVideo(file) {
   const info = await ffprobe(file)
@@ -55,28 +65,37 @@ export async function probeVideo(file) {
   if (video.codec_name !== 'h264') throw new VideoRejectedError('video_unsupported_codec')
 
   const { width, height } = video
-  if (!width || !height || width !== 2 * height || !squarePixels(video.sample_aspect_ratio)) {
-    throw new VideoRejectedError('video_not_360')
-  }
-  if (width > config.VIDEO_MAX_WIDTH || height > config.VIDEO_MAX_HEIGHT) {
-    throw new VideoRejectedError('video_resolution_too_high')
+  if (!width || !height) throw new VideoRejectedError('video_unreadable')
+  const videoMode = videoModeOf({ width, height, sampleAspectRatio: video.sample_aspect_ratio, rotation: streamRotation(video) })
+  if (!resolutionAllowed({ width, height, videoMode }, { maxWidth: config.VIDEO_MAX_WIDTH, maxHeight: config.VIDEO_MAX_HEIGHT })) {
+    throw new VideoRejectedError('video_resolution_too_high', { videoMode })
   }
 
   const duration = Number(info.format.duration ?? video.duration)
   if (!Number.isFinite(duration) || duration <= 0) throw new VideoRejectedError('video_unreadable')
-  return { durationSeconds: Math.round(duration), width, height }
+  return { durationSeconds: Math.round(duration), width, height, videoMode }
 }
+
+/**
+ * The scale filter of the thumbnail: a 360° video fills 1024x512; a flat video is shown whole,
+ * undistorted, with dark bars where it does not fill the frame (specs/012 FR-011a, research R10).
+ * ffmpeg turns a video with a rotation upright before the filter.
+ */
+export const thumbnailFilter = (videoMode) =>
+  videoMode === 'flat'
+    ? 'scale=1024:512:force_original_aspect_ratio=decrease,pad=1024:512:(ow-iw)/2:(oh-ih)/2:color=black'
+    : 'scale=1024:512'
 
 /**
  * Writes one 1024x512 JPEG frame to `dest`, taken at 10% of the duration (at least 1 s, but
  * before the end), because the very first frame is often black.
  */
-export async function makeThumbnail(src, dest, durationSeconds) {
+export async function makeThumbnail(src, dest, durationSeconds, videoMode = '360') {
   const at = Math.min(Math.max(1, durationSeconds * 0.1), Math.max(0, durationSeconds - 0.5))
   try {
     await run(
       'ffmpeg',
-      ['-v', 'error', '-y', '-ss', at.toFixed(2), '-i', src, '-frames:v', '1', '-vf', 'scale=1024:512', '-q:v', '4', dest],
+      ['-v', 'error', '-y', '-ss', at.toFixed(2), '-i', src, '-frames:v', '1', '-vf', thumbnailFilter(videoMode), '-q:v', '4', dest],
       { timeout: THUMBNAIL_TIMEOUT_MS },
     )
   } catch {

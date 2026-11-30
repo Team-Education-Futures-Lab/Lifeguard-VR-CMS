@@ -9,6 +9,9 @@ const props = defineProps({
   publication: { type: Object, default: null },
   // A row of the course list: title and detail on one line where there is room.
   compact: { type: Boolean, default: false },
+  // The type of the draft and of the live version (specs/012 FR-012): shown when they differ.
+  videoMode: { type: String, default: null },
+  liveVideoMode: { type: String, default: null },
 })
 
 const label = computed(() => statusLabel(props))

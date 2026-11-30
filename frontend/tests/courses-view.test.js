@@ -320,3 +320,21 @@ describe('taken-over courses', () => {
     wrapper.unmount()
   })
 })
+
+describe('type of a course in the list (specs/012 FR-012)', () => {
+  it('shows the type of the draft, nothing without videos, and the type on the Quests when it differs', async () => {
+    mockApi({
+      courses: [
+        { ...COURSE, id: 1, name: 'Plat', videoMode: 'flat', liveVideoMode: '360', status: 'published_changed', publication: { versionNumber: 3, publishedAt: '2026-11-20T10:00:00Z' } },
+        { ...COURSE, id: 2, name: 'Leeg', videoMode: null, liveVideoMode: null },
+      ],
+    })
+    const { wrapper } = await mountView()
+    const rows = wrapper.findAll('.row')
+    const plat = rows.find((r) => r.text().includes('Plat'))
+    expect(plat.find('[data-test="video-mode"]').text()).toBe('Plat')
+    expect(plat.find('[data-test="publication-detail"]').text()).toMatch(/^Op de Quest: versie 3 · .* · 360°$/)
+    expect(rows.find((r) => r.text().includes('Leeg')).find('[data-test="video-mode"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})

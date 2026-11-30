@@ -414,6 +414,7 @@
         <type id="BOOLEAN" name="BOOLEAN" />
         <type id="VARCHAR(500)" name="VARCHAR(500)" />
         <type id="ENUM('video','question')" name="ENUM('video','question')" />
+        <type id="ENUM('360','flat')" name="ENUM('360','flat')" />
         <type id="INT" name="INT" />
         <type id="VARCHAR(100)" name="VARCHAR(100)" />
         <type id="VARCHAR(50)" name="VARCHAR(50)" />
@@ -3613,6 +3614,7 @@
               <attribute uid="afdcd35e8b51d4507baa5d96edeb0dfa9" cid="EA294" name="fileSizeBytes" type="BIGINT" type-id="BIGINT" nullable="false" creation-date="10/20/2026 08:29:24" />
               <attribute uid="a5bc030a5c6c44d5fb0f1188016e63715" cid="EA295" name="durationSeconds" type="INT" type-id="INT" nullable="true" creation-date="10/20/2026 08:29:24" />
               <attribute uid="afff9e6d6363f42ab99b862781931c069" cid="EA296" name="visibility" type="ENUM('public','selective','private')" type-id="ENUM('public','selective','private')" nullable="false" creation-date="10/20/2026 08:29:24" />
+              <attribute uid="a3c7e9b1d5f24a6c8e0b2d4f6a8c0e2b4" cid="EA335" name="videoMode" type="ENUM('360','flat')" type-id="ENUM('360','flat')" nullable="false" creation-date="11/30/2026 10:00:00" />
               <attribute uid="a70216404da0d48cb8f005e3e3d81a862" cid="EA297" name="uploadedAt" type="DATETIME" type-id="DATETIME" nullable="false" creation-date="10/20/2026 08:29:24" />
               <attribute uid="ae4dcd47dce6e4ac285cc002965c395d9" cid="EA298" name="deletedAt" type="DATETIME" type-id="DATETIME" nullable="true" creation-date="10/20/2026 08:29:24" />
             </attributes>

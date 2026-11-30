@@ -1,6 +1,15 @@
 <!--
 Sync Impact Report
-- Versie: 2.0.0 → 3.0.0 (MAJOR: regel over verwijderde video's in principe V opnieuw
+- Versie: 3.0.0 → 3.0.1 (PATCH: verduidelijking principe III)
+- Gewijzigde principes:
+  III. Video's via nginx: "360°-video's MUST als bestanden op schijf" wordt "Video's (360° en
+  plat) MUST als bestanden op schijf". Geen inhoudelijke wijziging: sinds spec 012
+  (specs/012-flat-video-mode) zijn er ook platte video's, en de regels golden al voor elk
+  videobestand.
+- Templates: niet aangepast
+- Volgwerk: geen
+
+Vorige wijziging: 2.0.0 → 3.0.0 (MAJOR: regel over verwijderde video's in principe V opnieuw
   gedefinieerd)
 - Gewijzigde principes:
   V. Zachte verwijdering: "bij opnieuw publiceren MUST een vervangende video gekozen worden"
@@ -50,7 +59,8 @@ voor schaalbaarheid.
 
 ### III. Video's via nginx, API alleen voor toegangscontrole
 
-- 360°-video's MUST als bestanden op schijf worden opgeslagen, niet in de database.
+- Video's (360° en plat, spec 012) MUST als bestanden op schijf worden opgeslagen, niet in de
+  database.
 - nginx MUST de videobytes serveren. De API MUST alleen controleren of de aanvrager
   toegang heeft (bijvoorbeeld via `auth_request` of `X-Accel-Redirect`) en MUST NOT
   zelf videobytes streamen of teruggeven.
@@ -135,4 +145,4 @@ bij het team en de stakeholder.
   principes, MINOR voor nieuwe principes of secties, PATCH voor verduidelijkingen.
 - Elke pull request en review MUST controleren of de wijziging aan deze principes voldoet.
 
-**Version**: 3.0.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-11-23
+**Version**: 3.0.1 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-11-30

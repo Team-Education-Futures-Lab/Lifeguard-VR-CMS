@@ -16,6 +16,7 @@ const MESSAGES = {
   videoUnavailable: () => 'Video niet meer beschikbaar: kies een andere.',
   noQuestion: () => 'Vul de vraag in',
   emptyAnswer: (letter) => `Antwoord ${letter} is leeg`,
+  mixedVideoModes: () => "Gebruik in één cursus alleen 360°-video's of alleen platte video's.",
 }
 
 /**
@@ -62,6 +63,12 @@ export function checkCourse(course, stepVideos = {}) {
     }
   }
 
+  // A course is never mixed (specs/012 FR-009): every video 360° or every video flat.
+  const modes = new Set(
+    course.nodes.filter((n) => n.type === 'video' && n.videoId && stepVideos[n.videoId]?.videoMode).map((n) => stepVideos[n.videoId].videoMode),
+  )
+  if (modes.size > 1) add('mixedVideoModes')
+
   // Without a start everything is unreachable: only ask for a start (FR-010, spec edge cases).
   const start = course.startId && findNode(course, course.startId)
   if (!start) {
@@ -104,7 +111,7 @@ export function checkCourse(course, stepVideos = {}) {
  * belongs to exactly one group; the course-level group comes first and stands apart.
  */
 export const ISSUE_GROUPS = [
-  { key: 'course', label: 'Cursus', courseLevel: true, codes: ['empty', 'noStart', 'noEnd'] },
+  { key: 'course', label: 'Cursus', courseLevel: true, codes: ['empty', 'noStart', 'noEnd', 'mixedVideoModes'] },
   { key: 'answers', label: 'Antwoorden zonder vervolg', codes: ['answerOpen'] },
   { key: 'videos', label: 'Video-onderdelen zonder video', codes: ['noVideo', 'videoUnavailable'] },
   { key: 'unreachable', label: 'Onbereikbare onderdelen', codes: ['unreachable'] },

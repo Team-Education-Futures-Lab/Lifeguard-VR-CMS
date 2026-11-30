@@ -1,10 +1,4 @@
-# Backlog van de Quest-app
-
-> **Kopie.** Het origineel staat in de Quest-repository:
-> [docs/backlog.md](https://github.com/Team-Education-Futures-Lab/Yonder-Futureslab-VR-Lifeguard/blob/Development/docs/backlog.md).
-> Beide bestanden MUST gelijk blijven: wie een item toevoegt, wijzigt of weghaalt, werkt in dezelfde
-> werksessie beide bij (constitutie van de Quest-app, sectie Ontwikkelworkflow). Zo ziet het CMS-team
-> welke wensen van de Quest een CMS-spec of contractuitbreiding nodig hebben.
+# Backlog
 
 Uitgestelde wensen voor de Quest-app. Een item hier is nog geen afspraak; het gaat via de Spec Kit-flow
 zodra het wordt opgepakt.
@@ -36,6 +30,13 @@ cursus waarvan de inhoud zo beschadigd is dat zelfs naam en versie niet te lezen
 R4). Mogelijke oplossingen: een overzicht van alle cursussen op de Quest waarin je cursussen van andere
 organisaties (en onleesbare cursussen) kunt verwijderen, of alle cursussen tonen terwijl alleen die van de
 eigen organisatie te spelen zijn. Let op constitutie III: nooit automatisch weggooien.
+
+## Quest helemaal leegmaken
+
+Besluit bij de spec voor ontkoppelen (2026-11-30): ontkoppelen met "cursussen verwijderen" haalt alleen de cursussen van de
+huidige organisatie weg. Cursussen van eerdere organisaties en onleesbare cursussen (spec 003 FR-038, spec 004
+research R4) blijven verborgen staan en houden ruimte bezet. Een toekomstige spec maakt het mogelijk de Quest
+helemaal leeg te maken, met de vrij te maken ruimte erbij. Let op constitutie III: nooit automatisch weggooien.
 
 ## Aangepaste kopie herkennen (spec 011 van het CMS)
 

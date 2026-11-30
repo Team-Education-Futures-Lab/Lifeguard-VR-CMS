@@ -6,11 +6,33 @@ zodra het wordt opgepakt.
 Dit bestand staat ook in de CMS-repository als `docs/backlog-quest-app.md`. Werk bij elke wijziging
 beide bij (constitutie 1.2.0, Ontwikkelworkflow).
 
+## Platte video's (pancake mode) — eerst CMS, daarna als eerstvolgende Quest-spec
+
+Wens van de stakeholder (2026-11-30): naast 360°-video's ook gewone, platte video's ("pancake") kunnen
+gebruiken. Platte video's zijn makkelijker te vinden en te maken, dus handig voor demo's. Staat niet in
+`requirements.docx` (daar alleen FR-13: 360°-video's); als nieuwe requirement laten vastleggen.
+
+Besluit (2026-11-30), geen mix binnen één cursus:
+
+- Elke video krijgt in het CMS een kenmerk: 360° of plat.
+- Een cursus is helemaal 360° of helemaal plat. Het type volgt uit de eerste video die erin komt.
+- Bij het kiezen van een video in de editor staan video's van het andere type onderaan de lijst, uitgeschakeld,
+  met de uitleg dat ze niet in deze cursus passen (bijv. "Platte video: deze cursus gebruikt 360°-video's").
+- Het API-contract (CMS spec 007) krijgt het type erbij, bijvoorbeeld per cursus `"videoMode": "360" | "flat"`
+  (en/of per video). Ontbreekt het veld, dan geldt 360°, zodat bestaande cursussen blijven werken.
+- De Quest speelt een platte cursus af op een scherm in de ruimte in plaats van op de skybox
+  (`Video360Skybox` in `CoursePlayer`).
+
+Volgorde (constitutie II): eerst een CMS-spec (kenmerk bij uploaden, regel "geen mix", contractuitbreiding,
+wat er gebeurt met bestaande cursussen), daarna de Quest-spec. Gekozen als eerstvolgende spec, vóór "Nieuwe
+versie beschikbaar tonen". Open: wat als de eerste video uit een cursus wordt gehaald (blijft het type, of
+volgt het de video's die overblijven), en of het CMS-controles op beeldverhouding nodig heeft (360° = 2:1).
+
 ## Nieuwe versie beschikbaar tonen
 
 Een gedownloade cursus blijft op de oude versie staan (zo bedoeld in spec 003), maar er staat nergens dat
 er een nieuwere versie is. Dit zijn FR-06-VR ("Update beschikbaar") en FR-07-VR (zelf bijwerken; de oude
-versie blijft speelbaar tot de nieuwe binnen is). Volgens de bouwvolgorde wordt dit **spec 006**; het item
+versie blijft speelbaar tot de nieuwe binnen is). Dit komt na "Platte video's (pancake mode)" (wens van de stakeholder, 2026-11-30); het item
 gaat weg als die spec begint. Er is al op voorbereid: de opslag per cursus en versie (spec 003 FR-007), en
 "Mijn cursussen" speelt de hoogste complete versie (spec 004). Bevestigd in de Quest-test van CMS-spec 010
 (2026-11-27): een overgenomen cursus die naar een nieuwe versie overstapt, toont op de Quest geen update;

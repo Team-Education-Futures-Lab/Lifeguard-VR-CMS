@@ -85,6 +85,21 @@ alleen met toestemming van het team.
 - **Stopscherm**: de oude reflectietekst is verborgen.
 - **Vraag- en feedbackschermen**: de timer in `QuestionUI` wordt niet gebruikt.
 
+## Plek van de knop "Ontkoppelen"
+
+Quest-test spec 005 (2026-11-30): de knop "Ontkoppelen" staat op een slechte plek. Hij wordt in code onderaan
+het hoofdmenu gezet (`MainMenuController.CreateUnlinkButton`, uit het `AnswerButton`-prefab), zonder scène- of
+prefabwijziging. Een betere plek kiezen, bijvoorbeeld bij het serverlabel of de organisatienaam, of als vaste
+plek in `MainMenu.unity`; samen met het team bepalen. Hetzelfde geldt voor het venster van spec 005
+(`ConfirmDialogView`) als dat ook niet goed oogt.
+
+## Koppelen voelt traag
+
+Quest-test spec 005 (2026-11-30): na een gelukte koppeling staat "Gekoppeld aan {organisatie}" er nog even
+voordat het menu verschijnt. Dat voelt te lang. Het wachten is `linkedMessageSeconds` in `LinkPanelController`
+(2 seconden, ook zo ingesteld in `LinkCodePanel.prefab`). Korter maken (bijv. 0,5 s) of meteen naar het menu
+gaan en de organisatienaam daar laten zien (die staat er al, spec 002 FR-007).
+
 ## UI volgt het hoofd te snel
 
 De schermen in `MainMenu` en `CoursePlayer` volgen de blik van de gebruiker met het XRI-component

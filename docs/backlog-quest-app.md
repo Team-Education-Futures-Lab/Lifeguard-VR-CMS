@@ -6,45 +6,11 @@ zodra het wordt opgepakt.
 Dit bestand staat ook in de CMS-repository als `docs/backlog-quest-app.md`. Werk bij elke wijziging
 beide bij (constitutie 1.2.0, Ontwikkelworkflow).
 
-## Platte video's (pancake mode) — CMS-spec 012 gebouwd, nu de Quest-spec
-
-Wens van de stakeholder (2026-11-30): naast 360°-video's ook gewone, platte video's ("pancake") kunnen
-gebruiken. Platte video's zijn makkelijker te vinden en te maken, dus handig voor demo's. Vastgelegd in
-`requirements.docx` als FR-19 (CMS) en FR-10-VR (Quest).
-
-Het CMS-deel is gebouwd in CMS-spec 012 (`specs/012-flat-video-mode`, 2026-11-30); de API geeft
-`videoMode` al mee. Besluiten, geen mix binnen één cursus:
-
-- Het CMS bepaalt het type zelf bij het uploaden: beeld zoals je het ziet precies twee keer zo breed als
-  hoog = 360°, anders plat. Het type ligt daarna vast. Geaccepteerd risico: een platte video van precies
-  2:1 wordt als 360° gezien.
-- Een cursus is helemaal 360° of helemaal plat. Het type volgt de video's die er nu in zitten; haal je de
-  laatste video weg, dan past weer elk type. Een nieuwe versie van een cursus mag dus van type wisselen;
-  een gepubliceerde versie houdt haar type.
-- Het API-contract (CMS `specs/007-quest-api/contracts/quest-api.md`) heeft per cursus
-  `"videoMode": "360" | "flat"` in `GET /courses` en `GET /courses/:id`: het type van de live (of gekozen)
-  versie. Geen veld per video. Ontbreekt het veld, dan geldt 360°.
-- Er zijn nog geen Quests in gebruik buiten het projectteam; er komen in het CMS geen maatregelen voor
-  oude apps.
-
-Voor de Quest-spec (CMS-spec 012, research R14):
-
-- Speel een platte cursus af op een scherm in de ruimte in plaats van op de skybox (`Video360Skybox` in
-  `CoursePlayer`).
-- Telefoonvideo's kunnen een rotatiekenmerk hebben (rechtop gefilmd, liggend opgeslagen) en platte video's
-  kunnen niet-vierkante beeldpunten hebben: toon het beeld zoals het bedoeld is. Het CMS geeft geen
-  afmetingen door; de speler kan ze zelf lezen.
-- Een update van een gedownloade cursus kan een ander type hebben dan de gedownloade versie: lees
-  `videoMode` per versie.
-- Thumbnails van platte video's zijn in het CMS 2:1 met donkere balken; de cursusafbeelding verandert dus
-  niet van vorm.
-
 ## Nieuwe versie beschikbaar tonen
 
 Een gedownloade cursus blijft op de oude versie staan (zo bedoeld in spec 003), maar er staat nergens dat
 er een nieuwere versie is. Dit zijn FR-06-VR ("Update beschikbaar") en FR-07-VR (zelf bijwerken; de oude
-versie blijft speelbaar tot de nieuwe binnen is). Dit komt na "Platte video's (pancake mode)" (wens van de stakeholder, 2026-11-30); het item
-gaat weg als die spec begint. Er is al op voorbereid: de opslag per cursus en versie (spec 003 FR-007), en
+versie blijft speelbaar tot de nieuwe binnen is). Dit komt na spec 006 (platte video's, gebouwd 2026-11-30); het item gaat weg als die spec begint. Er is al op voorbereid: de opslag per cursus en versie (spec 003 FR-007), en
 "Mijn cursussen" speelt de hoogste complete versie (spec 004). Bevestigd in de Quest-test van CMS-spec 010
 (2026-11-27): een overgenomen cursus die naar een nieuwe versie overstapt, toont op de Quest geen update;
 alleen na het verwijderen van de oude versie kwam de nieuwe binnen.

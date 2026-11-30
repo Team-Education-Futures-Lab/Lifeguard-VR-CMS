@@ -15,6 +15,7 @@ import {
   toPayload,
 } from '../lib/courseMapping'
 import { snapCourse } from '../lib/history'
+import { modeOfVideos } from '../lib/videoMode'
 import { getEditorVariant, setEditorVariant } from '../lib/editorPreference'
 import { confirmDialog, toast } from '../lib/ui'
 
@@ -129,6 +130,19 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
   /** Marks a step as the only start step; `null` leaves the course without one (FR-018). */
   const setStart = (id) => (course.value.startId = id)
 
+  /**
+   * The type of the course: the type of the videos in its video steps, leaving out step
+   * `exceptNodeId` (the step a video is being chosen for): '360', 'flat', 'mixed' or null when
+   * any type fits (specs/012 FR-006, FR-007, decision 3).
+   */
+  function videoModeFor(exceptNodeId = null) {
+    const videos = course.value.nodes
+      .filter((n) => n.type === 'video' && n.videoId && n.id !== exceptNodeId)
+      .map((n) => stepVideos[n.videoId])
+    return modeOfVideos(videos)
+  }
+  const videoMode = computed(() => videoModeFor())
+
   const isLost = (videoId) => videoId != null && stepVideos[videoId]?.available === false
 
   /**
@@ -168,6 +182,9 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
 
   /** Puts a video from the library in a step. Resolves true when chosen. */
   async function chooseVideo(node, video) {
+    // Never mixed (specs/012 FR-007): the picker shows such a video switched off.
+    const mode = videoModeFor(node.id)
+    if (mode && mode !== 'mixed' && video.videoMode && video.videoMode !== mode) return false
     if (node.videoId !== video.id && !(await confirmLosingVideo(node))) return false
     rememberVideo(video)
     node.videoId = video.id
@@ -193,6 +210,7 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
       durationSeconds: video.durationSeconds,
       thumbnailUrl: video.thumbnailUrl,
       available: true,
+      videoMode: video.videoMode ?? null,
     }
   }
 
@@ -247,7 +265,8 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
         return false
       }
       if (error.code === 'validation_failed') fieldErrors.value = error.fields ?? {}
-      if (error.status !== 401) toast('De cursus is niet opgeslagen. Probeer het opnieuw.')
+      // A mixed course is refused with its own message (specs/012 FR-008).
+      if (error.status !== 401) toast(error.fields?.steps ?? 'De cursus is niet opgeslagen. Probeer het opnieuw.')
       return false
     } finally {
       saving.value = false
@@ -336,7 +355,7 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
   }
 
   const ctx = reactive({
-    course, stepVideos, history, ordered, variant, issues,
+    course, stepVideos, history, ordered, variant, issues, videoMode, videoModeFor,
     selectedId, selectedEdge, hoverEdge, focusEdge, focusEnds, modalId, focusRequest, showSettings,
     dirty, saving, fieldErrors, lostVideoNotices, draftVersionNumber, publication, draftReplaced, publishing, publishIssues,
     availability, receivers, shareWarning, basedOn,

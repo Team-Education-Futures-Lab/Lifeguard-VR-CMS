@@ -15,6 +15,7 @@ import { AVAILABILITY_LABEL, formatPublishedAt } from '../lib/publication'
 import { basedOnText, newVersionLabel, receiversSentence, withdrawnText } from '../lib/courseReference'
 import { useCourseReferences } from '../stores/courseReferences'
 import TakenOverCourseDialog from '../components/TakenOverCourseDialog.vue'
+import VideoModePill from '../components/VideoModePill.vue'
 
 const router = useRouter()
 const references = useCourseReferences()
@@ -131,7 +132,7 @@ async function remove(c) {
     <ul v-else-if="rows.length" class="list">
       <li v-for="r in rows" :key="r.c.id" class="row">
         <RouterLink :to="'/courses/' + r.c.id" class="main">
-          <span class="name">{{ r.c.name }}</span>
+          <span class="name">{{ r.c.name }} <VideoModePill :mode="r.c.videoMode" /></span>
           <!-- An own copy of a taken-over course (specs/011 FR-012). -->
           <span v-if="r.c.basedOn" class="meta based-on" data-test="based-on">{{ basedOnText(r.c.basedOn) }}</span>
           <span class="meta">
@@ -139,7 +140,13 @@ async function remove(c) {
           </span>
         </RouterLink>
         <span class="row-status">
-          <PublicationStatus compact :status="r.c.status" :publication="r.c.publication ?? null" />
+          <PublicationStatus
+            compact
+            :status="r.c.status"
+            :publication="r.c.publication ?? null"
+            :video-mode="r.c.videoMode ?? null"
+            :live-video-mode="r.c.liveVideoMode ?? null"
+          />
           <!-- Who sees a published course in the course library (specs/009 contracts/ui.md). -->
           <span v-if="r.c.status && r.c.status !== 'draft' && r.c.visibility" class="availability" data-test="course-availability">
             {{ AVAILABILITY_LABEL[r.c.visibility] }}
@@ -157,7 +164,7 @@ async function remove(c) {
             <img v-if="r.thumbnailUrl" class="ref-th" :src="r.thumbnailUrl" alt="" />
             <span v-else class="ref-th placeholder" aria-hidden="true" />
             <span class="ref-text">
-              <span class="name">{{ r.name }}</span>
+              <span class="name">{{ r.name }} <VideoModePill :mode="r.videoMode" /></span>
               <span class="pill" data-test="taken-over-pill">Overgenomen van {{ r.owner.name }}</span>
             </span>
           </button>

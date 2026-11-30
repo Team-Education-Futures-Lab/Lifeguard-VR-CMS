@@ -39,12 +39,13 @@ describe('GET /course-references', () => {
       owner: { id: a.id, name: 'Zwembad A' },
       version: { versionNumber: 1, stepCount: 3, videoCount: 1 },
       thumbnailUrl: `/api/organisation/course-references/${course.courseId}/thumbnail?v=1`,
-      newVersion: { versionNumber: 2 },
+      newVersion: { versionNumber: 2, videoMode: '360' },
+      videoMode: '360',
       notice: true,
       withdrawn: null,
     })
     expect(Object.keys(redden).sort()).toEqual(
-      ['addedAt', 'courseId', 'description', 'name', 'newVersion', 'notice', 'owner', 'thumbnailUrl', 'version', 'withdrawn'].sort(),
+      ['addedAt', 'courseId', 'description', 'name', 'newVersion', 'notice', 'owner', 'thumbnailUrl', 'version', 'videoMode', 'withdrawn'].sort(),
     )
     expect(noticeCount).toBe(1)
   })

@@ -48,6 +48,18 @@ async function answerConfirm(yes) {
   await flushPromises()
 }
 
+describe('type of the taken-over course (specs/012)', () => {
+  it('shows the type of the chosen version, and warns when the new version has another type (FR-016a)', async () => {
+    const wrapper = await mountDialog({ ...WITH_NOTICE, videoMode: '360', newVersion: { ...WITH_NOTICE.newVersion, videoMode: 'flat' } })
+    expect(wrapper.find('[data-test="video-mode"]').text()).toBe('360°')
+    expect(wrapper.find('[data-test="video-mode-change"]').text()).toBe("Let op: de nieuwe versie gebruikt platte video's in plaats van 360°-video's.")
+  })
+  it('does not warn when the type stays the same', async () => {
+    const wrapper = await mountDialog({ ...WITH_NOTICE, videoMode: '360', newVersion: { ...WITH_NOTICE.newVersion, videoMode: '360' } })
+    expect(wrapper.find('[data-test="video-mode-change"]').exists()).toBe(false)
+  })
+})
+
 describe('TakenOverCourseDialog', () => {
   it('shows the summary of the chosen version, never a way to the editor', async () => {
     mockApi()

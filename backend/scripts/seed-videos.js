@@ -42,6 +42,8 @@ export async function seedVideos(loginCode, count, visibility = 'private') {
       fileSizeBytes: 1024 ** 3 + i * 1024 ** 2,
       durationSeconds: 60 + i,
       visibility,
+      // Every fifth video is flat, so the type label and filter have something to show (specs/012).
+      videoMode: i % 5 === 0 ? 'flat' : '360',
       uploadedAt: new Date(Date.now() - i * 60 * 1000),
     })
   }

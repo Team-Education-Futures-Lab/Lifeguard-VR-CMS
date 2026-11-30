@@ -6,13 +6,14 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { deleteVideo, listVideos } from '../api/videos'
 import { formatDate, formatDurationHms, formatGb, formatSize } from '../lib/format'
 import { confirmDialog, toast } from '../lib/ui'
-import { DEFAULT_SORT, libraryView, OWNERSHIP_OPTIONS, SORT_OPTIONS } from '../lib/videoLibrary'
+import { DEFAULT_SORT, libraryView, OWNERSHIP_OPTIONS, SORT_OPTIONS, VIDEO_MODE_OPTIONS } from '../lib/videoLibrary'
 import { useUploads } from '../stores/uploads'
 import Icon from '../components/Icon.vue'
 import OwnerPill from '../components/OwnerPill.vue'
 import ResumeNotice from '../components/ResumeNotice.vue'
 import UploadDialog from '../components/UploadDialog.vue'
 import VideoDetailsDialog from '../components/VideoDetailsDialog.vue'
+import VideoModePill from '../components/VideoModePill.vue'
 
 const VISIBILITY_LABEL = { public: 'Algemeen', selective: 'Selectief', private: 'Alleen eigen organisatie' }
 
@@ -26,6 +27,8 @@ const openVideoId = ref(null) // video in the video window, or null when it is c
 
 const query = ref('')
 const ownership = ref('all')
+// 360° or flat (specs/012 FR-011).
+const videoMode = ref('all')
 const sort = ref(DEFAULT_SORT)
 // Organisation chosen by clicking its pill: { id, name }, or null (FR-025b).
 const ownerFilter = ref(null)
@@ -34,10 +37,13 @@ const shown = computed(() =>
     query: query.value,
     ownership: ownership.value,
     ownerId: ownerFilter.value?.id ?? null,
+    videoMode: videoMode.value,
     sort: sort.value,
   }),
 )
-const filtering = computed(() => query.value.trim() !== '' || ownership.value !== 'all' || ownerFilter.value !== null)
+const filtering = computed(
+  () => query.value.trim() !== '' || ownership.value !== 'all' || ownerFilter.value !== null || videoMode.value !== 'all',
+)
 
 function filterOnOwner(owner) {
   ownerFilter.value = { id: owner.id, name: owner.name }
@@ -103,6 +109,7 @@ function clearFilters() {
   query.value = ''
   ownership.value = 'all'
   ownerFilter.value = null
+  videoMode.value = 'all'
 }
 
 async function remove(video) {
@@ -170,6 +177,9 @@ async function remove(video) {
           {{ option.label }}
         </button>
       </div>
+      <select v-model="videoMode" class="select mode" aria-label="Soort video" data-test="video-mode-filter">
+        <option v-for="option in VIDEO_MODE_OPTIONS" :key="option.key" :value="option.key">{{ option.label }}</option>
+      </select>
       <select v-model="sort" class="select sort" aria-label="Sorteren" data-test="sort">
         <option v-for="option in SORT_OPTIONS" :key="option.key" :value="option.key">{{ option.label }}</option>
       </select>
@@ -183,6 +193,7 @@ async function remove(video) {
         </button>
         <span class="labels">
           <OwnerPill :owner="video.owner" @filter="filterOnOwner" />
+          <VideoModePill :mode="video.videoMode" />
           <span v-if="video.owner.isOwn" class="tag" data-test="visibility">{{ VISIBILITY_LABEL[video.visibility] }}</span>
         </span>
         <span v-if="video.description" class="description" data-test="description">{{ video.description }}</span>
@@ -226,6 +237,7 @@ async function remove(video) {
 .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .search { flex: 1 1 260px; }
 .sort { width: auto; }
+.mode { width: auto; }
 .grid {
   list-style: none;
   margin: 0;

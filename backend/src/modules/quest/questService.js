@@ -44,6 +44,7 @@ export async function listCourses(organisationId) {
     versionNumber: content.versionNumber,
     publishedAt: content.publishedAt,
     thumbnailUrl: content.thumbnailUrl,
+    videoMode: content.videoMode,
     downloadSizeBytes: downloadSizeBytes(content),
   }))
   return { courses: courses.sort(byName) }

@@ -21,6 +21,20 @@ export function newVersionLabel(reference) {
   return reference.notice ? `Nieuwe versie beschikbaar (versie ${n})` : `Nieuwere versie beschikbaar (versie ${n})`
 }
 
+/**
+ * When the newer version uses the other type of video (specs/012 FR-016a): one sentence for the
+ * notice and "Nieuwe versie gebruiken"; '' when the type stays the same. Without videos counts as 360°.
+ */
+export function videoModeChangeText(reference) {
+  if (!reference?.newVersion) return ''
+  const from = reference.videoMode === 'flat' ? 'flat' : '360'
+  const to = reference.newVersion.videoMode === 'flat' ? 'flat' : '360'
+  if (from === to) return ''
+  return to === 'flat'
+    ? "Let op: de nieuwe versie gebruikt platte video's in plaats van 360°-video's."
+    : "Let op: de nieuwe versie gebruikt 360°-video's in plaats van platte video's."
+}
+
 /** For the owner: how many organisations took the course over (FR-019); '' for none. */
 export function receiversSentence(count) {
   if (!count) return ''

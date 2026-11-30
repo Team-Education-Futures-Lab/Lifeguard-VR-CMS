@@ -7,6 +7,13 @@ export const OWNERSHIP_OPTIONS = [
   { key: 'others', label: 'Van andere organisaties' },
 ]
 
+// Filter on type: 360° or flat (specs/012 FR-011). Also used by the course library.
+export const VIDEO_MODE_OPTIONS = [
+  { key: 'all', label: 'Alle soorten' },
+  { key: '360', label: '360°' },
+  { key: 'flat', label: 'Plat' },
+]
+
 export const SORT_OPTIONS = [
   { key: 'newest', label: 'Nieuwste eerst', field: 'uploadedAt', direction: 'desc' },
   { key: 'oldest', label: 'Oudste eerst', field: 'uploadedAt', direction: 'asc' },
@@ -30,11 +37,12 @@ export function normalizeForSearch(text) {
 
 /**
  * Videos whose name, description or owner contains the query, and that match the ownership
- * filter and, when given, the owning organisation (FR-025b).
+ * filter, the type filter (specs/012 FR-011) and, when given, the owning organisation (FR-025b).
  */
-export function filterVideos(videos, { query = '', ownership = 'all', ownerId = null } = {}) {
+export function filterVideos(videos, { query = '', ownership = 'all', ownerId = null, videoMode = 'all' } = {}) {
   const needle = normalizeForSearch(query.trim())
   return videos.filter((video) => {
+    if (videoMode !== 'all' && video.videoMode !== videoMode) return false
     if (ownership === 'own' && !video.owner.isOwn) return false
     if (ownership === 'others' && video.owner.isOwn) return false
     if (ownerId !== null && video.owner.id !== ownerId) return false
@@ -60,7 +68,7 @@ export function sortVideos(videos, { field = 'uploadedAt', direction = 'desc' } 
 }
 
 /** The library as shown: filtered, then sorted with the chosen option. */
-export function libraryView(videos, { query, ownership, ownerId = null, sort = DEFAULT_SORT }) {
+export function libraryView(videos, { query, ownership, ownerId = null, videoMode = 'all', sort = DEFAULT_SORT }) {
   const option = SORT_OPTIONS.find((o) => o.key === sort) ?? SORT_OPTIONS[0]
-  return sortVideos(filterVideos(videos, { query, ownership, ownerId }), option)
+  return sortVideos(filterVideos(videos, { query, ownership, ownerId, videoMode }), option)
 }

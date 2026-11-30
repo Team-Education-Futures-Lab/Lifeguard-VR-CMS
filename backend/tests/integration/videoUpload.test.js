@@ -51,13 +51,13 @@ describe('video upload: valid file', () => {
     expect(last.status).toBe(200)
 
     const { video } = JSON.parse(last.text)
-    expect(video).toMatchObject({ name: 'Zwembad overzicht', durationSeconds: 2 })
+    expect(video).toMatchObject({ name: 'Zwembad overzicht', durationSeconds: 2, videoMode: '360' })
     expect(video.fileSizeBytes).toBe((await readFixture('valid-512x256.mp4')).length)
     expect(video.thumbnailUrl).toBe(`/api/organisation/videos/${video.id}/thumbnail`)
     expect(new Date(video.uploadedAt).toString()).not.toBe('Invalid Date')
 
     const row = await db('Video').where({ id: video.id }).first()
-    expect(row).toMatchObject({ ownerOrganisationId: a.id, visibility: 'private', description: null, deletedAt: null })
+    expect(row).toMatchObject({ ownerOrganisationId: a.id, visibility: 'private', description: null, deletedAt: null, videoMode: '360' })
     expect(row.storageKey).toMatch(new RegExp(`^videos/${a.id}/[0-9a-f-]{36}\\.mp4$`))
     expect(row.thumbnailStorageKey).toMatch(new RegExp(`^thumbnails/${a.id}/[0-9a-f-]{36}\\.jpg$`))
     expect(existsSync(videoStorage.getPath(row.storageKey))).toBe(true)
@@ -102,10 +102,43 @@ describe('video upload: valid file', () => {
   )
 })
 
+// specs/012 FR-001: a video that is not twice as wide as high is a flat video, not a rejection.
+describe('video upload: flat videos', () => {
+  it.each(['not-360-640x360.mp4', 'square-1024x1024.mp4', 'portrait-360x640.mp4', 'rotated-512x256.mp4'])(
+    'accepts %s as a flat video',
+    async (fixture) => {
+      const { last } = await uploadFixture(asA, fixture, { chunkSize: 32 * 1024 })
+      expect(last.status).toBe(200)
+      const { video } = JSON.parse(last.text)
+      expect(video.videoMode).toBe('flat')
+      expect((await db('Video').where({ id: video.id }).first()).videoMode).toBe('flat')
+    },
+  )
+
+  it('ignores a type sent by the client (FR-004)', async () => {
+    const buffer = await readFixture('not-360-640x360.mp4')
+    const { response, url } = await createUpload(asA, {
+      size: buffer.length,
+      filename: 'clip.mp4',
+      extraMetadata: { videoMode: '360' },
+    })
+    expect(response.status).toBe(201)
+    const last = await sendChunks(asA, url, buffer)
+    expect(JSON.parse(last.text).video.videoMode).toBe('flat')
+  })
+
+  it('rejects a flat video whose short side is above the limit, naming both orientations (FR-002a)', async () => {
+    const { last } = await uploadFixture(asA, 'flat-too-large-3000x3000.mp4', { chunkSize: 64 * 1024 })
+    expect(last.status).toBe(422)
+    expect(JSON.parse(last.text)).toEqual({
+      error: { code: 'video_resolution_too_high', message: videoMessage('video_resolution_too_high', { videoMode: 'flat' }) },
+    })
+    expect(await db('Video').count({ n: '*' }).first()).toEqual({ n: 0 })
+  })
+})
+
 describe('video upload: rejected after the upload', () => {
   it.each([
-    ['not-360-640x360.mp4', 'video_not_360'],
-    ['square-1024x1024.mp4', 'video_not_360'],
     ['too-large-6144x3072.mp4', 'video_resolution_too_high'],
     ['h265-512x256.mp4', 'video_unsupported_codec'],
     ['quicktime-512x256.mp4', 'video_unsupported_format'],

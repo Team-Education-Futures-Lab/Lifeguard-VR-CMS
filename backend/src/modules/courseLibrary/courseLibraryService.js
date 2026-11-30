@@ -2,6 +2,7 @@ import { db } from '../../db/knex.js'
 import { notFound } from '../../lib/errors.js'
 import * as courses from '../courses/courseRepository.js'
 import { receiversOf } from '../courseReferences/courseReferenceRepository.js'
+import { effectiveVideoMode, versionVideoMode } from '../../lib/videoMode.js'
 import { thumbnailVideoId } from '../quest/questThumbnail.js'
 import { libraryCoursesQuery } from './courseLibraryRepository.js'
 
@@ -68,6 +69,8 @@ async function loadLibrary(organisationId, onlyId = null, trx = db) {
       publishedAt: new Date(version.publishedAt).toISOString(),
       stepCount: steps.length,
       videoCount: new Set(steps.filter((step) => step.videoId).map((step) => step.videoId)).size,
+      // 360° or flat, never null: a version without videos counts as 360° (specs/012 FR-013).
+      videoMode: effectiveVideoMode(versionVideoMode(steps, new Map([...files].map(([id, file]) => [id, file.videoMode])))),
       thumbnailUrl: imageKey ? `/api/organisation/course-library/${row.id}/thumbnail` : null,
     }
     if (isOwn) {

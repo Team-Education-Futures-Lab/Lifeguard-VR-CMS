@@ -1,6 +1,7 @@
 // The course content a Quest downloads (specs/007 contracts/quest-api.md, research R4). The list
 // and the download both build it here, so downloadSizeBytes always matches what is sent (FR-010).
 
+import { effectiveVideoMode, versionVideoMode } from '../../lib/videoMode.js'
 import { thumbnailVideoId } from './questThumbnail.js'
 
 export function videoUrl(id) {
@@ -19,7 +20,7 @@ const toIso = (value) => (value instanceof Date ? value.toISOString() : new Date
 
 /**
  * `version`: a CourseVersion row; `steps`/`answers`: from versionContents; `videosById`: Map
- * videoId → { id, fileSizeBytes, durationSeconds } (courseRepository.videoFiles). Editor-only
+ * videoId → { id, fileSizeBytes, durationSeconds, videoMode } (courseRepository.videoFiles). Editor-only
  * fields (positions, step description, version ids) are left out. Feedback belongs to the
  * question, not to an answer (specs/007 Clarifications).
  */
@@ -60,6 +61,12 @@ export function buildQuestContent(version, { steps, answers }, videosById) {
     // Part of the content, so it counts in downloadSizeBytes; the image itself does not (specs/008 FR-009).
     thumbnailUrl:
       thumbnailVideoId(steps, answers, videosById) === null ? null : thumbnailUrl(version.courseId, version.versionNumber),
+    // How the app plays this course: '360' around the player, 'flat' on a screen (specs/012
+    // FR-014). A version is never mixed; without videos it is '360'. Part of the content, so it
+    // counts in downloadSizeBytes like thumbnailUrl.
+    videoMode: effectiveVideoMode(
+      versionVideoMode(steps, new Map([...videosById].map(([id, video]) => [id, video.videoMode]))),
+    ),
     startStepId: sortedSteps.find((step) => step.isStart)?.id ?? null,
     steps: questSteps,
     videos: videoIds.map((id) => {

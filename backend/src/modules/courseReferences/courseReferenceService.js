@@ -4,6 +4,7 @@ import { courseAlreadyAdded, courseAlreadyCopied, noNewerVersion, notFound, vali
 import { referenceState } from '../../lib/courseReference.js'
 import * as courses from '../courses/courseRepository.js'
 import { libraryCoursesQuery } from '../courseLibrary/courseLibraryRepository.js'
+import { versionVideoMode } from '../../lib/videoMode.js'
 import { thumbnailVideoId } from '../quest/questThumbnail.js'
 import * as repo from './courseReferenceRepository.js'
 
@@ -31,10 +32,13 @@ async function loadReferences(organisationId, onlyCourseId = null, trx = db) {
   // Access to new versions follows the course library (specs/009 FR-014, research R5).
   const inLibrary = new Set((await libraryCoursesQuery(organisationId, trx).whereIn('c.id', courseIds)).map((row) => row.id))
 
-  const contents = await courses.versionContents([...chosen.keys()], trx)
+  // Also the live versions: the type of a newer version is part of its notice (specs/012 FR-016a).
+  const contents = await courses.versionContents([...new Set([...chosen.keys(), ...[...live.values()].map((v) => v.id)])], trx)
   const videoIds = new Set()
   for (const { steps } of contents.values()) for (const step of steps) if (step.videoId) videoIds.add(step.videoId)
   const files = await courses.videoFiles([...videoIds], trx)
+  const modeById = new Map([...files].map(([id, file]) => [id, file.videoMode]))
+  const modeOf = (versionId) => versionVideoMode(contents.get(versionId)?.steps ?? [], modeById)
 
   const result = []
   for (const row of rows) {
@@ -59,6 +63,8 @@ async function loadReferences(organisationId, onlyCourseId = null, trx = db) {
         description: version.description ?? null,
         owner: { id: row.ownerId, name: row.ownerName },
         addedAt: toIso(row.addedAt),
+        // The type of the chosen version: '360', 'flat' or null without videos (specs/012 FR-012).
+        videoMode: modeOf(version.id),
         version: {
           versionNumber: version.versionNumber,
           publishedAt: toIso(version.publishedAt),
@@ -67,7 +73,11 @@ async function loadReferences(organisationId, onlyCourseId = null, trx = db) {
         },
         thumbnailUrl: imageKey ? `/api/organisation/course-references/${row.courseId}/thumbnail?v=${version.versionNumber}` : null,
         newVersion: state.newVersion
-          ? { versionNumber: state.newVersion.versionNumber, publishedAt: toIso(state.newVersion.publishedAt) }
+          ? {
+              versionNumber: state.newVersion.versionNumber,
+              publishedAt: toIso(state.newVersion.publishedAt),
+              videoMode: modeOf(state.newVersion.id),
+            }
           : null,
         notice: state.notice,
         withdrawn: state.withdrawn,

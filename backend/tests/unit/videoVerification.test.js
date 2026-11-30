@@ -25,14 +25,23 @@ describe('probeVideo', () => {
     ['valid-silent-1024x512.mp4', 1024, 512],
     ['valid-opus-audio-512x256.mp4', 512, 256],
     ['valid-max-5760x2880.mp4', 5760, 2880],
-  ])('accepts %s', async (name, width, height) => {
-    expect(await probeVideo(fixture(name))).toEqual({ durationSeconds: 2, width, height })
+  ])('accepts %s as a 360° video', async (name, width, height) => {
+    expect(await probeVideo(fixture(name))).toEqual({ durationSeconds: 2, width, height, videoMode: '360' })
+  })
+
+  // specs/012 FR-001: any other shape is a flat video; a rotated 2:1 video is shown upright.
+  it.each([
+    ['not-360-640x360.mp4', 640, 360],
+    ['square-1024x1024.mp4', 1024, 1024],
+    ['portrait-360x640.mp4', 360, 640],
+    ['rotated-512x256.mp4', 512, 256],
+  ])('accepts %s as a flat video', async (name, width, height) => {
+    expect(await probeVideo(fixture(name))).toEqual({ durationSeconds: 2, width, height, videoMode: 'flat' })
   })
 
   it.each([
-    ['not-360-640x360.mp4', 'video_not_360'],
-    ['square-1024x1024.mp4', 'video_not_360'],
     ['too-large-6144x3072.mp4', 'video_resolution_too_high'],
+    ['flat-too-large-3000x3000.mp4', 'video_resolution_too_high'],
     ['h265-512x256.mp4', 'video_unsupported_codec'],
     ['quicktime-512x256.mp4', 'video_unsupported_format'],
     ['audio-only.mp4', 'video_unreadable'],
@@ -42,11 +51,11 @@ describe('probeVideo', () => {
   })
 
   it('uses the plain-language messages from videoMessages.js', async () => {
-    await expect(probeVideo(fixture('not-360-640x360.mp4'))).rejects.toMatchObject({
-      message: videoMessage('video_not_360'),
-    })
     await expect(probeVideo(fixture('too-large-6144x3072.mp4'))).rejects.toMatchObject({
       message: videoMessage('video_resolution_too_high'),
+    })
+    await expect(probeVideo(fixture('flat-too-large-3000x3000.mp4'))).rejects.toMatchObject({
+      message: videoMessage('video_resolution_too_high', { videoMode: 'flat' }),
     })
   })
 })
@@ -60,6 +69,19 @@ describe('makeThumbnail', () => {
     ])
     expect(stdout.trim()).toBe('mjpeg,1024,512')
   })
+
+  // specs/012 FR-011a: a flat video is shown whole with dark bars, still 1024x512.
+  it.each(['not-360-640x360.mp4', 'portrait-360x640.mp4', 'rotated-512x256.mp4'])(
+    'creates a 1024x512 JPEG with bars for the flat video %s',
+    async (name) => {
+      const dest = path.join(tmp, `flat-${name}.jpg`)
+      await makeThumbnail(fixture(name), dest, 2, 'flat')
+      const { stdout } = await run('ffprobe', [
+        '-v', 'error', '-show_entries', 'stream=codec_name,width,height', '-of', 'csv=p=0', dest,
+      ])
+      expect(stdout.trim()).toBe('mjpeg,1024,512')
+    },
+  )
 
   it('probes and creates a thumbnail for the largest fixture within 20 s (FR-015)', async () => {
     const start = Date.now()

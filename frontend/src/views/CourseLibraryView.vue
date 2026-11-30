@@ -5,11 +5,12 @@
 // course window opens on top, so the list keeps its state. Only a summary is shown (FR-018).
 import { computed, onMounted, ref } from 'vue'
 import { getLibraryCourse, listLibraryCourses } from '../api/courseLibrary'
-import { DEFAULT_SORT, libraryView, OWNERSHIP_OPTIONS, SORT_OPTIONS } from '../lib/courseLibrary'
+import { DEFAULT_SORT, libraryView, OWNERSHIP_OPTIONS, SORT_OPTIONS, VIDEO_MODE_OPTIONS } from '../lib/courseLibrary'
 import { formatDate } from '../lib/format'
 import { toast } from '../lib/ui'
 import CourseLibraryDetailsDialog from '../components/CourseLibraryDetailsDialog.vue'
 import OwnerPill from '../components/OwnerPill.vue'
+import VideoModePill from '../components/VideoModePill.vue'
 
 const NOT_AVAILABLE = 'Deze cursus is niet meer beschikbaar.'
 
@@ -20,6 +21,8 @@ const openCourse = ref(null) // the course in the course window, or null when it
 
 const query = ref('')
 const ownership = ref('all')
+// 360° or flat (specs/012 FR-013).
+const videoMode = ref('all')
 const sort = ref(DEFAULT_SORT)
 // Organisation chosen by clicking its pill: { id, name }, or null.
 const ownerFilter = ref(null)
@@ -28,10 +31,13 @@ const shown = computed(() =>
     query: query.value,
     ownership: ownership.value,
     ownerId: ownerFilter.value?.id ?? null,
+    videoMode: videoMode.value,
     sort: sort.value,
   }),
 )
-const filtering = computed(() => query.value.trim() !== '' || ownership.value !== 'all' || ownerFilter.value !== null)
+const filtering = computed(
+  () => query.value.trim() !== '' || ownership.value !== 'all' || ownerFilter.value !== null || videoMode.value !== 'all',
+)
 
 function filterOnOwner(owner) {
   ownerFilter.value = { id: owner.id, name: owner.name }
@@ -44,6 +50,7 @@ function clearFilters() {
   query.value = ''
   ownership.value = 'all'
   ownerFilter.value = null
+  videoMode.value = 'all'
 }
 
 async function load() {
@@ -128,6 +135,9 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
           {{ option.label }}
         </button>
       </div>
+      <select v-model="videoMode" class="select mode" aria-label="Soort video" data-test="video-mode-filter">
+        <option v-for="option in VIDEO_MODE_OPTIONS" :key="option.key" :value="option.key">{{ option.label }}</option>
+      </select>
       <select v-model="sort" class="select sort" aria-label="Sorteren" data-test="sort">
         <option v-for="option in SORT_OPTIONS" :key="option.key" :value="option.key">{{ option.label }}</option>
       </select>
@@ -142,6 +152,7 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
         </button>
         <span class="labels">
           <OwnerPill :owner="course.owner" subject="course" @filter="filterOnOwner" />
+          <VideoModePill :mode="course.videoMode" />
           <span v-if="course.takenOver" class="added" data-test="course-added">Toegevoegd</span>
         </span>
         <span v-if="course.description" class="description" data-test="description">{{ course.description }}</span>
@@ -181,6 +192,7 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
 .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .search { flex: 1 1 260px; }
 .sort { width: auto; }
+.mode { width: auto; }
 .grid {
   list-style: none;
   margin: 0;

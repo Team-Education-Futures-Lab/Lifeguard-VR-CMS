@@ -82,3 +82,64 @@ describe('video picker search', () => {
     expect(wrapper.find('[data-test="video-search"]').exists()).toBe(false)
   })
 })
+
+// specs/012 FR-007: a course is never mixed. Videos of the other type are listed last, switched
+// off, with a reason; the step a video is chosen for does not count (decision 3).
+describe('video picker: 360° and flat videos', () => {
+  const MIXED = [
+    { id: 1, name: 'Bad 360', description: null, durationSeconds: 30, thumbnailUrl: '/t/1', videoMode: '360', owner: { id: 1, name: 'Eigen org', isOwn: true } },
+    { id: 2, name: 'Telefoon plat', description: null, durationSeconds: 40, thumbnailUrl: '/t/2', videoMode: 'flat', owner: { id: 1, name: 'Eigen org', isOwn: true } },
+    { id: 3, name: 'Gedeeld plat', description: null, durationSeconds: 50, thumbnailUrl: '/t/3', videoMode: 'flat', owner: { id: 2, name: 'Zwembad B', isOwn: false } },
+  ]
+  const withVideo = (videoMode) => docs.video({ videoId: 17, video: { id: 17, name: 'Al gekozen', durationSeconds: 60, thumbnailUrl: '/t/17', available: true, keptByLiveVersion: false, videoMode } })
+
+  async function mountWith(doc, nodeIndex = 0) {
+    harness = mountEditor(doc, { component: VideoPicker, props: (course) => ({ node: course.nodes[nodeIndex] }) })
+    await flushPromises()
+    return harness.wrapper
+  }
+
+  beforeEach(() => listVideos.mockResolvedValue(MIXED))
+
+  it('offers every video, with its type and a hint, while the course has no videos', async () => {
+    const wrapper = await mountWith(docs.doc(docs.video({ videoId: null, video: null })))
+    expect(names(wrapper)).toEqual(['Bad 360', 'Telefoon plat', 'Gedeeld plat'])
+    expect(wrapper.findAll('[data-test="video-option"] [data-test="video-mode"]').map((p) => p.text())).toEqual(['360°', 'Plat', 'Plat'])
+    expect(wrapper.find('[data-test="video-mode-hint"]').text()).toBe("Je kunt 360°-video's of platte video's kiezen. Een cursus gebruikt één soort.")
+    expect(wrapper.find('[data-test="video-option-off"]').exists()).toBe(false)
+  })
+
+  it('in a 360° course lists flat videos last, switched off, with the reason; also a shared one', async () => {
+    const wrapper = await mountWith(docs.doc(docs.video({ videoId: null, video: null }), withVideo('360')))
+    expect(names(wrapper)).toEqual(['Bad 360'])
+    const off = wrapper.findAll('[data-test="video-option-off"]')
+    expect(off.map((o) => o.find('.name').text())).toEqual(['Telefoon plat', 'Gedeeld plat'])
+    expect(off[0].attributes('aria-disabled')).toBe('true')
+    expect(off[0].find('[data-test="video-mode"]').text()).toBe('Plat')
+    expect(off[0].attributes('title')).toBe("Platte video: deze cursus gebruikt 360°-video's.")
+    await off[0].trigger('click')
+    await flushPromises()
+    expect(harness.ed.course.nodes[0].videoId).toBeNull()
+  })
+
+  it('in a flat course switches off the 360° videos', async () => {
+    const wrapper = await mountWith(docs.doc(docs.video({ videoId: null, video: null }), withVideo('flat')))
+    expect(names(wrapper)).toEqual(['Telefoon plat', 'Gedeeld plat'])
+    expect(wrapper.find('[data-test="video-option-off"]').attributes('title')).toBe("360°-video: deze cursus gebruikt platte video's.")
+  })
+
+  it('offers both types when the only video of the course is being replaced (decision 3)', async () => {
+    const wrapper = await mountWith(docs.doc(withVideo('360')))
+    await wrapper.find('.current button').trigger('click')
+    expect(names(wrapper)).toEqual(['Bad 360', 'Telefoon plat', 'Gedeeld plat'])
+    expect(wrapper.find('[data-test="video-option-off"]').exists()).toBe(false)
+  })
+
+  it('offers every type again after the last video is taken out', async () => {
+    const wrapper = await mountWith(docs.doc(docs.video({ videoId: null, video: null }), withVideo('360')))
+    expect(wrapper.findAll('[data-test="video-option-off"]')).toHaveLength(2)
+    harness.ed.course.nodes[1].videoId = null
+    await flushPromises()
+    expect(wrapper.find('[data-test="video-option-off"]').exists()).toBe(false)
+  })
+})

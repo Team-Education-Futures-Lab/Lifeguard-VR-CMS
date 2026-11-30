@@ -129,3 +129,32 @@ describe('POST /course-references/:courseId/copy', () => {
     await expectCopyOf(courseId, course.versionIds[0])
   })
 })
+
+// specs/012 FR-016, US6: a copy starts with the type of the chosen version and is never mixed.
+describe('type of a copy', () => {
+  it('is the type of the chosen version, and the copy cannot be made mixed', async () => {
+    const flat = await createVideoRow({ organisationId: a.id, visibility: 'private', videoMode: 'flat' })
+    const flatCourse = await publishedCourse({ organisationId: a.id, name: 'Plat', visibility: 'public', versions: [{ first: flat.id }] })
+    await createReferenceRow({ organisationId: b.id, courseId: flatCourse.courseId, courseVersionId: flatCourse.versionIds[0] })
+    const copyId = (await copyReference(agentB, flatCourse.courseId)).body.courseId
+
+    const doc = (await agentB.get(`/api/organisation/courses/${copyId}`)).body
+    expect(doc.videoMode).toBe('flat')
+    expect(doc.liveVideoMode).toBe('flat')
+
+    // One step keeps the granted flat video, the other gets an own 360° video: refused.
+    const own360 = await createVideoRow({ organisationId: b.id })
+    const steps = doc.steps.map((s) => {
+      const base = { key: `k${s.id}`, id: s.id, stepType: s.stepType, isStart: s.isStart, positionX: s.positionX, positionY: s.positionY }
+      if (s.stepType === 'question') {
+        return { ...base, questionText: s.questionText, feedback: s.feedback, answers: s.answers.map((x) => ({ id: x.id, answerText: x.answerText, isCorrect: x.isCorrect, nextStepKey: x.nextStepId ? `k${x.nextStepId}` : null })) }
+      }
+      return { ...base, videoId: s.videoId, nextStepKey: s.nextStepId ? `k${s.nextStepId}` : null }
+    })
+    const lastVideo = steps.filter((s) => s.stepType === 'video').at(-1)
+    lastVideo.videoId = own360.id
+    const response = await agentB.put(`/api/organisation/courses/${copyId}`).send({ draftVersionNumber: doc.draftVersionNumber, name: doc.name, description: doc.description, steps })
+    expect(response.status).toBe(400)
+    expect(response.body.error.fields.steps).toMatch(/alleen 360°-video's of alleen platte video's/)
+  })
+})

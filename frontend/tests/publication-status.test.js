@@ -55,3 +55,14 @@ describe('PublicationStatus', () => {
     expect(wrapper.find('[data-test="publication-detail"]').exists()).toBe(false)
   })
 })
+
+describe('type on the Quests (specs/012 FR-012)', () => {
+  it('names the type of the live version when the draft has another type', () => {
+    const label = statusLabel({ status: 'published_changed', publication, videoMode: 'flat', liveVideoMode: '360' }, TZ)
+    expect(label.detail).toBe(`Op de Quest: versie 2 · ${formatPublishedAt(publication.publishedAt, TZ)} · 360°`)
+  })
+  it('says nothing about the type when it is the same or unknown', () => {
+    expect(statusLabel({ status: 'published_changed', publication, videoMode: '360', liveVideoMode: '360' }, TZ).detail).not.toContain('°')
+    expect(statusLabel({ status: 'published_changed', publication, videoMode: null, liveVideoMode: '360' }, TZ).detail).not.toContain('360°')
+  })
+})

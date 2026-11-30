@@ -15,6 +15,7 @@ const VIDEO_COLUMNS = [
   'v.fileSizeBytes',
   'v.uploadedAt',
   'v.visibility',
+  'v.videoMode',
   'v.ownerOrganisationId',
   'v.thumbnailStorageKey',
   'o.name as ownerName',

@@ -10,6 +10,7 @@ import AvailabilityPicker, { isAvailabilityValid } from './AvailabilityPicker.vu
 import DescriptionField from './DescriptionField.vue'
 import Modal from './Modal.vue'
 import OwnerPill from './OwnerPill.vue'
+import VideoModePill from './VideoModePill.vue'
 
 const props = defineProps({
   videoId: { type: Number, required: true },
@@ -138,7 +139,7 @@ async function remove() {
 
     <div v-else-if="video && !editing" class="view" data-test="view">
       <img class="th" :src="video.thumbnailUrl" :alt="video.name" />
-      <p class="owner"><OwnerPill :owner="video.owner" @filter="emit('filter-owner', $event)" /></p>
+      <p class="owner"><OwnerPill :owner="video.owner" @filter="emit('filter-owner', $event)" /> <VideoModePill :mode="video.videoMode" /></p>
       <p v-if="video.description" class="description" data-test="description">{{ video.description }}</p>
       <dl class="facts">
         <dt>Duur</dt><dd>{{ formatDurationHms(video.durationSeconds) }}</dd>

@@ -2,6 +2,9 @@
 // FR-019, research R7), like the video library. Pure functions, so they are easy to test.
 import { normalizeForSearch } from './videoLibrary'
 
+// Filter on type, as in the video library (specs/012 FR-013).
+export { VIDEO_MODE_OPTIONS } from './videoLibrary'
+
 export const OWNERSHIP_OPTIONS = [
   { key: 'all', label: 'Alle cursussen' },
   { key: 'own', label: 'Eigen cursussen' },
@@ -18,9 +21,10 @@ export const SORT_OPTIONS = [
 export const DEFAULT_SORT = 'newest'
 
 /** Courses whose name, description or owner contains the query, and that match the filters. */
-export function filterCourses(courses, { query = '', ownership = 'all', ownerId = null } = {}) {
+export function filterCourses(courses, { query = '', ownership = 'all', ownerId = null, videoMode = 'all' } = {}) {
   const needle = normalizeForSearch(query.trim())
   return courses.filter((course) => {
+    if (videoMode !== 'all' && (course.videoMode ?? '360') !== videoMode) return false
     if (ownership === 'own' && !course.owner.isOwn) return false
     if (ownership === 'others' && course.owner.isOwn) return false
     if (ownerId !== null && course.owner.id !== ownerId) return false
@@ -44,7 +48,7 @@ export function sortCourses(courses, { field = 'publishedAt', direction = 'desc'
 }
 
 /** The library as shown: filtered, then sorted with the chosen option. */
-export function libraryView(courses, { query, ownership, ownerId = null, sort = DEFAULT_SORT }) {
+export function libraryView(courses, { query, ownership, ownerId = null, videoMode = 'all', sort = DEFAULT_SORT }) {
   const option = SORT_OPTIONS.find((o) => o.key === sort) ?? SORT_OPTIONS[0]
-  return sortCourses(filterCourses(courses, { query, ownership, ownerId }), option)
+  return sortCourses(filterCourses(courses, { query, ownership, ownerId, videoMode }), option)
 }

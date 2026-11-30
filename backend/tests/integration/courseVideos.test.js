@@ -85,6 +85,7 @@ describe('video details in the draft', () => {
       available: true,
       keptByLiveVersion: false,
       keptFromOriginal: false,
+      videoMode: '360',
     })
     expect((await as.a.get(`/api/organisation/courses/${courseId}`)).body.steps[0].video).toEqual(step.video)
   })

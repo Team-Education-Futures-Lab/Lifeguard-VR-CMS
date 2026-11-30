@@ -17,17 +17,17 @@ const VIDEOS = [
   {
     id: 2, name: 'Zwembad overzicht', description: 'Overzicht van het diepe bad.\nGeschikt als start.',
     durationSeconds: 95, fileSizeBytes: 3221225472, uploadedAt: '2026-10-22T09:14:03Z',
-    thumbnailUrl: '/api/organisation/videos/2/thumbnail', owner: OWN, visibility: 'public',
+    thumbnailUrl: '/api/organisation/videos/2/thumbnail', owner: OWN, visibility: 'public', videoMode: '360',
   },
   {
     id: 1, name: 'Duikplank', description: null,
     durationSeconds: 3723, fileSizeBytes: 52428800, uploadedAt: '2026-10-20T08:00:00Z',
-    thumbnailUrl: '/api/organisation/videos/1/thumbnail', owner: OWN, visibility: 'private',
+    thumbnailUrl: '/api/organisation/videos/1/thumbnail', owner: OWN, visibility: 'private', videoMode: 'flat',
   },
   {
     id: 7, name: 'Rookontwikkeling', description: 'Brand in de keuken',
     durationSeconds: 300, fileSizeBytes: 1048576000, uploadedAt: '2026-10-21T10:00:00Z',
-    thumbnailUrl: '/api/organisation/videos/7/thumbnail', owner: OTHER,
+    thumbnailUrl: '/api/organisation/videos/7/thumbnail', owner: OTHER, videoMode: 'flat',
   },
 ]
 
@@ -315,5 +315,29 @@ describe('round upload button (FR-006a)', () => {
     wrapper.unmount()
     useUploads().openFilePicker()
     expect(click).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('type of a video: 360° or flat (specs/012 FR-011)', () => {
+  it('shows "360°" or "Plat" on every card', async () => {
+    const wrapper = await mountView()
+    expect(cardOf(wrapper, 'Zwembad overzicht').find('[data-test="video-mode"]').text()).toBe('360°')
+    expect(cardOf(wrapper, 'Duikplank').find('[data-test="video-mode"]').text()).toBe('Plat')
+    expect(cardOf(wrapper, 'Rookontwikkeling').find('[data-test="video-mode"]').text()).toBe('Plat')
+  })
+
+  it('filters on the type, together with the own/others filter, and clears it with the other filters', async () => {
+    const wrapper = await mountView()
+    expect(wrapper.findAll('[data-test="video-mode-filter"] option').map((o) => o.text())).toEqual(['Alle soorten', '360°', 'Plat'])
+    await wrapper.find('[data-test="video-mode-filter"]').setValue('flat')
+    expect(cardNames(wrapper).sort()).toEqual(['Duikplank', 'Rookontwikkeling'])
+    await wrapper.find('[data-test="ownership-own"]').trigger('click')
+    expect(cardNames(wrapper)).toEqual(['Duikplank'])
+    await wrapper.find('[data-test="video-mode-filter"]').setValue('360')
+    await wrapper.find('[data-test="ownership-others"]').trigger('click')
+    expect(wrapper.find('[data-test="no-results"]').exists()).toBe(true)
+    await wrapper.findAll('button').find((b) => b.text() === 'Zoekterm en filter wissen').trigger('click')
+    expect(wrapper.find('[data-test="video-mode-filter"]').element.value).toBe('all')
+    expect(cardNames(wrapper)).toHaveLength(3)
   })
 })

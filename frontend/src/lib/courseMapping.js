@@ -29,7 +29,7 @@ export function toEditor(doc) {
     const base = { id: stepKey(step.id), type: step.stepType, x: step.positionX, y: step.positionY }
     if (step.stepType === 'video') {
       if (step.video) {
-        const { name, durationSeconds, thumbnailUrl, available, keptByLiveVersion, keptFromOriginal } = step.video
+        const { name, durationSeconds, thumbnailUrl, available, keptByLiveVersion, keptFromOriginal, videoMode } = step.video
         // keptByLiveVersion: the video is in the live version, so it may stay although it is no
         // longer available (specs/006 FR-012, FR-013). keptFromOriginal: an own copy got it from its
         // original and may keep it (specs/011 FR-014).
@@ -40,6 +40,8 @@ export function toEditor(doc) {
           available,
           keptByLiveVersion: keptByLiveVersion === true,
           keptFromOriginal: keptFromOriginal === true,
+          // '360' or 'flat' (specs/012): the editor keeps a course of one type.
+          videoMode: videoMode ?? null,
         }
       }
       return { ...base, videoId: step.videoId, next: nextKey(step.nextStepId) }

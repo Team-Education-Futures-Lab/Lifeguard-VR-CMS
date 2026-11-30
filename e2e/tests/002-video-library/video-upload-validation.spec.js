@@ -64,9 +64,9 @@ test('scenario 5: een MOV met .mp4-naam wordt geweigerd', async ({ browser }) =>
   await expect(dialog.getByRole('button', { name: 'Uploaden' })).toBeDisabled();
 });
 
-test('scenario 6: geen 360-graden-video: beide bestanden worden geweigerd', async ({ browser }) => {
-  // A. not-360-640x360.mp4 en square-1024x1024.mp4 tegelijk. Beide in rood, "Uploaden" uit.
-  // Na "Uit de lijst halen" van beide is er niets meer te uploaden.
+test("scenario 6: video's die niet twee keer zo breed als hoog zijn, worden platte video's (spec 012)", async ({ browser }) => {
+  // Sinds spec 012 (FR-001) worden deze bestanden niet meer geweigerd: het venster toont "Platte video"
+  // en "Uploaden" staat aan. De melding "Dit is geen 360°-video" bestaat niet meer.
   const org = await t.organisation({ name: uniqueName('E2E-SC6') });
   const page = await t.pageAs(browser, org.loginCode);
   const dialog = page.getByRole('dialog');
@@ -78,18 +78,12 @@ test('scenario 6: geen 360-graden-video: beide bestanden worden geweigerd', asyn
     videoFixture('square-1024x1024.mp4'),
   ]);
 
-  await expect(dialog.getByRole('alert')).toHaveCount(2);
-  await expect(dialog.getByRole('alert').first()).toContainText('Dit is geen 360°-video');
-  await expect(dialog.getByRole('alert').last()).toContainText('Dit is geen 360°-video');
-  await expect(dialog.getByRole('button', { name: 'Uploaden' })).toBeDisabled();
-
-  await dialog.getByRole('button', { name: 'not-360-640x360.mp4 uit de lijst halen' }).click();
-  await expect(dialog.getByRole('alert')).toHaveCount(1);
-  await expect(dialog.getByRole('button', { name: 'Uploaden' })).toBeDisabled();
-
-  // De laatste regel weghalen sluit het venster: er is niets meer te uploaden.
-  await dialog.getByRole('button', { name: 'square-1024x1024.mp4 uit de lijst halen' }).click();
-  await expect(dialog).toBeHidden();
+  await expect(dialog.locator('[data-test="video-mode-info"]')).toHaveCount(2);
+  await expect(dialog.locator('[data-test="video-mode-info"]').first()).toContainText('Platte video');
+  await expect(dialog.locator('[data-test="video-mode-info"]').last()).toContainText('Platte video');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await expect(dialog.getByText('Dit is geen 360°-video')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Uploaden' })).toBeEnabled();
 });
 
 test('scenario 7: te hoge resolutie wordt geweigerd, de maximale resolutie niet', async ({ browser }) => {

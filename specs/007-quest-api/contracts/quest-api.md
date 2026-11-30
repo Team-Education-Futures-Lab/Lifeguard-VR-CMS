@@ -76,6 +76,7 @@ De cursussen die deze Quest nu kan downloaden (de live versies, research R3).
       "versionNumber": 3,
       "publishedAt": "2026-11-20T14:02:11.000Z",
       "thumbnailUrl": "/api/quest/v1/courses/345/thumbnail?v=3",
+      "videoMode": "360",
       "downloadSizeBytes": 1834221984
     }
   ]
@@ -88,6 +89,11 @@ De cursussen die deze Quest nu kan downloaden (de live versies, research R3).
   opzichte van de server, of `null` als de cursus geen afbeelding heeft. `v` is het
   `versionNumber`, dus het adres verandert bij elke nieuwe live versie. Zie
   `GET /courses/:courseId/thumbnail`.
+- `videoMode` (toegevoegd in spec 012, `specs/012-flat-video-mode`): hoe de app de video's van
+  deze cursus afspeelt. `"360"` = om de speler heen (skybox), `"flat"` = op een scherm in de
+  ruimte. Het is het type van de live versie (bij een overgenomen cursus: de gekozen versie); een
+  versie is nooit gemengd. Een versie zonder video's heeft `"360"`. Een app die het veld niet kent
+  of mist, MUST `"360"` aannemen. Een nieuwe versie van dezelfde cursus kan een ander type hebben.
 - De volgorde is op `name` (hoofdletterongevoelig) en daarna op `id`.
 - Er zijn geen cursussen → `{ "courses": [] }`.
 
@@ -109,6 +115,7 @@ De volledige inhoud van de live versie.
   "versionNumber": 3,
   "publishedAt": "2026-11-20T14:02:11.000Z",
   "thumbnailUrl": "/api/quest/v1/courses/345/thumbnail?v=3",
+  "videoMode": "360",
   "startStepId": 9001,
   "steps": [
     { "id": 9001, "type": "video", "videoId": 77, "nextStepId": 9002 },
@@ -145,6 +152,8 @@ De volledige inhoud van de live versie.
 - `downloadSizeBytes` uit de lijst = Σ `videos[].fileSizeBytes` + het aantal bytes van dit
   antwoord als UTF-8 JSON zoals de server het stuurt. De cursusafbeelding telt niet mee.
 - `thumbnailUrl` (toegevoegd in spec 008) heeft dezelfde waarde als in de lijst.
+- `videoMode` (toegevoegd in spec 012) heeft dezelfde waarde als in de lijst en telt, zoals elk
+  veld van dit antwoord, mee in `downloadSizeBytes`.
 
 **401** `relink_required` · **404** `not_found` (een andere organisatie, geen live versie,
 verwijderd of niet bestaand)

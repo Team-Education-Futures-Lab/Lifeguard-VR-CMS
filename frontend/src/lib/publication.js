@@ -10,7 +10,14 @@ export function formatPublishedAt(iso, { timeZone } = {}) {
  * The title and the detail line of a status, with the texts of contracts/ui.md, and the CSS class
  * of the status dot (styles.css: grey for a draft, green for live).
  */
-export function statusLabel({ status, publication }, options = {}) {
+const MODE_TEXT = { 360: '360°', flat: 'Plat' }
+
+/**
+ * `videoMode`/`liveVideoMode`: the type of the draft and of the live version (specs/012 FR-012).
+ * When they differ, the detail says which type is on the Quests.
+ */
+export function statusLabel({ status, publication, videoMode = null, liveVideoMode = null }, options = {}) {
+  const liveMode = liveVideoMode && videoMode && liveVideoMode !== videoMode ? ` · ${MODE_TEXT[liveVideoMode]}` : ''
   if (status === 'published' && publication) {
     return {
       title: 'Gepubliceerd',
@@ -21,7 +28,7 @@ export function statusLabel({ status, publication }, options = {}) {
   if (status === 'published_changed' && publication) {
     return {
       title: 'Gepubliceerd · wijzigingen nog niet gepubliceerd',
-      detail: `Op de Quest: versie ${publication.versionNumber} · ${formatPublishedAt(publication.publishedAt, options)}`,
+      detail: `Op de Quest: versie ${publication.versionNumber} · ${formatPublishedAt(publication.publishedAt, options)}${liveMode}`,
       dot: 'changed',
     }
   }

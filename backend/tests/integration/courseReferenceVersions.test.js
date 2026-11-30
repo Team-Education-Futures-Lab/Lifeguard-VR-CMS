@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../../src/db/knex.js'
 import { agentWithSession, createOrganisationRow, createReferenceRow, createVideoRow, resetDatabase } from '../helpers/testApp.js'
-import { publishedCourse } from '../helpers/quest.js'
+import { publishedCourse, questGet } from '../helpers/quest.js'
 import { keepVersion, listReferences, publishNextVersion, questVersions, unpublishLatest, useNewVersion } from '../helpers/references.js'
 import { changeAvailability, publish, saveRoute } from '../helpers/sharing.js'
 
@@ -117,5 +117,22 @@ describe('POST /update and /keep', () => {
       const chosen = (await row()).courseVersionId
       expect(chosen === course.versionIds[0]).toBe(update.status === 409)
     }
+  })
+})
+
+// specs/012 FR-012, FR-016a: the type of the chosen version and of the newer version.
+describe('type of a taken-over course', () => {
+  it('follows the chosen version; the notice tells the type of the new version', async () => {
+    expect((await state()).videoMode).toBe('360')
+    const flat = await createVideoRow({ organisationId: a.id, visibility: 'public', videoMode: 'flat' })
+    await publishNextVersion(course.courseId, { first: flat.id })
+    expect(await state()).toMatchObject({ videoMode: '360', notice: true, newVersion: { versionNumber: 2, videoMode: 'flat' } })
+    expect((await questVersions('BBBB2222')).get(course.courseId)).toBe(1)
+
+    await useNewVersion(agentB, course.courseId)
+    expect(await state()).toMatchObject({ videoMode: 'flat', newVersion: null })
+    // The Quests of B get the type of the chosen version (FR-014).
+    const quest = (await questGet('/courses', 'BBBB2222')).body.courses.find((c) => c.id === course.courseId)
+    expect(quest.videoMode).toBe('flat')
   })
 })

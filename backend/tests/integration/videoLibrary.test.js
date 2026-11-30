@@ -33,6 +33,7 @@ describe('GET /api/organisation/videos', () => {
       owner: { id: a.id, name: 'Zwembad A', isOwn: true },
       visibility: 'private',
       durationSeconds: 95,
+      videoMode: '360',
       fileSizeBytes: 3221225472,
       uploadedAt: '2026-10-22T09:14:03.000Z',
       thumbnailUrl: `/api/organisation/videos/${newer.id}/thumbnail`,

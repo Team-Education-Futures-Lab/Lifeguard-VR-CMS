@@ -1,7 +1,8 @@
 <script setup>
 // Upload dialog (contracts/ui.md, FR-005, FR-013): every chosen file is checked in the browser
 // before anything is sent. "Uploaden" stays off while a file is being checked or is invalid.
-// Per file also availability and description (specs/003 contracts/ui.md § Uploadvenster).
+// Per file also availability and description (specs/003 contracts/ui.md § Uploadvenster), and the
+// type the CMS will give the video: 360° or flat (specs/012 FR-003). The type cannot be chosen.
 import { computed, onMounted, reactive, ref } from 'vue'
 import { listOtherOrganisations } from '../api/videos'
 import { formatSize } from '../lib/format'
@@ -89,6 +90,15 @@ function submit() {
           <span class="muted small">{{ entry.file.name }} · {{ formatSize(entry.file.size) }}</span>
           <span v-if="entry.check.status === 'checking'" class="muted small" data-test="checking">Bestand wordt gecontroleerd…</span>
           <p v-else-if="entry.check.status === 'invalid'" class="problem" role="alert" data-test="problem">{{ entry.check.message }}</p>
+          <p v-else-if="entry.check.videoMode === '360'" class="mode small" data-test="video-mode-info">
+            <strong>360°-video</strong> — In de VR-bril kijk je er helemaal omheen.
+          </p>
+          <p v-else-if="entry.check.videoMode === 'flat'" class="mode small" data-test="video-mode-info">
+            <strong>Platte video</strong> — In de VR-bril zie je hem op een scherm, zoals een gewone video.
+          </p>
+          <p v-else-if="entry.check.status === 'unknown'" class="mode small muted" data-test="video-mode-info">
+            Het soort video (360° of plat) wordt na het uploaden bepaald.
+          </p>
 
           <DescriptionField v-model="entry.description" class="spaced" :id="`video-description-${entry.key}`" :max="descriptionMax" />
 
@@ -121,7 +131,8 @@ function submit() {
 .preview {
   aspect-ratio: 2 / 1;
   border-radius: var(--r-sm);
-  background: var(--surface-2) center / cover;
+  /* contain: a flat or upright video is shown whole (specs/012 contracts/ui.md). */
+  background: var(--surface-2) center / contain no-repeat;
   display: grid;
   place-items: center;
   color: var(--faint);
@@ -129,6 +140,7 @@ function submit() {
 .details { display: grid; gap: 4px; min-width: 0; }
 .label { font-size: 0.85rem; font-weight: 500; }
 .problem { margin: 4px 0 0; color: var(--err); font-weight: 500; font-size: 0.9rem; }
+.mode { margin: 4px 0 0; }
 .spaced { margin-top: 8px; }
 .remove { align-self: start; }
 @media (max-width: 560px) {

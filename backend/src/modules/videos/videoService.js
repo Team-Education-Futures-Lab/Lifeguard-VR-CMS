@@ -33,6 +33,8 @@ export function toVideoDto(row, organisationId) {
     name: row.name,
     description: row.description ?? null,
     durationSeconds: row.durationSeconds,
+    // '360' or 'flat', fixed at upload (specs/012 FR-004).
+    videoMode: row.videoMode,
     fileSizeBytes: Number(row.fileSizeBytes),
     uploadedAt: new Date(row.uploadedAt).toISOString(),
     thumbnailUrl: `/api/organisation/videos/${row.id}/thumbnail`,
@@ -98,9 +100,11 @@ export async function finaliseUpload(upload, { incomingDir, removeUpload, forget
   const thumbnailTemp = path.join(incomingDir, `${upload.id}.thumb.jpg`)
 
   let durationSeconds
+  let videoMode
   try {
-    ;({ durationSeconds } = await probeVideo(source))
-    await makeThumbnail(source, thumbnailTemp, durationSeconds)
+    // The server decides the type itself; a type in the metadata is ignored (specs/012 FR-004).
+    ;({ durationSeconds, videoMode } = await probeVideo(source))
+    await makeThumbnail(source, thumbnailTemp, durationSeconds, videoMode)
   } catch (err) {
     await removeUpload(upload.id)
     await removeFile(thumbnailTemp)
@@ -125,6 +129,7 @@ export async function finaliseUpload(upload, { incomingDir, removeUpload, forget
           fileSizeBytes: upload.size,
           durationSeconds,
           visibility: choices.visibility,
+          videoMode,
         },
         trx,
       )

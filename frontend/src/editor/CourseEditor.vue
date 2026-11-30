@@ -24,6 +24,7 @@ import PublishMenu from './PublishMenu.vue'
 import UnpublishDialog from './UnpublishDialog.vue'
 import CourseAvailabilityDialog from './CourseAvailabilityDialog.vue'
 import SharedVideosWarningDialog from '../components/SharedVideosWarningDialog.vue'
+import VideoModePill from '../components/VideoModePill.vue'
 
 // `notice`: a short message to show right away, after a publication that gave a new draft.
 const props = defineProps({ doc: Object, notice: { type: String, default: '' } })
@@ -196,6 +197,7 @@ onBeforeRouteLeave((to) => {
         <span class="name">{{ course.name || 'Naamloze cursus' }}</span>
         <Icon name="down" :size="14" />
       </button>
+      <VideoModePill v-if="ed.videoMode === '360' || ed.videoMode === 'flat'" :mode="ed.videoMode" data-test="editor-video-mode" />
       <span v-if="ed.basedOn" class="based-on" data-test="editor-based-on">{{ basedOnText(ed.basedOn) }}</span>
       <div class="publication-bar">
         <PublicationStatus

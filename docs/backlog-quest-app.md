@@ -6,27 +6,38 @@ zodra het wordt opgepakt.
 Dit bestand staat ook in de CMS-repository als `docs/backlog-quest-app.md`. Werk bij elke wijziging
 beide bij (constitutie 1.2.0, Ontwikkelworkflow).
 
-## Platte video's (pancake mode) — eerst CMS, daarna als eerstvolgende Quest-spec
+## Platte video's (pancake mode) — CMS-spec 012 gebouwd, nu de Quest-spec
 
 Wens van de stakeholder (2026-11-30): naast 360°-video's ook gewone, platte video's ("pancake") kunnen
-gebruiken. Platte video's zijn makkelijker te vinden en te maken, dus handig voor demo's. Staat niet in
-`requirements.docx` (daar alleen FR-13: 360°-video's); als nieuwe requirement laten vastleggen.
+gebruiken. Platte video's zijn makkelijker te vinden en te maken, dus handig voor demo's. Vastgelegd in
+`requirements.docx` als FR-19 (CMS) en FR-10-VR (Quest).
 
-Besluit (2026-11-30), geen mix binnen één cursus:
+Het CMS-deel is gebouwd in CMS-spec 012 (`specs/012-flat-video-mode`, 2026-11-30); de API geeft
+`videoMode` al mee. Besluiten, geen mix binnen één cursus:
 
-- Elke video krijgt in het CMS een kenmerk: 360° of plat.
-- Een cursus is helemaal 360° of helemaal plat. Het type volgt uit de eerste video die erin komt.
-- Bij het kiezen van een video in de editor staan video's van het andere type onderaan de lijst, uitgeschakeld,
-  met de uitleg dat ze niet in deze cursus passen (bijv. "Platte video: deze cursus gebruikt 360°-video's").
-- Het API-contract (CMS spec 007) krijgt het type erbij, bijvoorbeeld per cursus `"videoMode": "360" | "flat"`
-  (en/of per video). Ontbreekt het veld, dan geldt 360°, zodat bestaande cursussen blijven werken.
-- De Quest speelt een platte cursus af op een scherm in de ruimte in plaats van op de skybox
-  (`Video360Skybox` in `CoursePlayer`).
+- Het CMS bepaalt het type zelf bij het uploaden: beeld zoals je het ziet precies twee keer zo breed als
+  hoog = 360°, anders plat. Het type ligt daarna vast. Geaccepteerd risico: een platte video van precies
+  2:1 wordt als 360° gezien.
+- Een cursus is helemaal 360° of helemaal plat. Het type volgt de video's die er nu in zitten; haal je de
+  laatste video weg, dan past weer elk type. Een nieuwe versie van een cursus mag dus van type wisselen;
+  een gepubliceerde versie houdt haar type.
+- Het API-contract (CMS `specs/007-quest-api/contracts/quest-api.md`) heeft per cursus
+  `"videoMode": "360" | "flat"` in `GET /courses` en `GET /courses/:id`: het type van de live (of gekozen)
+  versie. Geen veld per video. Ontbreekt het veld, dan geldt 360°.
+- Er zijn nog geen Quests in gebruik buiten het projectteam; er komen in het CMS geen maatregelen voor
+  oude apps.
 
-Volgorde (constitutie II): eerst een CMS-spec (kenmerk bij uploaden, regel "geen mix", contractuitbreiding,
-wat er gebeurt met bestaande cursussen), daarna de Quest-spec. Gekozen als eerstvolgende spec, vóór "Nieuwe
-versie beschikbaar tonen". Open: wat als de eerste video uit een cursus wordt gehaald (blijft het type, of
-volgt het de video's die overblijven), en of het CMS-controles op beeldverhouding nodig heeft (360° = 2:1).
+Voor de Quest-spec (CMS-spec 012, research R14):
+
+- Speel een platte cursus af op een scherm in de ruimte in plaats van op de skybox (`Video360Skybox` in
+  `CoursePlayer`).
+- Telefoonvideo's kunnen een rotatiekenmerk hebben (rechtop gefilmd, liggend opgeslagen) en platte video's
+  kunnen niet-vierkante beeldpunten hebben: toon het beeld zoals het bedoeld is. Het CMS geeft geen
+  afmetingen door; de speler kan ze zelf lezen.
+- Een update van een gedownloade cursus kan een ander type hebben dan de gedownloade versie: lees
+  `videoMode` per versie.
+- Thumbnails van platte video's zijn in het CMS 2:1 met donkere balken; de cursusafbeelding verandert dus
+  niet van vorm.
 
 ## Nieuwe versie beschikbaar tonen
 

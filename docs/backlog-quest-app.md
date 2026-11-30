@@ -49,6 +49,20 @@ grootte, de kopie is bijna gelijk maar versie 1. Niet te zien wat het verschil i
 "gebaseerd op", geen aanduiding dat de oude niet meer in het CMS staat die opvalt. Wens: per cursus de
 eigenaar (of "eigen"/"overgenomen"/"aangepast") tonen en de oude duidelijk als vervangen markeren.
 
+## Koppelen met een QR-code (passthrough)
+
+Wens van 2026-11-30: de lange koppelcode intypen in VR is omslachtig. Voorstel: in het CMS staat bij
+"Quest koppelen" naast de koppelcode een QR-code; op de Quest scan je die met de camera (passthrough) en
+de app koppelt. De QR-code bevat alleen de bestaande koppelcode, dus het API-contract (CMS spec 007)
+verandert niet; het CMS moet wel de QR-code tonen (CMS-backlog "QR-code bij Quest koppelen").
+
+Voorwaarde: **beide manieren blijven werken**. Het camerabeeld lezen kan alleen op Quest 3 en 3S met een
+recente Horizon OS (Meta Passthrough Camera API) en na toestemming van de gebruiker voor de camera. Op een
+Quest 2 (of zonder toestemming, of als scannen niet lukt) koppel je zoals nu met de koppelcode. Uitzoeken:
+de exacte eisen van de Passthrough Camera API (Quest-modellen, OS-versie, permissie), een bibliotheek voor
+QR (bijv. ZXing), en hoe scannen bij slecht licht gaat. Past na de spec voor ontkoppelen (zelfde
+koppelscherm).
+
 ## Reden tonen als je opnieuw moet koppelen
 
 Editortest spec 003 (E16): na een vernieuwde koppelcode werd je naar het koppelscherm gestuurd zonder dat

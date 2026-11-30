@@ -230,6 +230,27 @@ Aangevuld bij spec 010 (2026-11-27, research R7): een cursus met zijn versies ma
 wijst. Een versie die een verwijzing als `courseVersionId` heeft, moet altijd blijven, ook als het
 geen live versie meer is.
 
+## QR-code bij Quest koppelen
+
+Wens van 2026-11-30, voor de Quest-app (zie `docs/backlog-quest-app.md`, "Koppelen met een QR-code
+(passthrough)"). Op de pagina "Quest koppelen" naast de koppelcode een QR-code tonen die alleen die
+koppelcode bevat, zodat een Quest 3/3S hem met de camera kan scannen. Een Quest 2 blijft de koppelcode
+intypen; het API-contract (spec 007) verandert niet. De QR-code wordt in de browser gemaakt en verandert
+mee als de koppelcode vernieuwd wordt.
+
+## Overzicht van alle video's voor de beheerder
+
+Wens van 2026-11-30. De beheerder heeft nu geen functies voor video's of cursussen (specs 009–011:
+"de beheerder krijgt hier geen functies voor"). Wens: een overzicht van alle video's in het CMS, van
+alle organisaties, met eigenaar, grootte, beschikbaarheid en waar ze gebruikt worden, zodat de beheerder
+een goed beeld heeft van wat er daadwerkelijk op het CMS (en de schijf van de VPS) staat. De beheerder
+kan er ook video's verwijderen, maar alleen met toestemming van of in overleg met de organisatie waar de
+video van is. Uitzoeken: hoe die toestemming of communicatie gaat (een verzoek dat de organisatie in
+het CMS bevestigt, of een melding achteraf), wat verwijderen betekent voor cursussen en overgenomen
+versies die de video gebruiken (constitutie V, FR-13, FR-14), en of het in het actielogboek komt.
+Hangt samen met "Zien waar een verwijderde video nog gebruikt wordt" en "Cursussen en video's van
+verwijderde cursussen echt opruimen".
+
 ## Zien waar een verwijderde video nog gebruikt wordt
 
 Een verwijderde video blijft beschikbaar zolang een cursus hem gebruikt (zachte verwijdering,

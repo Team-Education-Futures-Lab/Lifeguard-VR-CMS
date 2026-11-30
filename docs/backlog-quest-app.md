@@ -6,6 +6,47 @@ zodra het wordt opgepakt.
 Dit bestand staat ook in de CMS-repository als `docs/backlog-quest-app.md`. Werk bij elke wijziging
 beide bij (constitutie 1.2.0, Ontwikkelworkflow).
 
+## Handmatige tests die nog openstaan
+
+De code van deze specs is gebouwd en de EditMode-tests zijn groen, maar de test met de hand (in de editor
+en/of op een echte Quest) is nog niet gedaan. Zet de uitkomst (datum, Quest-model, build, geslaagd of niet)
+in de `tasks.md` van de spec en haal de regel hier weg.
+
+| Spec | Taak | Wat | Waar |
+| --- | --- | --- | --- |
+| 002 koppelen en lijst | T060 | Quickstart Q1–Q8 met Logcat; SC-001 (koppelen < 2 min), SC-002 (lijst < 5 s); werkt de pin op Android | Quest |
+| 003 downloaden | T091 | Quickstart §3 Q1–Q7, met meting NFR-02 (grootte, duur, MB/s) | Quest, samen met 004 T040 |
+| 004 spelen | T040 | Quickstart §3: eerst 003-Q1–Q7, dan P1–P7; APK-grootte, starttijd, soepel afspelen tijdens downloaden | Quest, draaiboek `docs/quest-testsessie.md` (Quest-app-repo) |
+| 006 platte video's | T003 | Testvideo's maken en een platte en een 360°-cursus publiceren in het lokale CMS (zie hieronder) | pc |
+| 006 platte video's | T017, T025, T031, T033 | Quickstart S3, S5, S8 (T017), S4 (T025, uitkomst in research R3/R4), S1–S2 (T031), S7 (T033) | editor |
+| 006 platte video's | T042 | Quickstart S1–S8; rotatie/PAR van de Quest-decoder en passthrough in research noteren | Quest |
+
+### Quickstart spec 006 (platte video's)
+
+Bron: `specs/006-flat-video-playback/quickstart.md` in de Quest-app-repo.
+
+Voorbereiding:
+
+1. Lokaal CMS (CMS-repo, met spec 012) en *LifeGuard → Create local server settings*.
+2. Testvideo's (niet in git): `flat-16x9.mp4`, `flat-9x16.mp4`, `flat-rotated90.mp4` (telefoon rechtop,
+   liggend opgeslagen met rotatiekenmerk), `flat-anamorphic.mp4` (niet-vierkante beeldpunten), elk met een
+   cirkel in beeld. Maken met bv. ffmpeg (`-metadata:s:v rotate=90`, `-vf setsar=4/3`).
+3. In het CMS: platte cursus met die vier video's en een vraag ertussen; publiceren. Ook een 360°-cursus.
+4. EditMode-tests groen (opdracht in CLAUDE.md).
+
+| # | Stappen | Verwacht |
+| --- | --- | --- |
+| S1 | Cursuslijst openen | "Plat" bij de platte, "360°" bij de 360°-cursus |
+| S2 | Een cursus die vóór deze build gedownload is starten | Speelt als 360°, label "360°" (SC-003) |
+| S3 | Platte cursus downloaden, wifi uit, starten | Scherm voor je, geen 360°-beeld; vraag vóór het scherm (US1, SC-001) |
+| S4 | Vier testvideo's bekijken | Alles rechtop, cirkels rond (SC-002); rotatie niet dubbel toegepast |
+| S5 | Scherm vastpakken, verplaatsen, met twee handen schalen | Beweegt, vraag beweegt mee, grenzen werken |
+| S6 | Wisselen Donker ↔ Echte ruimte onder het scherm, terug naar menu, app herstarten, nieuwe platte cursus; daarna wisselen via de instelling in het hoofdmenu | Keuze blijft; menu en knop tonen steeds dezelfde keuze (SC-006) |
+| S7 | Versie 1 (360°) gedownload, versie 2 plat gepubliceerd | Lijst "Plat", "Mijn cursussen" "360°", speelt 360°; na download v2: plat (US4) |
+| S8 | 360°-cursus spelen | Ongewijzigd t.o.v. spec 004 |
+
+In de editor: S1–S5 en S8 (passthrough-knop verborgen). S4 en S6 alleen echt geldig op de Quest.
+
 ## Quest helemaal leegmaken
 
 Besluit bij spec 005 (ontkoppelen) (2026-11-30): ontkoppelen met "cursussen verwijderen" haalt alleen de cursussen van de
@@ -36,20 +77,18 @@ Voorwaarde: **beide manieren blijven werken**. Het camerabeeld lezen kan alleen 
 recente Horizon OS (Meta Passthrough Camera API) en na toestemming van de gebruiker voor de camera. Op een
 Quest 2 (of zonder toestemming, of als scannen niet lukt) koppel je zoals nu met de koppelcode. Uitzoeken:
 de exacte eisen van de Passthrough Camera API (Quest-modellen, OS-versie, permissie), een bibliotheek voor
-QR (bijv. ZXing), en hoe scannen bij slecht licht gaat. Past na spec 005 (ontkoppelen); het koppelscherm
-houdt daar ruimte voor (spec 005 FR-014).
+QR (bijv. ZXing), en hoe scannen bij slecht licht gaat. Het koppelscherm houdt er ruimte voor (spec 005
+FR-014).
 
 ## Melding als een download klaar is
 
-Editortest spec 003 (E10): een download loopt door als je het cursussenscherm sluit of een cursus speelt,
-maar je krijgt geen melding als hij klaar is. Sinds spec 004 verschijnt de cursus wel vanzelf onder "Mijn
-cursussen". Een duidelijke melding is er nog niet (bijv. een pop-up of een regel in het menu: "Cursus X is
-gedownload"), ook niet als het cursussenscherm dicht is.
+Een download loopt door als je het cursussenscherm sluit of een cursus speelt, en de cursus verschijnt
+vanzelf onder "Mijn cursussen", maar er komt geen melding als hij klaar is. Wens: een pop-up of een regel in
+het menu ("Cursus X is gedownload"), ook als het cursussenscherm dicht is.
 
 ## Commandline-build en CI
 
-Het build profile "Meta Quest" bestaat (sinds 2026-11-25). Wat nog ontbreekt: een build vanaf de commandline
-voor de Quest, en de EditMode-tests in GitHub Actions (zoals bij het CMS).
+Een build vanaf de commandline voor de Quest, en de EditMode-tests in GitHub Actions (zoals bij het CMS).
 
 ## Cursussen aan elkaar koppelen (eerst CMS)
 
@@ -69,7 +108,7 @@ De UI is in spec 001 hergebruikt van het prototype en werkt, maar moet nog verbe
 alleen met toestemming van het team.
 
 - **Menu**: de cursuslijst ("Mijn cursussen", `AnswerButton`-knoppen op de plek van de oude startknop) en
-  het serverlabel. (Lege-menutekst: spec 005.)
+  het serverlabel.
 - **Cursussenscherm** (spec 003, E8): de kaart met voortgangsbalk en de knoppen "Pauzeren"/"Annuleren"
   werkt, maar de opmaak moet beter (`CourseCard.prefab`).
 - **Stopscherm**: de oude reflectietekst is verborgen.

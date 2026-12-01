@@ -20,6 +20,9 @@ in de `tasks.md` van de spec en haal de regel hier weg.
 | 006 platte video's | T003 | Testvideo's maken en een platte en een 360°-cursus publiceren in het lokale CMS (zie hieronder) | pc |
 | 006 platte video's | T017, T025, T031, T033 | Quickstart S3, S5, S8 (T017), S4 (T025, uitkomst in research R3/R4), S1–S2 (T031), S7 (T033) | editor |
 | 006 platte video's | T042 | Quickstart S1–S8; rotatie/PAR van de Quest-decoder en passthrough in research noteren | Quest |
+| 007 bijwerken | T002 | Testcursussen A, B en C (versie 1) in het lokale CMS, zie quickstart spec 007 | pc |
+| 007 bijwerken | T021, T034, T037, T041 | Quickstart U1–U3 (T021), U4–U8, U10, U13 (T034), U9 (T037), U11 en U11b (T041) | editor |
+| 007 bijwerken | T048 | Quickstart U1–U13, nadruk op U5–U7 (verbinding weg, spelen tijdens bijwerken) en U10 (360° → plat) | Quest |
 
 ### Quickstart spec 006 (platte video's)
 

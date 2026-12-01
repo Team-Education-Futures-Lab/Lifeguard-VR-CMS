@@ -50,6 +50,44 @@ Voorbereiding:
 
 In de editor: S1–S5 en S8 (passthrough-knop verborgen). S4 en S6 alleen echt geldig op de Quest.
 
+### Quickstart spec 007 (bijwerken naar een nieuwe versie)
+
+Bron: `specs/007-course-update/quickstart.md` in de Quest-app-repo; regels U1–U15 in `specs/007-course-update/contracts/update-rules.md`. Noteer de uitkomst bij T021, T034, T037, T041 en T048 in `specs/007-course-update/tasks.md`.
+
+Voorbereiding:
+
+1. EditMode-tests groen, met Unity gesloten (opdracht in CLAUDE.md): exitcode 0.
+2. Lokaal CMS (CMS-repo `Development`) en *LifeGuard → Create local server settings* met het netwerk-IP
+   (Quest) of `localhost` (editor), plus de vingerafdruk van het dev-certificaat.
+3. In het CMS drie cursussen, elk gepubliceerd als **versie 1**:
+   - **A**: video's A1 en A2 (360°).
+   - **B**: video's A2 en B1 (360°), zodat A2 gedeeld is.
+   - **C**: één kleine video (360°), voor het wisselen naar plat.
+4. Op de bril (of in de editor) A, B en C downloaden. Noteer met *LifeGuard → Open data folder* (editor)
+   of `adb shell ls -lR /storage/emulated/0/Android/data/com.Futureslab.LifeGuardVR/files` (Quest) welke
+   video's er staan.
+
+
+| # | Stappen | Verwacht |
+| --- | --- | --- |
+| U1 | Publiceer A versie 2 met A2 en een nieuwe video A3. Open het cursussenscherm met internet | A: "Update beschikbaar", "Versie 1 · … → Versie 2 · …", knoppen Bijwerken en Verwijderen. B en C: "Gedownload" |
+| U2 | Ga naar het menu | Bij A een update-icoontje; Starten speelt versie 1 |
+| U3 | Wifi of server uit, app herstarten, menu en cursussenscherm openen | A nog steeds "Update beschikbaar" en icoontje; Bijwerken niet te kiezen (FR-006) |
+| U4 | Verbinding terug, A: Bijwerken → "Nee" | Eerst "Bezig met ophalen…", dan "Bijwerken naar versie 2? Nog te downloaden: … MB" (≈ grootte van A3, niet van A2). Na "Nee": niets veranderd in de datamap |
+| U5 | A: Bijwerken → "Ja"; tijdens het bijwerken in het menu A starten | Kaart "Bezig met bijwerken" met voortgang; A speelt versie 1; alleen A3 wordt gedownload |
+| U6 | Laat het bijwerken klaar komen terwijl A (versie 1) nog speelt; daarna terug naar het menu | Cursus loopt door zonder onderbreking. Terug in het menu: A speelt versie 2; in de datamap is `courses/<A>/v1` weg, A1 weg, A2 en A3 staan er (A2 ook voor B) |
+| U7 | Publiceer A versie 3. Bijwerken → Ja, na een paar seconden wifi uit (of Pauzeren) | Oude versie (2) blijft speelbaar, status "Update beschikbaar", melding "…Kies Bijwerken om verder te gaan." Wifi aan, Bijwerken: gaat **direct** verder zonder vraag |
+| U8 | Publiceer B versie 2. Bijwerken → Ja → Annuleren | B versie 1 blijft en speelt; alleen wat voor versie 2 binnenkwam en nergens anders gebruikt wordt is weg |
+| U9 | *LifeGuard → Simulate low storage* (editor); C: publiceer versie 2, Bijwerken | "Er is niet genoeg ruimte op de bril. Nodig: … MB. Verwijder eerst een andere cursus."; niets gedownload, C versie 1 speelt |
+| U10 | C versie 2 publiceren als **plat** (CMS-spec 012), bijwerken | Kaart toont vóór het bijwerken "360° → Plat"; tot het einde speelt C als 360°, daarna plat op het scherm |
+| U11 | Onpubliceer B in het CMS, cursussenscherm met internet | B: "Gedownload", "Niet meer beschikbaar", alleen Verwijderen; speelt nog. Offline: geen "Niet meer beschikbaar" |
+| U11b | Publiceer C versie 2, Bijwerken → Ja, na een paar seconden Pauzeren; onpubliceer C in het CMS; cursussenscherm met internet; kies Annuleren | Vóór Annuleren: "Gedownload", "Niet meer beschikbaar", knoppen Annuleren en Verwijderen. Daarna: `courses/<C>/v2` en de nieuwe video weg, C versie 1 speelt |
+| U12 | Overgenomen cursus (CMS-spec 010): organisatie kiest "Nieuwe versie gebruiken" | Op de bril "Update beschikbaar", bijwerken werkt zoals bij U4–U6 (SC-007) |
+| U13 | Bijwerken → Ja, bril uit vlak voordat de update klaar is; ook: klaar, dan meteen de app sluiten | Bij de volgende start: zonder complete nieuwe versie speelt de oude; met complete nieuwe speelt de nieuwe en is de oude opgeruimd |
+
+In de editor: U1–U11b en U13 (U12 als er een tweede organisatie in het lokale CMS is). Op de Quest: alles,
+met nadruk op U5–U7 (verbinding wegvallen, spelen tijdens bijwerken) en U10.
+
 ## Quest helemaal leegmaken
 
 Besluit bij spec 005 (ontkoppelen) (2026-11-30): ontkoppelen met "cursussen verwijderen" haalt alleen de cursussen van de

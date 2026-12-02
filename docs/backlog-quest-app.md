@@ -6,48 +6,78 @@ zodra het wordt opgepakt.
 Dit bestand staat ook in de CMS-repository als `docs/backlog-quest-app.md`. Werk bij elke wijziging
 beide bij (constitutie 1.2.0, Ontwikkelworkflow).
 
-## Platte video's (pancake mode) — CMS-spec 012 gebouwd, nu de Quest-spec
+## Handmatige tests die nog openstaan
 
-Wens van de stakeholder (2026-11-30): naast 360°-video's ook gewone, platte video's ("pancake") kunnen
-gebruiken. Platte video's zijn makkelijker te vinden en te maken, dus handig voor demo's. Vastgelegd in
-`requirements.docx` als FR-19 (CMS) en FR-10-VR (Quest).
+De code van deze specs is gebouwd en de EditMode-tests zijn groen, maar de test met de hand (in de editor
+en/of op een echte Quest) is nog niet gedaan. Zet de uitkomst (datum, Quest-model, build, geslaagd of niet)
+in de `tasks.md` van de spec en haal de regel hier weg.
 
-Het CMS-deel is gebouwd in CMS-spec 012 (`specs/012-flat-video-mode`, 2026-11-30); de API geeft
-`videoMode` al mee. Besluiten, geen mix binnen één cursus:
+| Spec | Taak | Wat | Waar |
+| --- | --- | --- | --- |
+| 002 koppelen en lijst | T060 | Quickstart Q1–Q8 met Logcat; SC-001 (koppelen < 2 min), SC-002 (lijst < 5 s); werkt de pin op Android | Quest |
+| 003 downloaden | T091 | Quickstart §3 Q1–Q7, met meting NFR-02 (grootte, duur, MB/s) | Quest, samen met 004 T040 |
+| 004 spelen | T040 | Quickstart §3: eerst 003-Q1–Q7, dan P1–P7; APK-grootte, starttijd, soepel afspelen tijdens downloaden | Quest, draaiboek `docs/quest-testsessie.md` (Quest-app-repo) |
+| 006 platte video's | T044 | Na de fix: S3 en S5 opnieuw (vraag zit vast aan het scherm, beweegt mee bij verplaatsen, volgt de blik niet) en S8 (360° volgt de blik nog) | editor en Quest |
+| 007 bijwerken | T052 | Na de fix: U2 (icoontje donker en goed zichtbaar) en U3 (offline-melding onderaan); ook "Cursussen ophalen…" en een downloadmelding staan op dezelfde plek | editor |
+| 007 bijwerken | T034, T037, T041 | Quickstart U6–U8, U10, U13 (T034), U9 (T037), U11 en U11b (T041); U1–U5 geslaagd op 2026-12-01 | editor |
+| 007 bijwerken | T048 | Quickstart U6–U13, nadruk op U6, U7 (verbinding weg, spelen tijdens bijwerken) en U10 (360° → plat) | Quest |
+| 008 QR-koppelen | T028, T032, T035, T037 | Quickstart §3 met *LifeGuard → Simulate QR scan…* (geldige code, URL, `LIFEGUARDVR:ABC`, lege tekst 20 s → tip, server uit, onbekende code, "Terug", "Code intypen"); knop uit + uitleg zonder ontwikkelhulp | editor |
+| 008 QR-koppelen | T029, T032, T035, T037, T042 | Quickstart §4 Q1–Q15: knop, toestemming weigeren/geven, koppelen met de CMS-QR-code, URL-QR-code, tip, bril afzetten, geen wifi, oude code, relink; SC-001 10× op 30/45/60 cm (ook gedimd scherm), APK-grootte; plek van het scanvenster afstellen | Quest 3 (+ Quest 2: knop uit) |
 
-- Het CMS bepaalt het type zelf bij het uploaden: beeld zoals je het ziet precies twee keer zo breed als
-  hoog = 360°, anders plat. Het type ligt daarna vast. Geaccepteerd risico: een platte video van precies
-  2:1 wordt als 360° gezien.
-- Een cursus is helemaal 360° of helemaal plat. Het type volgt de video's die er nu in zitten; haal je de
-  laatste video weg, dan past weer elk type. Een nieuwe versie van een cursus mag dus van type wisselen;
-  een gepubliceerde versie houdt haar type.
-- Het API-contract (CMS `specs/007-quest-api/contracts/quest-api.md`) heeft per cursus
-  `"videoMode": "360" | "flat"` in `GET /courses` en `GET /courses/:id`: het type van de live (of gekozen)
-  versie. Geen veld per video. Ontbreekt het veld, dan geldt 360°.
-- Er zijn nog geen Quests in gebruik buiten het projectteam; er komen in het CMS geen maatregelen voor
-  oude apps.
+### Quickstart spec 007 (bijwerken naar een nieuwe versie)
 
-Voor de Quest-spec (CMS-spec 012, research R14):
+Bron: `specs/007-course-update/quickstart.md` in de Quest-app-repo; regels U1–U15 in `specs/007-course-update/contracts/update-rules.md`. Noteer de uitkomst bij T034, T037, T041 en T048 in `specs/007-course-update/tasks.md`. U1–U5 zijn op
+2026-12-01 geslaagd. Gebruik voor de rest een **grote** cursus (video's van honderden MB): met kleine video's is de
+download klaar voordat je kunt pauzeren of de verbinding kunt weghalen. Bij U6 staat A al op versie 1 met de
+update naar versie 2 beschikbaar (zoals na U1).
 
-- Speel een platte cursus af op een scherm in de ruimte in plaats van op de skybox (`Video360Skybox` in
-  `CoursePlayer`).
-- Telefoonvideo's kunnen een rotatiekenmerk hebben (rechtop gefilmd, liggend opgeslagen) en platte video's
-  kunnen niet-vierkante beeldpunten hebben: toon het beeld zoals het bedoeld is. Het CMS geeft geen
-  afmetingen door; de speler kan ze zelf lezen.
-- Een update van een gedownloade cursus kan een ander type hebben dan de gedownloade versie: lees
-  `videoMode` per versie.
-- Thumbnails van platte video's zijn in het CMS 2:1 met donkere balken; de cursusafbeelding verandert dus
-  niet van vorm.
+Voorbereiding:
 
-## Nieuwe versie beschikbaar tonen
+1. EditMode-tests groen, met Unity gesloten (opdracht in CLAUDE.md): exitcode 0.
+2. Lokaal CMS (CMS-repo `Development`) en *LifeGuard → Create local server settings* met het netwerk-IP
+   (Quest) of `localhost` (editor), plus de vingerafdruk van het dev-certificaat.
+3. In het CMS drie cursussen, elk gepubliceerd als **versie 1**:
+   - **A**: video's A1 en A2 (360°).
+   - **B**: video's A2 en B1 (360°), zodat A2 gedeeld is.
+   - **C**: één kleine video (360°), voor het wisselen naar plat.
+4. Op de bril (of in de editor) A, B en C downloaden. Noteer met *LifeGuard → Open data folder* (editor)
+   of `adb shell ls -lR /storage/emulated/0/Android/data/com.Futureslab.LifeGuardVRDEV/files` (Quest) welke
+   video's er staan.
 
-Een gedownloade cursus blijft op de oude versie staan (zo bedoeld in spec 003), maar er staat nergens dat
-er een nieuwere versie is. Dit zijn FR-06-VR ("Update beschikbaar") en FR-07-VR (zelf bijwerken; de oude
-versie blijft speelbaar tot de nieuwe binnen is). Dit komt na "Platte video's (pancake mode)" (wens van de stakeholder, 2026-11-30); het item
-gaat weg als die spec begint. Er is al op voorbereid: de opslag per cursus en versie (spec 003 FR-007), en
-"Mijn cursussen" speelt de hoogste complete versie (spec 004). Bevestigd in de Quest-test van CMS-spec 010
-(2026-11-27): een overgenomen cursus die naar een nieuwe versie overstapt, toont op de Quest geen update;
-alleen na het verwijderen van de oude versie kwam de nieuwe binnen.
+
+| # | Stappen | Verwacht |
+| --- | --- | --- |
+| U6 | Laat het bijwerken klaar komen terwijl A (versie 1) nog speelt; daarna terug naar het menu | Cursus loopt door zonder onderbreking. Terug in het menu: A speelt versie 2; in de datamap is `courses/<A>/v1` weg, A1 weg, A2 en A3 staan er (A2 ook voor B) |
+| U7 | Publiceer A versie 3. Bijwerken → Ja, na een paar seconden wifi uit (of Pauzeren) | Oude versie (2) blijft speelbaar, status "Update beschikbaar", melding "…Kies Bijwerken om verder te gaan." Wifi aan, Bijwerken: gaat **direct** verder zonder vraag |
+| U8 | Publiceer B versie 2. Bijwerken → Ja → Annuleren | B versie 1 blijft en speelt; alleen wat voor versie 2 binnenkwam en nergens anders gebruikt wordt is weg |
+| U9 | *LifeGuard → Simulate low storage* (editor); C: publiceer versie 2, Bijwerken | "Er is niet genoeg ruimte op de bril. Nodig: … MB. Verwijder eerst een andere cursus."; niets gedownload, C versie 1 speelt |
+| U10 | C versie 2 publiceren als **plat** (CMS-spec 012), bijwerken | Kaart toont vóór het bijwerken "360° → Plat"; tot het einde speelt C als 360°, daarna plat op het scherm |
+| U11 | Onpubliceer B in het CMS, cursussenscherm met internet | B: "Gedownload", "Niet meer beschikbaar", alleen Verwijderen; speelt nog. Offline: geen "Niet meer beschikbaar" |
+| U11b | Publiceer C versie 2, Bijwerken → Ja, na een paar seconden Pauzeren; onpubliceer C in het CMS; cursussenscherm met internet; kies Annuleren | Vóór Annuleren: "Gedownload", "Niet meer beschikbaar", knoppen Annuleren en Verwijderen. Daarna: `courses/<C>/v2` en de nieuwe video weg, C versie 1 speelt |
+| U12 | Overgenomen cursus (CMS-spec 010): organisatie kiest "Nieuwe versie gebruiken" | Op de bril "Update beschikbaar", bijwerken werkt zoals bij U4–U6 (SC-007) |
+| U13 | Bijwerken → Ja, bril uit vlak voordat de update klaar is; ook: klaar, dan meteen de app sluiten | Bij de volgende start: zonder complete nieuwe versie speelt de oude; met complete nieuwe speelt de nieuwe en is de oude opgeruimd |
+
+In de editor: U6–U11b en U13 (U12 als er een tweede organisatie in het lokale CMS is). Op de Quest: alles,
+met nadruk op U5–U7 (verbinding wegvallen, spelen tijdens bijwerken) en U10.
+
+## Platte video's zien er korrelig uit
+
+Handmatige test spec 006 (2026-12-01): met de telefoon opgenomen 4K-video's zien er op de bril "crunchy" uit.
+Het CMS hercodeert niets (CMS-spec 002: het bestand komt zoals geüpload op de Quest), dus de oorzaak zit in het
+bestand of in de app. Twee kandidaten:
+
+- **Het bestand**: de video's zijn via WhatsApp verstuurd. WhatsApp comprimeert video's sterk (lagere resolutie en
+  bitrate, ook bij "HD"). Controle: `ffprobe` op het bestand dat in het CMS staat (resolutie, bitrate); dezelfde
+  opname via USB-kabel of cloudopslag (origineel bestand) uploaden en vergelijken.
+- **De app**: een plat scherm van 2,6 m op 2,5 m beslaat op de Quest maar zo'n 1000–1500 beeldpunten in de breedte.
+  Een 4K-beeld (3840 breed) wordt dan sterk verkleind; zonder mipmaps (de `VideoPlayer` geeft in `APIOnly` een
+  texture zonder mipmaps) geeft dat flikkerende, korrelige randen. Controle: dezelfde clip als 1080p en als 4K naast
+  elkaar in een platte cursus. Ziet 1080p er rustiger uit dan 4K, dan ligt het aan het verkleinen en helpt
+  renderen naar een render texture met mipmaps (of een beperking op 1080p/1440p bij het uploaden).
+
+Testmateriaal zonder telefoon: een 4K-schermopname met hoge bitrate (bijv. OBS, 3840×2160, 40–60 Mbit/s,
+H.264) met fijne tekst en scherpe lijnen; daar zie je aliasing het best. Pas iets aan na de uitkomst van deze
+twee controles.
 
 ## Quest helemaal leegmaken
 
@@ -70,29 +100,40 @@ eigenaar (of "eigen"/"overgenomen"/"aangepast") tonen en de oude duidelijk als v
 
 ## Koppelen met een QR-code (passthrough)
 
-Wens van 2026-11-30: de lange koppelcode intypen in VR is omslachtig. Voorstel: in het CMS staat bij
-"Quest koppelen" naast de koppelcode een QR-code; op de Quest scan je die met de camera (passthrough) en
-de app koppelt. De QR-code bevat alleen de bestaande koppelcode, dus het API-contract (CMS spec 007)
-verandert niet; het CMS moet wel de QR-code tonen (CMS-backlog "QR-code bij Quest koppelen").
+**Gebouwd in spec 008 (2026-12-02)**, `specs/008-quest-link-qr-scan/`. Op het koppelscherm staat de knop
+**QR-code scannen**: toestemming voor de camera van de bril, passthrough aan, een scanvenster laag in beeld, en
+bij een geldige QR-code "QR-code gevonden" en koppelen via `POST /link`. Zonder Meta XR SDK: de camera via
+Android Camera2 (`HeadsetQrCamera.java`), QR lezen met ZXing.Net. Op een Quest 2 (of te oude Horizon OS) staat
+de knop uit met uitleg; intypen blijft altijd werken. De proef op een Quest 3 (2026-12-02) las de CMS-QR-code
+binnen een halve seconde. Nog open: de tests met de hand (tabel hierboven) en de meting SC-001.
 
-Voorwaarde: **beide manieren blijven werken**. Het camerabeeld lezen kan alleen op Quest 3 en 3S met een
-recente Horizon OS (Meta Passthrough Camera API) en na toestemming van de gebruiker voor de camera. Op een
-Quest 2 (of zonder toestemming, of als scannen niet lukt) koppel je zoals nu met de koppelcode. Uitzoeken:
-de exacte eisen van de Passthrough Camera API (Quest-modellen, OS-versie, permissie), een bibliotheek voor
-QR (bijv. ZXing), en hoe scannen bij slecht licht gaat. Past na spec 005 (ontkoppelen); het koppelscherm
-houdt daar ruimte voor (spec 005 FR-014).
+Afgesproken met het CMS (CMS spec 013, 2026-12-02; zie in de CMS-repo
+`specs/013-quest-link-qr-code/contracts/qr-content.md`):
+- De QR-code bevat precies `LIFEGUARDVR:` + de koppelcode van 8 tekens (bijv. `LIFEGUARDVR:QZ7K2M9X`). De
+  app accepteert alleen dit formaat, negeert andere QR-codes en stuurt de 8 tekens naar `POST /link`.
+- De knop heet **QR-code scannen**; zo staat hij in de uitleg in het CMS.
+- Het CMS zegt niets over cameratoestemming: de app vraagt erom en legt zelf uit wat te doen als de
+  gebruiker weigert.
+- Het CMS toont de QR-code al (geen schakelaar). Als deze app-versie kan scannen, testen we samen of een
+  Quest 3 hem van een laptopscherm op 30, 45 en 60 cm leest (CMS spec 013, SC-002).
+
+Voor het CMS-team: CMS spec 013 gaat er in zijn aannames van uit dat een Quest die niet kan scannen "de knop
+niet ziet". De app toont hem op zo'n bril wel, maar uitgeschakeld met de uitleg "Scannen kan alleen op een
+Quest 3 of 3S. Heb je een Quest 3 of 3S? Werk de bril dan eerst bij." (spec 008, FR-002).
+
+Bekend: ZXing.Net leest een QR-code betrouwbaar vanaf ongeveer 80 grijswaarden contrast; bij een sterk
+gedimd scherm (± 50) vaak niet. Meten bij SC-001 (gedimd scherm); haalt het de eis niet, dan ZXingCpp
+voorstellen aan het team.
 
 ## Melding als een download klaar is
 
-Editortest spec 003 (E10): een download loopt door als je het cursussenscherm sluit of een cursus speelt,
-maar je krijgt geen melding als hij klaar is. Sinds spec 004 verschijnt de cursus wel vanzelf onder "Mijn
-cursussen". Een duidelijke melding is er nog niet (bijv. een pop-up of een regel in het menu: "Cursus X is
-gedownload"), ook niet als het cursussenscherm dicht is.
+Een download loopt door als je het cursussenscherm sluit of een cursus speelt, en de cursus verschijnt
+vanzelf onder "Mijn cursussen", maar er komt geen melding als hij klaar is. Wens: een pop-up of een regel in
+het menu ("Cursus X is gedownload"), ook als het cursussenscherm dicht is.
 
 ## Commandline-build en CI
 
-Het build profile "Meta Quest" bestaat (sinds 2026-11-25). Wat nog ontbreekt: een build vanaf de commandline
-voor de Quest, en de EditMode-tests in GitHub Actions (zoals bij het CMS).
+Een build vanaf de commandline voor de Quest, en de EditMode-tests in GitHub Actions (zoals bij het CMS).
 
 ## Cursussen aan elkaar koppelen (eerst CMS)
 
@@ -106,13 +147,29 @@ cursus altijd op het stopscherm. Vraagt eerst een CMS-spec en een uitbreiding va
 Het prototype had per scenario een open reflectievraag aan het eind. Het CMS kent die niet. Ook hier eerst
 een CMS-spec en een contractuitbreiding; de app toont hem daarna op het stopscherm.
 
+## Tekstonderdeel: uitleg met "Door" (eerst CMS)
+
+Wens van 2026-12-02: naast video- en vraagonderdelen een derde soort onderdeel, een tekstblok. Geen vraag, alleen
+tekst of uitleg, met onderaan een knop "Door" naar het volgende onderdeel, of "Einde" als het het laatste onderdeel
+is (`nextStepId: null`). Zo kan een cursus bijvoorbeeld beginnen met uitleg of tussen video's een toelichting geven.
+
+- **Eerst het CMS**: een nieuw soort onderdeel in de cursuseditor en een uitbreiding van het API-contract (CMS-spec
+  007, `steps[].type`, bijv. `"text"` met de tekst en één `nextStepId`). Constitutie II: het contract wordt niet
+  eenzijdig gewijzigd.
+- **Let op de volgorde**: de app keurt nu een onbekend soort onderdeel af (`CourseValidator`, fout
+  `unknown_step_type`), waardoor de hele cursus niet te downloaden is. Een Quest met een oudere app kan een cursus
+  met een tekstonderdeel dus niet downloaden. Afspreken met het CMS: eerst de app bijwerken, of het CMS levert
+  zo'n cursus alleen aan apps die het soort kennen.
+- **In de app**: tekst tonen op het vragenpaneel (ook in een platte cursus voor het scherm, spec 006), knop "Door"
+  of "Einde"; achtergrond zoals bij een vraag. Hergebruik de bestaande UI-prefabs.
+
 ## UI verbeteren
 
 De UI is in spec 001 hergebruikt van het prototype en werkt, maar moet nog verbeterd worden. Nieuwe prefabs
 alleen met toestemming van het team.
 
 - **Menu**: de cursuslijst ("Mijn cursussen", `AnswerButton`-knoppen op de plek van de oude startknop) en
-  het serverlabel. (Lege-menutekst: spec 005.)
+  het serverlabel.
 - **Cursussenscherm** (spec 003, E8): de kaart met voortgangsbalk en de knoppen "Pauzeren"/"Annuleren"
   werkt, maar de opmaak moet beter (`CourseCard.prefab`).
 - **Stopscherm**: de oude reflectietekst is verborgen.

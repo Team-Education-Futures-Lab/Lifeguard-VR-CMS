@@ -279,6 +279,11 @@ koppelcode bevat, zodat een Quest 3/3S hem met de camera kan scannen. Een Quest 
 intypen; het API-contract (spec 007) verandert niet. De QR-code wordt in de browser gemaakt en verandert
 mee als de koppelcode vernieuwd wordt.
 
+Stand 2026-12-02: gebouwd in `specs/013-quest-link-qr-code`, samen met een korte uitleg over koppelen. De
+QR-code bevat precies `LIFEGUARDVR:` + de koppelcode (`specs/013-quest-link-qr-code/contracts/qr-content.md`).
+Staat er gewoon in (geen schakelaar). Nog te doen als de Quest-app met "QR-code scannen" er is: spec 013
+Phase 7 (gezamenlijke test op 30–60 cm, e2e-tests).
+
 ## Overzicht van alle video's voor de beheerder
 
 Wens van 2026-11-30. De beheerder heeft nu geen functies voor video's of cursussen (specs 009–011:

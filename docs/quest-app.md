@@ -54,7 +54,7 @@ laptop; wifi is dan niet nodig voor het CMS.
    ```
 
    Twee builds naast elkaar (lokaal en live) kan alleen met een andere packagenaam: de lokale
-   Development Build tijdelijk `com.Futureslab.LifeGuardVRDev` (Unity staat precies drie delen toe,
+   Development Build tijdelijk `com.Futureslab.LifeGuardVRDEV` (Unity staat precies drie delen toe,
    dus geen `.dev` erachter), de live build `com.Futureslab.LifeGuardVR`. Gebruik in de
    `adb`-commando's dan de naam van de app die je bedoelt. Zet de naam daarna terug en commit hem
    niet.

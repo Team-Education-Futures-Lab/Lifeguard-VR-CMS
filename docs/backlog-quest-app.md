@@ -21,6 +21,8 @@ in de `tasks.md` van de spec en haal de regel hier weg.
 | 007 bijwerken | T052 | Na de fix: U2 (icoontje donker en goed zichtbaar) en U3 (offline-melding onderaan); ook "Cursussen ophalen…" en een downloadmelding staan op dezelfde plek | editor |
 | 007 bijwerken | T034, T037, T041 | Quickstart U6–U8, U10, U13 (T034), U9 (T037), U11 en U11b (T041); U1–U5 geslaagd op 2026-12-01 | editor |
 | 007 bijwerken | T048 | Quickstart U6–U13, nadruk op U6, U7 (verbinding weg, spelen tijdens bijwerken) en U10 (360° → plat) | Quest |
+| 008 QR-koppelen | T028, T032, T035, T037 | Quickstart §3 met *LifeGuard → Simulate QR scan…* (geldige code, URL, `LIFEGUARDVR:ABC`, lege tekst 20 s → tip, server uit, onbekende code, "Terug", "Code intypen"); knop uit + uitleg zonder ontwikkelhulp | editor |
+| 008 QR-koppelen | T029, T032, T035, T037, T042 | Quickstart §4 Q1–Q15: knop, toestemming weigeren/geven, koppelen met de CMS-QR-code, URL-QR-code, tip, bril afzetten, geen wifi, oude code, relink; SC-001 10× op 30/45/60 cm (ook gedimd scherm), APK-grootte; plek van het scanvenster afstellen | Quest 3 (+ Quest 2: knop uit) |
 
 ### Quickstart spec 007 (bijwerken naar een nieuwe versie)
 
@@ -98,17 +100,12 @@ eigenaar (of "eigen"/"overgenomen"/"aangepast") tonen en de oude duidelijk als v
 
 ## Koppelen met een QR-code (passthrough)
 
-Wens van 2026-11-30: de lange koppelcode intypen in VR is omslachtig. Voorstel: in het CMS staat bij
-"Quest koppelen" naast de koppelcode een QR-code; op de Quest scan je die met de camera (passthrough) en
-de app koppelt. De QR-code bevat alleen de bestaande koppelcode, dus het API-contract (CMS spec 007)
-verandert niet; het CMS moet wel de QR-code tonen (CMS-backlog "QR-code bij Quest koppelen").
-
-Voorwaarde: **beide manieren blijven werken**. Het camerabeeld lezen kan alleen op Quest 3 en 3S met een
-recente Horizon OS (Meta Passthrough Camera API) en na toestemming van de gebruiker voor de camera. Op een
-Quest 2 (of zonder toestemming, of als scannen niet lukt) koppel je zoals nu met de koppelcode. Uitzoeken:
-de exacte eisen van de Passthrough Camera API (Quest-modellen, OS-versie, permissie), een bibliotheek voor
-QR (bijv. ZXing), en hoe scannen bij slecht licht gaat. Het koppelscherm houdt er ruimte voor (spec 005
-FR-014).
+**Gebouwd in spec 008 (2026-12-02)**, `specs/008-quest-link-qr-scan/`. Op het koppelscherm staat de knop
+**QR-code scannen**: toestemming voor de camera van de bril, passthrough aan, een scanvenster laag in beeld, en
+bij een geldige QR-code "QR-code gevonden" en koppelen via `POST /link`. Zonder Meta XR SDK: de camera via
+Android Camera2 (`HeadsetQrCamera.java`), QR lezen met ZXing.Net. Op een Quest 2 (of te oude Horizon OS) staat
+de knop uit met uitleg; intypen blijft altijd werken. De proef op een Quest 3 (2026-12-02) las de CMS-QR-code
+binnen een halve seconde. Nog open: de tests met de hand (tabel hierboven) en de meting SC-001.
 
 Afgesproken met het CMS (CMS spec 013, 2026-12-02; zie in de CMS-repo
 `specs/013-quest-link-qr-code/contracts/qr-content.md`):
@@ -119,6 +116,14 @@ Afgesproken met het CMS (CMS spec 013, 2026-12-02; zie in de CMS-repo
   gebruiker weigert.
 - Het CMS toont de QR-code al (geen schakelaar). Als deze app-versie kan scannen, testen we samen of een
   Quest 3 hem van een laptopscherm op 30, 45 en 60 cm leest (CMS spec 013, SC-002).
+
+Voor het CMS-team: CMS spec 013 gaat er in zijn aannames van uit dat een Quest die niet kan scannen "de knop
+niet ziet". De app toont hem op zo'n bril wel, maar uitgeschakeld met de uitleg "Scannen kan alleen op een
+Quest 3 of 3S. Heb je een Quest 3 of 3S? Werk de bril dan eerst bij." (spec 008, FR-002).
+
+Bekend: ZXing.Net leest een QR-code betrouwbaar vanaf ongeveer 80 grijswaarden contrast; bij een sterk
+gedimd scherm (± 50) vaak niet. Meten bij SC-001 (gedimd scherm); haalt het de eis niet, dan ZXingCpp
+voorstellen aan het team.
 
 ## Melding als een download klaar is
 

@@ -39,7 +39,7 @@ Voorbereiding:
    - **B**: video's A2 en B1 (360°), zodat A2 gedeeld is.
    - **C**: één kleine video (360°), voor het wisselen naar plat.
 4. Op de bril (of in de editor) A, B en C downloaden. Noteer met *LifeGuard → Open data folder* (editor)
-   of `adb shell ls -lR /storage/emulated/0/Android/data/com.Futureslab.LifeGuardVR/files` (Quest) welke
+   of `adb shell ls -lR /storage/emulated/0/Android/data/com.Futureslab.LifeGuardVRDEV/files` (Quest) welke
    video's er staan.
 
 

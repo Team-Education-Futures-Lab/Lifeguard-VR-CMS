@@ -132,6 +132,22 @@ cursus altijd op het stopscherm. Vraagt eerst een CMS-spec en een uitbreiding va
 Het prototype had per scenario een open reflectievraag aan het eind. Het CMS kent die niet. Ook hier eerst
 een CMS-spec en een contractuitbreiding; de app toont hem daarna op het stopscherm.
 
+## Tekstonderdeel: uitleg met "Door" (eerst CMS)
+
+Wens van 2026-12-02: naast video- en vraagonderdelen een derde soort onderdeel, een tekstblok. Geen vraag, alleen
+tekst of uitleg, met onderaan een knop "Door" naar het volgende onderdeel, of "Einde" als het het laatste onderdeel
+is (`nextStepId: null`). Zo kan een cursus bijvoorbeeld beginnen met uitleg of tussen video's een toelichting geven.
+
+- **Eerst het CMS**: een nieuw soort onderdeel in de cursuseditor en een uitbreiding van het API-contract (CMS-spec
+  007, `steps[].type`, bijv. `"text"` met de tekst en één `nextStepId`). Constitutie II: het contract wordt niet
+  eenzijdig gewijzigd.
+- **Let op de volgorde**: de app keurt nu een onbekend soort onderdeel af (`CourseValidator`, fout
+  `unknown_step_type`), waardoor de hele cursus niet te downloaden is. Een Quest met een oudere app kan een cursus
+  met een tekstonderdeel dus niet downloaden. Afspreken met het CMS: eerst de app bijwerken, of het CMS levert
+  zo'n cursus alleen aan apps die het soort kennen.
+- **In de app**: tekst tonen op het vragenpaneel (ook in een platte cursus voor het scherm, spec 006), knop "Door"
+  of "Einde"; achtergrond zoals bij een vraag. Hergebruik de bestaande UI-prefabs.
+
 ## UI verbeteren
 
 De UI is in spec 001 hergebruikt van het prototype en werkt, maar moet nog verbeterd worden. Nieuwe prefabs

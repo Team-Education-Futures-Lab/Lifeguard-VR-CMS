@@ -110,6 +110,16 @@ de exacte eisen van de Passthrough Camera API (Quest-modellen, OS-versie, permis
 QR (bijv. ZXing), en hoe scannen bij slecht licht gaat. Het koppelscherm houdt er ruimte voor (spec 005
 FR-014).
 
+Afgesproken met het CMS (CMS spec 013, 2026-12-02; zie in de CMS-repo
+`specs/013-quest-link-qr-code/contracts/qr-content.md`):
+- De QR-code bevat precies `LIFEGUARDVR:` + de koppelcode van 8 tekens (bijv. `LIFEGUARDVR:QZ7K2M9X`). De
+  app accepteert alleen dit formaat, negeert andere QR-codes en stuurt de 8 tekens naar `POST /link`.
+- De knop heet **QR-code scannen**; zo staat hij in de uitleg in het CMS.
+- Het CMS zegt niets over cameratoestemming: de app vraagt erom en legt zelf uit wat te doen als de
+  gebruiker weigert.
+- Het CMS toont de QR-code al (geen schakelaar). Als deze app-versie kan scannen, testen we samen of een
+  Quest 3 hem van een laptopscherm op 30, 45 en 60 cm leest (CMS spec 013, SC-002).
+
 ## Melding als een download klaar is
 
 Een download loopt door als je het cursussenscherm sluit of een cursus speelt, en de cursus verschijnt

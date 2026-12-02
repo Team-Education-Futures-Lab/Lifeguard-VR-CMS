@@ -22,6 +22,7 @@ in de `tasks.md` van de spec en haal de regel hier weg.
 | 007 bijwerken | T034, T037, T041 | Quickstart U6–U8, U10, U13 (T034), U9 (T037), U11 en U11b (T041); U1–U5 geslaagd op 2026-12-01 | editor |
 | 007 bijwerken | T048 | Quickstart U6–U13, nadruk op U6, U7 (verbinding weg, spelen tijdens bijwerken) en U10 (360° → plat) | Quest |
 | 008 QR-koppelen | T028, T032, T035, T037 | Quickstart §3 met *LifeGuard → Simulate QR scan…* (geldige code, URL, `LIFEGUARDVR:ABC`, lege tekst 20 s → tip, server uit, onbekende code, "Terug", "Code intypen"); knop uit + uitleg zonder ontwikkelhulp | editor |
+| 008 QR-koppelen | T052 | **Gepland 2026-12-03 (Guus)**: na de feedback van de eerste Quest-test. Volledige EditMode-run in Unity; op de Quest 3: tijdens het scannen alleen passthrough, zoeker en vak (geen vloer, geen panelen), het voelt niet meer te snel (1,5 s wachten, "QR-code gevonden" ± 1 s), "Terug" zet alles terug; afstand en grootte van de zoeker afstellen | editor en Quest 3 |
 | 008 QR-koppelen | T029, T032, T035, T037, T042 | Quickstart §4 Q1–Q15: knop, toestemming weigeren/geven, koppelen met de CMS-QR-code, URL-QR-code, tip, bril afzetten, geen wifi, oude code, relink; SC-001 10× op 30/45/60 cm (ook gedimd scherm), APK-grootte; plek van het scanvenster afstellen | Quest 3 (+ Quest 2: knop uit) |
 
 ### Quickstart spec 007 (bijwerken naar een nieuwe versie)
@@ -105,7 +106,12 @@ eigenaar (of "eigen"/"overgenomen"/"aangepast") tonen en de oude duidelijk als v
 bij een geldige QR-code "QR-code gevonden" en koppelen via `POST /link`. Zonder Meta XR SDK: de camera via
 Android Camera2 (`HeadsetQrCamera.java`), QR lezen met ZXing.Net. Op een Quest 2 (of te oude Horizon OS) staat
 de knop uit met uitleg; intypen blijft altijd werken. De proef op een Quest 3 (2026-12-02) las de CMS-QR-code
-binnen een halve seconde. Nog open: de tests met de hand (tabel hierboven) en de meting SC-001.
+binnen een halve seconde.
+
+Eerste Quest-test (2026-12-02): koppelen werkt. Feedback verwerkt (spec 008, Phase 9): tijdens het scannen
+alleen passthrough met een zoeker in het midden (hoeken, scanlijn, groen vinkje) en een klein vak met "Terug";
+vloer en panelen verborgen; QR-codes pas na 1,5 s; "QR-code gevonden" minstens 1 s. Guus test dit op
+2026-12-03 (T052). Daarna nog open: de overige tests met de hand (tabel hierboven) en de meting SC-001.
 
 Afgesproken met het CMS (CMS spec 013, 2026-12-02; zie in de CMS-repo
 `specs/013-quest-link-qr-code/contracts/qr-content.md`):
@@ -130,6 +136,16 @@ voorstellen aan het team.
 Een download loopt door als je het cursussenscherm sluit of een cursus speelt, en de cursus verschijnt
 vanzelf onder "Mijn cursussen", maar er komt geen melding als hij klaar is. Wens: een pop-up of een regel in
 het menu ("Cursus X is gedownload"), ook als het cursussenscherm dicht is.
+
+## Requirements-document bijwerken met alle features
+
+`docs/requirements.docx` (in de CMS-repo) beschrijft alleen FR-01-VR t/m FR-09-VR en de NFR's. Alles wat sindsdien
+als spec is gebouwd moet er achteraf in, zodat het document weer overeenkomt met wat de app doet. Voor de
+Quest-app o.a.: ontkoppelen en opslag opruimen (spec 005), platte video's en passthrough (spec 006), bijwerken
+met "Bijwerken" en de offline-melding (spec 007) en koppelen met een QR-code (spec 008); voor het CMS de eigen
+specs na 007 (bijv. thumbnails, QR-code bij "Quest koppelen"). Per feature: ID, korte beschrijving, MoSCoW, en
+naar welke spec hij verwijst. Wie het document beheert en in welk formaat het blijft (docx), afstemmen met het
+team.
 
 ## Commandline-build en CI
 

@@ -17,42 +17,15 @@ in de `tasks.md` van de spec en haal de regel hier weg.
 | 002 koppelen en lijst | T060 | Quickstart Q1–Q8 met Logcat; SC-001 (koppelen < 2 min), SC-002 (lijst < 5 s); werkt de pin op Android | Quest |
 | 003 downloaden | T091 | Quickstart §3 Q1–Q7, met meting NFR-02 (grootte, duur, MB/s) | Quest, samen met 004 T040 |
 | 004 spelen | T040 | Quickstart §3: eerst 003-Q1–Q7, dan P1–P7; APK-grootte, starttijd, soepel afspelen tijdens downloaden | Quest, draaiboek `docs/quest-testsessie.md` (Quest-app-repo) |
-| 006 platte video's | T003 | Testvideo's maken en een platte en een 360°-cursus publiceren in het lokale CMS (zie hieronder) | pc |
-| 006 platte video's | T017, T025, T031, T033 | Quickstart S3, S5, S8 (T017), S4 (T025, uitkomst in research R3/R4), S1–S2 (T031), S7 (T033) | editor |
-| 006 platte video's | T042 | Quickstart S1–S8; rotatie/PAR van de Quest-decoder en passthrough in research noteren | Quest |
-| 007 bijwerken | T002 | Testcursussen A, B en C (versie 1) in het lokale CMS, zie quickstart spec 007 | pc |
-| 007 bijwerken | T021, T034, T037, T041 | Quickstart U1–U3 (T021), U4–U8, U10, U13 (T034), U9 (T037), U11 en U11b (T041) | editor |
-| 007 bijwerken | T048 | Quickstart U1–U13, nadruk op U5–U7 (verbinding weg, spelen tijdens bijwerken) en U10 (360° → plat) | Quest |
-
-### Quickstart spec 006 (platte video's)
-
-Bron: `specs/006-flat-video-playback/quickstart.md` in de Quest-app-repo.
-
-Voorbereiding:
-
-1. Lokaal CMS (CMS-repo, met spec 012) en *LifeGuard → Create local server settings*.
-2. Testvideo's (niet in git): `flat-16x9.mp4`, `flat-9x16.mp4`, `flat-rotated90.mp4` (telefoon rechtop,
-   liggend opgeslagen met rotatiekenmerk), `flat-anamorphic.mp4` (niet-vierkante beeldpunten), elk met een
-   cirkel in beeld. Maken met bv. ffmpeg (`-metadata:s:v rotate=90`, `-vf setsar=4/3`).
-3. In het CMS: platte cursus met die vier video's en een vraag ertussen; publiceren. Ook een 360°-cursus.
-4. EditMode-tests groen (opdracht in CLAUDE.md).
-
-| # | Stappen | Verwacht |
-| --- | --- | --- |
-| S1 | Cursuslijst openen | "Plat" bij de platte, "360°" bij de 360°-cursus |
-| S2 | Een cursus die vóór deze build gedownload is starten | Speelt als 360°, label "360°" (SC-003) |
-| S3 | Platte cursus downloaden, wifi uit, starten | Scherm voor je, geen 360°-beeld; vraag vóór het scherm (US1, SC-001) |
-| S4 | Vier testvideo's bekijken | Alles rechtop, cirkels rond (SC-002); rotatie niet dubbel toegepast |
-| S5 | Scherm vastpakken, verplaatsen, met twee handen schalen | Beweegt, vraag beweegt mee, grenzen werken |
-| S6 | Wisselen Donker ↔ Echte ruimte onder het scherm, terug naar menu, app herstarten, nieuwe platte cursus; daarna wisselen via de instelling in het hoofdmenu | Keuze blijft; menu en knop tonen steeds dezelfde keuze (SC-006) |
-| S7 | Versie 1 (360°) gedownload, versie 2 plat gepubliceerd | Lijst "Plat", "Mijn cursussen" "360°", speelt 360°; na download v2: plat (US4) |
-| S8 | 360°-cursus spelen | Ongewijzigd t.o.v. spec 004 |
-
-In de editor: S1–S5 en S8 (passthrough-knop verborgen). S4 en S6 alleen echt geldig op de Quest.
+| 007 bijwerken | T034, T037, T041 | Quickstart U6–U8, U10, U13 (T034), U9 (T037), U11 en U11b (T041); U1–U5 geslaagd op 2026-12-01 | editor |
+| 007 bijwerken | T048 | Quickstart U6–U13, nadruk op U6, U7 (verbinding weg, spelen tijdens bijwerken) en U10 (360° → plat) | Quest |
 
 ### Quickstart spec 007 (bijwerken naar een nieuwe versie)
 
-Bron: `specs/007-course-update/quickstart.md` in de Quest-app-repo; regels U1–U15 in `specs/007-course-update/contracts/update-rules.md`. Noteer de uitkomst bij T021, T034, T037, T041 en T048 in `specs/007-course-update/tasks.md`.
+Bron: `specs/007-course-update/quickstart.md` in de Quest-app-repo; regels U1–U15 in `specs/007-course-update/contracts/update-rules.md`. Noteer de uitkomst bij T034, T037, T041 en T048 in `specs/007-course-update/tasks.md`. U1–U5 zijn op
+2026-12-01 geslaagd. Gebruik voor de rest een **grote** cursus (video's van honderden MB): met kleine video's is de
+download klaar voordat je kunt pauzeren of de verbinding kunt weghalen. Bij U6 staat A al op versie 1 met de
+update naar versie 2 beschikbaar (zoals na U1).
 
 Voorbereiding:
 
@@ -70,11 +43,6 @@ Voorbereiding:
 
 | # | Stappen | Verwacht |
 | --- | --- | --- |
-| U1 | Publiceer A versie 2 met A2 en een nieuwe video A3. Open het cursussenscherm met internet | A: "Update beschikbaar", "Versie 1 · … → Versie 2 · …", knoppen Bijwerken en Verwijderen. B en C: "Gedownload" |
-| U2 | Ga naar het menu | Bij A een update-icoontje; Starten speelt versie 1 |
-| U3 | Wifi of server uit, app herstarten, menu en cursussenscherm openen | A nog steeds "Update beschikbaar" en icoontje; Bijwerken niet te kiezen (FR-006) |
-| U4 | Verbinding terug, A: Bijwerken → "Nee" | Eerst "Bezig met ophalen…", dan "Bijwerken naar versie 2? Nog te downloaden: … MB" (≈ grootte van A3, niet van A2). Na "Nee": niets veranderd in de datamap |
-| U5 | A: Bijwerken → "Ja"; tijdens het bijwerken in het menu A starten | Kaart "Bezig met bijwerken" met voortgang; A speelt versie 1; alleen A3 wordt gedownload |
 | U6 | Laat het bijwerken klaar komen terwijl A (versie 1) nog speelt; daarna terug naar het menu | Cursus loopt door zonder onderbreking. Terug in het menu: A speelt versie 2; in de datamap is `courses/<A>/v1` weg, A1 weg, A2 en A3 staan er (A2 ook voor B) |
 | U7 | Publiceer A versie 3. Bijwerken → Ja, na een paar seconden wifi uit (of Pauzeren) | Oude versie (2) blijft speelbaar, status "Update beschikbaar", melding "…Kies Bijwerken om verder te gaan." Wifi aan, Bijwerken: gaat **direct** verder zonder vraag |
 | U8 | Publiceer B versie 2. Bijwerken → Ja → Annuleren | B versie 1 blijft en speelt; alleen wat voor versie 2 binnenkwam en nergens anders gebruikt wordt is weg |
@@ -85,8 +53,27 @@ Voorbereiding:
 | U12 | Overgenomen cursus (CMS-spec 010): organisatie kiest "Nieuwe versie gebruiken" | Op de bril "Update beschikbaar", bijwerken werkt zoals bij U4–U6 (SC-007) |
 | U13 | Bijwerken → Ja, bril uit vlak voordat de update klaar is; ook: klaar, dan meteen de app sluiten | Bij de volgende start: zonder complete nieuwe versie speelt de oude; met complete nieuwe speelt de nieuwe en is de oude opgeruimd |
 
-In de editor: U1–U11b en U13 (U12 als er een tweede organisatie in het lokale CMS is). Op de Quest: alles,
+In de editor: U6–U11b en U13 (U12 als er een tweede organisatie in het lokale CMS is). Op de Quest: alles,
 met nadruk op U5–U7 (verbinding wegvallen, spelen tijdens bijwerken) en U10.
+
+## Platte video's zien er korrelig uit
+
+Handmatige test spec 006 (2026-12-01): met de telefoon opgenomen 4K-video's zien er op de bril "crunchy" uit.
+Het CMS hercodeert niets (CMS-spec 002: het bestand komt zoals geüpload op de Quest), dus de oorzaak zit in het
+bestand of in de app. Twee kandidaten:
+
+- **Het bestand**: de video's zijn via WhatsApp verstuurd. WhatsApp comprimeert video's sterk (lagere resolutie en
+  bitrate, ook bij "HD"). Controle: `ffprobe` op het bestand dat in het CMS staat (resolutie, bitrate); dezelfde
+  opname via USB-kabel of cloudopslag (origineel bestand) uploaden en vergelijken.
+- **De app**: een plat scherm van 2,6 m op 2,5 m beslaat op de Quest maar zo'n 1000–1500 beeldpunten in de breedte.
+  Een 4K-beeld (3840 breed) wordt dan sterk verkleind; zonder mipmaps (de `VideoPlayer` geeft in `APIOnly` een
+  texture zonder mipmaps) geeft dat flikkerende, korrelige randen. Controle: dezelfde clip als 1080p en als 4K naast
+  elkaar in een platte cursus. Ziet 1080p er rustiger uit dan 4K, dan ligt het aan het verkleinen en helpt
+  renderen naar een render texture met mipmaps (of een beperking op 1080p/1440p bij het uploaden).
+
+Testmateriaal zonder telefoon: een 4K-schermopname met hoge bitrate (bijv. OBS, 3840×2160, 40–60 Mbit/s,
+H.264) met fijne tekst en scherpe lijnen; daar zie je aliasing het best. Pas iets aan na de uitkomst van deze
+twee controles.
 
 ## Quest helemaal leegmaken
 

@@ -18,6 +18,7 @@ in de `tasks.md` van de spec en haal de regel hier weg.
 | 003 downloaden | T091 | Quickstart §3 Q1–Q7, met meting NFR-02 (grootte, duur, MB/s) | Quest, samen met 004 T040 |
 | 004 spelen | T040 | Quickstart §3: eerst 003-Q1–Q7, dan P1–P7; APK-grootte, starttijd, soepel afspelen tijdens downloaden | Quest, draaiboek `docs/quest-testsessie.md` (Quest-app-repo) |
 | 006 platte video's | T044 | Na de fix: S3 en S5 opnieuw (vraag zit vast aan het scherm, beweegt mee bij verplaatsen, volgt de blik niet) en S8 (360° volgt de blik nog) | editor en Quest |
+| 009 feedback en speler | T025, T039, T041, T045 | Quickstart §2–§4 met oude en nieuwe UI; geluiden keuren; test met 3 cursisten (SC-001) | editor en Quest |
 | 007 bijwerken | T052 | Na de fix: U2 (icoontje donker en goed zichtbaar) en U3 (offline-melding onderaan); ook "Cursussen ophalen…" en een downloadmelding staan op dezelfde plek | editor |
 | 007 bijwerken | T034, T037, T041 | Quickstart U6–U8, U10, U13 (T034), U9 (T037), U11 en U11b (T041); U1–U5 geslaagd op 2026-12-01 | editor |
 | 007 bijwerken | T048 | Quickstart U6–U13, nadruk op U6, U7 (verbinding weg, spelen tijdens bijwerken) en U10 (360° → plat) | Quest |

@@ -179,6 +179,26 @@ is (`nextStepId: null`). Zo kan een cursus bijvoorbeeld beginnen met uitleg of t
 - **In de app**: tekst tonen op het vragenpaneel (ook in een platte cursus voor het scherm, spec 006), knop "Door"
   of "Einde"; achtergrond zoals bij een vraag. Hergebruik de bestaande UI-prefabs.
 
+## Redesign: alle schermen in één stijl
+
+Besluit bij `/speckit-clarify` van spec 009 (2026-12-03): spec 009 doet alleen de flow en werking van de speler
+(feedback op antwoorden, robuustere speler). Het visuele deel, voorheen User Story 3 van spec 009, komt later in
+een eigen spec, op basis van de schetsen van Guus:
+
+- **Eén stijl** voor alle schermen (koppelen, QR-scannen, hoofdmenu, Mijn cursussen, cursussenscherm, vraag,
+  feedback, foutmelding, stopvraag, stopscherm): dezelfde kleuren per betekenis, lettergroottes per soort tekst,
+  knopvorm en ruimtes, via de bestaande prefabs.
+- **Stijlgids** in `docs/`, zodat nieuwe schermen dezelfde stijl krijgen.
+- **Knoppen die reageren**: oplichten onder straal of hand, klikgeluid en lichte trilling; uitgeschakelde knoppen
+  duidelijk anders en zonder reactie.
+- **Leesbaarheid**: kleinste lettergrootte en afstand van de schermen vastleggen; tekst valt nooit buiten het
+  scherm.
+- De losse punten hieronder: "UI verbeteren", "Plek van de knop Ontkoppelen", "Koppelen voelt traag" en "UI volgt
+  het hoofd te snel".
+
+De stopvraag en de laadindicator uit spec 009 krijgen daar alleen een functionele opmaak; ze gaan mee in de
+redesign.
+
 ## UI verbeteren
 
 De UI is in spec 001 hergebruikt van het prototype en werkt, maar moet nog verbeterd worden. Nieuwe prefabs

@@ -196,8 +196,22 @@ een eigen spec, op basis van de schetsen van Guus:
 - De losse punten hieronder: "UI verbeteren", "Plek van de knop Ontkoppelen", "Koppelen voelt traag" en "UI volgt
   het hoofd te snel".
 
-De stopvraag en de laadindicator uit spec 009 krijgen daar alleen een functionele opmaak; ze gaan mee in de
-redesign.
+Spec 009 bouwt de panelen van vraag, feedback, foutmelding en stopscherm al in de opbouw van de schetsen
+(`specs/009-course-player-polish/sketches/`), met voorlopige kleuren, en een instelling om tussen oude en nieuwe UI
+te wisselen. De redesign maakt die af en haalt daarna de oude UI en de schakelaar weg.
+
+## Pauzemenu tijdens een cursus
+
+Besluit bij de schetsen van spec 009 (2026-12-03; schets 4 in `specs/009-course-player-polish/sketches/`): stoppen
+midden in een cursus hoort in een pauzemenu dat nog niet bestaat. Daarom uit spec 009 gehaald (voorheen FR-013 en
+FR-014):
+
+- Een knop (of controllerknop) die de cursus pauzeert en het pauzemenu opent: titel "Pauze", knoppen "Doorgaan" en
+  "Stoppen".
+- "Stoppen" vraagt bevestiging en gaat dan naar het hoofdmenu; de gedownloade cursus blijft staan.
+- Video pauzeert zolang het menu open is; "Doorgaan" gaat verder waar de cursist was.
+- Aandachtspunt: wat er gebeurt met een video die afloopt of stukgaat terwijl het menu open is (de speler in
+  `Domain/Playing` van spec 009 kent dat al: zo'n gebeurtenis wordt toegepast na "Doorgaan").
 
 ## UI verbeteren
 

@@ -248,6 +248,15 @@ De schermen in `MainMenu` en `CoursePlayer` volgen de blik van de gebruiker met 
 instellingen (vertraging, drempel voor afstand en hoek, snelheid) prettig zijn, of dat de UI pas meebeweegt
 als hij buiten beeld raakt. Testen op een echte Quest; in de editor met simulatie voelt het anders.
 
+Test 2026-12-03 (spec 009): in het hoofdmenu is het volgen nog steeds niet prettig.
+
+## Knop "Verder" te klein (spec 009)
+
+Test 2026-12-03: de knop "Verder" in het feedbackpaneel (nieuwe UI, `SketchPlayerUi`) is te klein; een gebruiker
+dacht dat hij niet werkte. Groter maken (breedte, hoogte, grotere tekst) en duidelijk laten reageren op straal en
+klik. Geldt ook voor de andere knoppen onderin de panelen ("Overslaan", "Terug naar menu"). De maten staan in
+`SketchPlayerUi.PlaceBottomButton`. Hoort bij de redesign, maar kan eerder als kleine fix.
+
 ## Alle teksten in VR nalopen
 
 Editortest spec 003 (E20): de meldingen staan nu goed en leesbaar, maar de woorden zelf moeten nog eens

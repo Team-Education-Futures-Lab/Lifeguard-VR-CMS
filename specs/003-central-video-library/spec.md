@@ -404,7 +404,7 @@ volgorde staan.
 
 **Beheerder**
 
-- **FR-027**: De beheerder MUST NOT video's kunnen zien, uploaden, wijzigen of verwijderen; de
+- **FR-027** *(vervangen door spec 014, `specs/014-admin-video-overview`, 2026-12-04: de beheerder krijgt een videooverzicht met wijzigen en verwijderen)*: De beheerder MUST NOT video's kunnen zien, uploaden, wijzigen of verwijderen; de
   beheeromgeving blijft alleen voor organisaties en accounts, ook voor de standaardbeschikbaarheid
   (die staat in de serverconfiguratie, FR-003).
 

@@ -75,6 +75,11 @@ export function softDeleteOwn(id, organisationId) {
     .update({ deletedAt: db.raw('UTC_TIMESTAMP()') })
 }
 
+/** Soft delete of any video by id, inside `trx` (the administrator, specs/014 FR-010); returns rows changed. */
+export function softDelete(trx, id) {
+  return trx('Video').where({ id }).whereNull('deletedAt').update({ deletedAt: trx.raw('UTC_TIMESTAMP()') })
+}
+
 /** Removes every VideoAccess row of the video (when it stops being selective, FR-007). */
 export function deleteAccess(trx, videoId) {
   return trx('VideoAccess').where({ videoId }).del()

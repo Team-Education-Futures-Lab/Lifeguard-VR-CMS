@@ -7,6 +7,7 @@ import { requireAdmin } from './middleware/requireAdmin.js'
 import { requireOrganisation } from './middleware/requireOrganisation.js'
 import { session } from './middleware/session.js'
 import { actionLogRoutes } from './modules/actionLog/actionLogRoutes.js'
+import { adminVideoRoutes } from './modules/adminVideos/adminVideoRoutes.js'
 import { authRoutes } from './modules/auth/authRoutes.js'
 import { courseLibraryRoutes } from './modules/courseLibrary/courseLibraryRoutes.js'
 import { courseReferenceRoutes } from './modules/courseReferences/courseReferenceRoutes.js'
@@ -53,6 +54,7 @@ export function createApp() {
   app.use('/api/admin', requireAdmin)
   app.use('/api/admin/organisations', adminOrganisationRoutes)
   app.use('/api/admin/action-log', actionLogRoutes)
+  app.use('/api/admin/videos', adminVideoRoutes)
 
   // Every route under /api/organisation MUST take the organisation id from
   // getOrganisationId(req), never from params, query or body (FR-022, research R8).

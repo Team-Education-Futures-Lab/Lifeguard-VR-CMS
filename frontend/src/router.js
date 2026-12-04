@@ -12,6 +12,7 @@ import CourseLibraryView from './views/CourseLibraryView.vue'
 import VideosView from './views/VideosView.vue'
 import QuestLinkView from './views/QuestLinkView.vue'
 import ActionLogView from './views/admin/ActionLogView.vue'
+import AdminVideosView from './views/admin/AdminVideosView.vue'
 import OrganisationFormView from './views/admin/OrganisationFormView.vue'
 import OrganisationListView from './views/admin/OrganisationListView.vue'
 
@@ -27,6 +28,7 @@ export const routes = [
       { path: '', component: OrganisationListView },
       { path: 'organisations/new', component: OrganisationFormView },
       { path: 'organisations/:id', component: OrganisationFormView, props: true },
+      { path: 'videos', component: AdminVideosView },
       { path: 'log', component: ActionLogView },
     ],
   },

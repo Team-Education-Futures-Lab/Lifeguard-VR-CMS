@@ -8,7 +8,10 @@ const ACTION_LABELS = {
   update: 'Gewijzigd',
   delete: 'Verwijderd',
   passwordReset: 'Wachtwoord gereset',
+  videoUpdate: 'Video gewijzigd',
+  videoDelete: 'Video verwijderd',
 }
+const VISIBILITY_LABELS = { public: 'algemeen', selective: 'selectief', private: 'alleen eigen organisatie' }
 const FIELD_LABELS = { name: 'Naam', loginCode: 'Code' }
 
 const entries = ref([])
@@ -40,17 +43,36 @@ async function load(target = 1) {
 function describe(entry) {
   const details = entry.details ?? {}
   if (entry.action === 'create') return `${details.name} (${details.loginCode})`
+  if (entry.action === 'videoUpdate') return `“${details.videoName}”: ${describeVideoChanges(details.changes ?? {})}`
+  if (entry.action === 'videoDelete') {
+    const n = details.courseCount ?? 0
+    const usage = n === 0 ? 'niet in gebruik' : `in ${n} ${n === 1 ? 'cursus' : 'cursussen'}`
+    return `“${details.videoName}” (${usage})`
+  }
   return Object.entries(details)
     .filter(([, change]) => change && typeof change === 'object' && 'old' in change)
     .map(([field, change]) => `${FIELD_LABELS[field] ?? field}: ${change.old} → ${change.new}`)
     .join(', ')
 }
 
+/** The changed fields of a video, as in specs/014 contracts/ui.md § Logboek. */
+function describeVideoChanges(changes) {
+  const parts = []
+  if (changes.name) parts.push(`naam: ${changes.name.old} → ${changes.name.new}`)
+  if (changes.description) parts.push('beschrijving gewijzigd')
+  if (changes.visibility) {
+    const label = (v) => VISIBILITY_LABELS[v] ?? v
+    parts.push(`beschikbaarheid: ${label(changes.visibility.old)} → ${label(changes.visibility.new)}`)
+  }
+  if (changes.accessOrganisations) parts.push(`organisaties: ${changes.accessOrganisations.new.join(', ') || 'geen'}`)
+  return parts.join(', ')
+}
+
 onMounted(() => load())
 </script>
 
 <template>
-  <div class="page">
+  <div class="page log">
     <div class="page-head"><h1>Logboek</h1></div>
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
@@ -82,5 +104,9 @@ onMounted(() => load())
 </template>
 
 <style scoped>
+/* The log uses the width of the screen, so the details stay on one or two lines (handmatige test
+   spec 014, 2026-12-04); the short columns do not wrap. */
+.log { max-width: 1440px; }
+.log td:not(:last-child) { white-space: nowrap; }
 .pager { display: flex; align-items: center; gap: 12px; }
 </style>

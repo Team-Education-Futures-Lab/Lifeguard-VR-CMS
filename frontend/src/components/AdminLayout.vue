@@ -28,6 +28,7 @@ async function logout() {
         <RouterLink to="/admin" :class="{ on: route.path === '/admin' || route.path.startsWith('/admin/organisations') }">
           Organisaties
         </RouterLink>
+        <RouterLink to="/admin/videos" active-class="on">Video's</RouterLink>
         <RouterLink to="/admin/log" active-class="on">Logboek</RouterLink>
       </nav>
       <span class="topbar-user">{{ auth.username }}</span>

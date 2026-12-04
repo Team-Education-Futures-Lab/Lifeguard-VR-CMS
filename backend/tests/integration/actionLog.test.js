@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../../src/db/knex.js'
-import { agentWithSession, createAdmin, createOrganisationRow, resetDatabase } from '../helpers/testApp.js'
+import { agentWithSession, createAdmin, createOrganisationRow, createVideoRow, resetDatabase } from '../helpers/testApp.js'
 
 let admin
 let adminId
@@ -44,6 +44,21 @@ describe('action log (FR-027, FR-028)', () => {
     const second = await admin.get('/api/admin/action-log?page=2')
     expect(second.body.total).toBe(51)
     expect(second.body.entries).toHaveLength(1)
+  })
+
+  it('shows video changes and deletions by the administrator with the owner (specs/014 FR-013)', async () => {
+    const owner = await createOrganisationRow({ name: 'Zwembad V', loginCode: 'ZWEMBAD-V' })
+    const video = await createVideoRow({ organisationId: owner.id, name: 'Oud' })
+    await admin.patch(`/api/admin/videos/${video.id}`).send({ name: 'Nieuw' })
+    await admin.delete(`/api/admin/videos/${video.id}`)
+
+    const { entries } = (await admin.get('/api/admin/action-log')).body
+    expect(entries.map((e) => e.action)).toEqual(['videoDelete', 'videoUpdate'])
+    expect(entries[0]).toMatchObject({
+      organisation: { id: owner.id, name: 'Zwembad V', deleted: false },
+      details: { videoId: video.id, videoName: 'Nieuw', courseCount: 0 },
+    })
+    expect(entries[1].details).toEqual({ videoId: video.id, videoName: 'Nieuw', changes: { name: { old: 'Oud', new: 'Nieuw' } } })
   })
 
   it('has no routes to change or delete entries', async () => {

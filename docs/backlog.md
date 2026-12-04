@@ -142,6 +142,18 @@ op dezelfde plek in het cursusoverzicht, de cursusbibliotheek en de editor, met 
 toelichting. Samen oppakken met "Cursusoverzicht: eigen en overgenomen cursussen in dezelfde opmaak"
 en de UI-refactor van de cursus-editor.
 
+## UI en standaardlogo's afstemmen op NRZ (met Claude Studio)
+
+Wens van 2026-12-04. De eindstakeholder is de NRZ, dus de UI en de standaardlogo's moeten bij de NRZ
+passen, zowel in het CMS als in de VR-app (Quest). Plan: met Claude Studio naar de UI van beide kijken.
+Samen oppakken met de UI-refactor van de cursus-editor (hieronder) en de Quest-redesign
+(`docs/backlog-quest-app.md`, "Redesign: alle schermen in één stijl").
+
+Nog een vraagteken: of de huisstijl (kleuren en logo) naar de beheerder moet, in plaats van dat elke
+organisatie hem zelf instelt. Uitzoeken: wat dat betekent voor organisaties die nu een eigen huisstijl
+hebben, en of het één huisstijl voor iedereen wordt of een huisstijl per organisatie die alleen de
+beheerder kan wijzigen.
+
 ## UI-refactor van de cursus-editor
 
 Uit de handmatige tests van specs 009–011 (2026-11-27). Door de laatste features is de kop van de
@@ -284,7 +296,7 @@ QR-code bevat precies `LIFEGUARDVR:` + de koppelcode (`specs/013-quest-link-qr-c
 Staat er gewoon in (geen schakelaar). Nog te doen als de Quest-app met "QR-code scannen" er is: spec 013
 Phase 7 (gezamenlijke test op 30–60 cm, e2e-tests).
 
-## Overzicht van alle video's voor de beheerder
+## Overzicht van alle video's voor de beheerder — gebouwd (spec 014)
 
 Wens van 2026-11-30. De beheerder heeft nu geen functies voor video's of cursussen (specs 009–011:
 "de beheerder krijgt hier geen functies voor"). Wens: een overzicht van alle video's in het CMS, van
@@ -296,6 +308,61 @@ het CMS bevestigt, of een melding achteraf), wat verwijderen betekent voor cursu
 versies die de video gebruiken (constitutie V, FR-13, FR-14), en of het in het actielogboek komt.
 Hangt samen met "Zien waar een verwijderde video nog gebruikt wordt" en "Cursussen en video's van
 verwijderde cursussen echt opruimen".
+
+Aangevuld 2026-12-02 (wens): een "videobibliotheek" voor de beheerder als overzicht van wat er
+werkelijk op de VPS staat:
+- **Wat staat er**: alle video's van alle organisaties, ook zacht verwijderde, met bestandsgrootte,
+  thumbnail, videotype (360°/plat), uploaddatum en eigenaar; totaal schijfgebruik (per organisatie en in
+  totaal) en vrije ruimte op de VPS. Uitzoeken: ook bestanden op schijf zonder record in de database (of
+  records zonder bestand) tonen, bijv. van afgebroken uploads.
+- **Gebruik** (misschien): in welke cursussen en versies een video zit (ook overgenomen versies van
+  andere organisaties) en eventueel hoe vaak hij gedownload is door Quests. Uitzoeken wat er nu al te
+  meten is (nginx-logs, Quest-API) en of tellen privacy-afspraken raakt.
+- **Beheren**: video's aanpassen (naam, beschrijving, beschikbaarheid/delen) en verwijderen, zacht en
+  eventueel echt (bestand van schijf weg als niets hem meer gebruikt). Zelfde vragen als hierboven:
+  toestemming of melding naar de organisatie, gevolgen voor cursussen en gepubliceerde versies
+  (constitutie V), en actielogboek.
+
+Opgepakt in spec 014 (`specs/014-admin-video-overview`, 2026-12-04): overzicht van alle video's met
+gebruik in cursussen, wijzigen en verwijderen met dezelfde regels als de eigenaar, verwijderde video's
+die nog op de server staan (alleen-lezen, met de cursussen die ze vasthouden) en de opslagruimte.
+Niet in spec 014: toestemming van of melding aan de organisatie (de beheerder doet het direct en het
+komt in het logboek), echt verwijderen, schijfgebruik per organisatie, bestanden zonder record,
+downloads door Quests. Open vraag: zie "Beschikbaarheid wijzigen door de beheerder bespreken".
+
+Spec 014 is gebouwd op 2026-12-04: pagina "Video's" in het beheer (`/admin/videos`). De
+geautomatiseerde tests slagen (backend, frontend en de e2e-tests van 003 en 014) en de handmatige
+controle (stap 1–9 van `specs/014-admin-video-overview/quickstart.md`) is op 2026-12-04 goed
+bevonden. Opmerkingen daaruit: zie "Videooverzicht beheerder: verbeteringen".
+
+## Videooverzicht beheerder: verbeteringen — gebouwd
+
+Uit de handmatige test van spec 014 (2026-12-04):
+- **Knoppen op de kaart**: "Wijzigen" en "Verwijderen" rechts op elke kaart in de lijst van
+  `/admin/videos`, zodat de beheerder niet eerst het venster hoeft te openen.
+- **Gepubliceerd of concept**: "In 2 cursussen" zegt niet dat maar één ervan gepubliceerd is.
+  Onderscheid maken, bijvoorbeeld "In 2 cursussen (1 gepubliceerd)" in de lijst en een label
+  "Concept" / "Gepubliceerd" per cursus in het venster. Uitzoeken hoe overgenomen versies tellen.
+- **Logboek breder**: het logboek gebruikt de breedte van het scherm niet; de details lopen onder
+  elkaar terwijl links en rechts nog veel ruimte is.
+
+Gebouwd op 2026-12-04 binnen spec 014 (contracts/ui.md en api.md bijgewerkt): knoppen "Wijzigen" en
+"Verwijderen" rechts op de kaart; "(gepubliceerd)", "(concept)" of "(<p> gepubliceerd)" achter het
+aantal cursussen en een label "Gepubliceerd" of "Concept" per cursus in het venster. Een cursus telt
+als gepubliceerd als de video in de live versie of in een overgenomen versie staat. Het logboek is
+tot 1440 px breed en alleen de details lopen door.
+
+## Beschikbaarheid wijzigen door de beheerder bespreken
+
+Besloten bij spec 014 (2026-12-04): de beheerder kan de beschikbaarheid van elke video wijzigen, met
+dezelfde regels en bevestiging als de eigenaar (`specs/014-admin-video-overview`, FR-009a). Dit moet
+nog met de stakeholder besproken worden: mag de beheerder bepalen wie de video van een organisatie
+ziet, of alleen de eigenaar? Bespreek dan ook of de organisatie toestemming moet geven of een melding
+moet krijgen als de beheerder haar video wijzigt of verwijdert (de oorspronkelijke wens van 2026-11-30
+noemde "alleen met toestemming van of in overleg met de organisatie"; bij de handmatige test van
+2026-12-04 kwam weer naar voren dat een organisatie een melding zou moeten krijgen als de beheerder
+haar video verwijdert). Valt de keuze anders uit, dan
+FR-009a in spec 014 aanpassen of schrappen.
 
 ## Zien waar een verwijderde video nog gebruikt wordt
 

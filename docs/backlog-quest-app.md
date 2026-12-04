@@ -18,10 +18,12 @@ in de `tasks.md` van de spec en haal de regel hier weg.
 | 003 downloaden | T091 | Quickstart §3 Q1–Q7, met meting NFR-02 (grootte, duur, MB/s) | Quest, samen met 004 T040 |
 | 004 spelen | T040 | Quickstart §3: eerst 003-Q1–Q7, dan P1–P7; APK-grootte, starttijd, soepel afspelen tijdens downloaden | Quest, draaiboek `docs/quest-testsessie.md` (Quest-app-repo) |
 | 006 platte video's | T044 | Na de fix: S3 en S5 opnieuw (vraag zit vast aan het scherm, beweegt mee bij verplaatsen, volgt de blik niet) en S8 (360° volgt de blik nog) | editor en Quest |
+| 009 feedback en speler | T025, T039, T041, T045 | Quickstart §2–§4 met oude en nieuwe UI; geluiden keuren; test met 3 cursisten (SC-001) | editor en Quest |
 | 007 bijwerken | T052 | Na de fix: U2 (icoontje donker en goed zichtbaar) en U3 (offline-melding onderaan); ook "Cursussen ophalen…" en een downloadmelding staan op dezelfde plek | editor |
 | 007 bijwerken | T034, T037, T041 | Quickstart U6–U8, U10, U13 (T034), U9 (T037), U11 en U11b (T041); U1–U5 geslaagd op 2026-12-01 | editor |
 | 007 bijwerken | T048 | Quickstart U6–U13, nadruk op U6, U7 (verbinding weg, spelen tijdens bijwerken) en U10 (360° → plat) | Quest |
 | 008 QR-koppelen | T028, T032, T035, T037 | Quickstart §3 met *LifeGuard → Simulate QR scan…* (geldige code, URL, `LIFEGUARDVR:ABC`, lege tekst 20 s → tip, server uit, onbekende code, "Terug", "Code intypen"); knop uit + uitleg zonder ontwikkelhulp | editor |
+| 008 QR-koppelen | T052 | **Gepland 2026-12-03 (Guus)**: na de feedback van de eerste Quest-test. Volledige EditMode-run in Unity; op de Quest 3: tijdens het scannen alleen passthrough, zoeker en vak (geen vloer, geen panelen), het voelt niet meer te snel (1,5 s wachten, "QR-code gevonden" ± 1 s), "Terug" zet alles terug; afstand en grootte van de zoeker afstellen | editor en Quest 3 |
 | 008 QR-koppelen | T029, T032, T035, T037, T042 | Quickstart §4 Q1–Q15: knop, toestemming weigeren/geven, koppelen met de CMS-QR-code, URL-QR-code, tip, bril afzetten, geen wifi, oude code, relink; SC-001 10× op 30/45/60 cm (ook gedimd scherm), APK-grootte; plek van het scanvenster afstellen | Quest 3 (+ Quest 2: knop uit) |
 
 ### Quickstart spec 007 (bijwerken naar een nieuwe versie)
@@ -105,7 +107,12 @@ eigenaar (of "eigen"/"overgenomen"/"aangepast") tonen en de oude duidelijk als v
 bij een geldige QR-code "QR-code gevonden" en koppelen via `POST /link`. Zonder Meta XR SDK: de camera via
 Android Camera2 (`HeadsetQrCamera.java`), QR lezen met ZXing.Net. Op een Quest 2 (of te oude Horizon OS) staat
 de knop uit met uitleg; intypen blijft altijd werken. De proef op een Quest 3 (2026-12-02) las de CMS-QR-code
-binnen een halve seconde. Nog open: de tests met de hand (tabel hierboven) en de meting SC-001.
+binnen een halve seconde.
+
+Eerste Quest-test (2026-12-02): koppelen werkt. Feedback verwerkt (spec 008, Phase 9): tijdens het scannen
+alleen passthrough met een zoeker in het midden (hoeken, scanlijn, groen vinkje) en een klein vak met "Terug";
+vloer en panelen verborgen; QR-codes pas na 1,5 s; "QR-code gevonden" minstens 1 s. Guus test dit op
+2026-12-03 (T052). Daarna nog open: de overige tests met de hand (tabel hierboven) en de meting SC-001.
 
 Afgesproken met het CMS (CMS spec 013, 2026-12-02; zie in de CMS-repo
 `specs/013-quest-link-qr-code/contracts/qr-content.md`):
@@ -130,6 +137,16 @@ voorstellen aan het team.
 Een download loopt door als je het cursussenscherm sluit of een cursus speelt, en de cursus verschijnt
 vanzelf onder "Mijn cursussen", maar er komt geen melding als hij klaar is. Wens: een pop-up of een regel in
 het menu ("Cursus X is gedownload"), ook als het cursussenscherm dicht is.
+
+## Requirements-document bijwerken met alle features
+
+`docs/requirements.docx` (in de CMS-repo) beschrijft alleen FR-01-VR t/m FR-09-VR en de NFR's. Alles wat sindsdien
+als spec is gebouwd moet er achteraf in, zodat het document weer overeenkomt met wat de app doet. Voor de
+Quest-app o.a.: ontkoppelen en opslag opruimen (spec 005), platte video's en passthrough (spec 006), bijwerken
+met "Bijwerken" en de offline-melding (spec 007) en koppelen met een QR-code (spec 008); voor het CMS de eigen
+specs na 007 (bijv. thumbnails, QR-code bij "Quest koppelen"). Per feature: ID, korte beschrijving, MoSCoW, en
+naar welke spec hij verwijst. Wie het document beheert en in welk formaat het blijft (docx), afstemmen met het
+team.
 
 ## Commandline-build en CI
 
@@ -162,6 +179,40 @@ is (`nextStepId: null`). Zo kan een cursus bijvoorbeeld beginnen met uitleg of t
   zo'n cursus alleen aan apps die het soort kennen.
 - **In de app**: tekst tonen op het vragenpaneel (ook in een platte cursus voor het scherm, spec 006), knop "Door"
   of "Einde"; achtergrond zoals bij een vraag. Hergebruik de bestaande UI-prefabs.
+
+## Redesign: alle schermen in één stijl
+
+Besluit bij `/speckit-clarify` van spec 009 (2026-12-03): spec 009 doet alleen de flow en werking van de speler
+(feedback op antwoorden, robuustere speler). Het visuele deel, voorheen User Story 3 van spec 009, komt later in
+een eigen spec, op basis van de schetsen van Guus:
+
+- **Eén stijl** voor alle schermen (koppelen, QR-scannen, hoofdmenu, Mijn cursussen, cursussenscherm, vraag,
+  feedback, foutmelding, stopvraag, stopscherm): dezelfde kleuren per betekenis, lettergroottes per soort tekst,
+  knopvorm en ruimtes, via de bestaande prefabs.
+- **Stijlgids** in `docs/`, zodat nieuwe schermen dezelfde stijl krijgen.
+- **Knoppen die reageren**: oplichten onder straal of hand, klikgeluid en lichte trilling; uitgeschakelde knoppen
+  duidelijk anders en zonder reactie.
+- **Leesbaarheid**: kleinste lettergrootte en afstand van de schermen vastleggen; tekst valt nooit buiten het
+  scherm.
+- De losse punten hieronder: "UI verbeteren", "Plek van de knop Ontkoppelen", "Koppelen voelt traag" en "UI volgt
+  het hoofd te snel".
+
+Spec 009 bouwt de panelen van vraag, feedback, foutmelding en stopscherm al in de opbouw van de schetsen
+(`specs/009-course-player-polish/sketches/`), met voorlopige kleuren, en een instelling om tussen oude en nieuwe UI
+te wisselen. De redesign maakt die af en haalt daarna de oude UI en de schakelaar weg.
+
+## Pauzemenu tijdens een cursus
+
+Besluit bij de schetsen van spec 009 (2026-12-03; schets 4 in `specs/009-course-player-polish/sketches/`): stoppen
+midden in een cursus hoort in een pauzemenu dat nog niet bestaat. Daarom uit spec 009 gehaald (voorheen FR-013 en
+FR-014):
+
+- Een knop (of controllerknop) die de cursus pauzeert en het pauzemenu opent: titel "Pauze", knoppen "Doorgaan" en
+  "Stoppen".
+- "Stoppen" vraagt bevestiging en gaat dan naar het hoofdmenu; de gedownloade cursus blijft staan.
+- Video pauzeert zolang het menu open is; "Doorgaan" gaat verder waar de cursist was.
+- Aandachtspunt: wat er gebeurt met een video die afloopt of stukgaat terwijl het menu open is (de speler in
+  `Domain/Playing` van spec 009 kent dat al: zo'n gebeurtenis wordt toegepast na "Doorgaan").
 
 ## UI verbeteren
 
@@ -196,6 +247,15 @@ De schermen in `MainMenu` en `CoursePlayer` volgen de blik van de gebruiker met 
 `LazyFollow`. Dat werkt nu niet goed: de UI beweegt te snel mee, wat onrustig is. Uitzoeken welke
 instellingen (vertraging, drempel voor afstand en hoek, snelheid) prettig zijn, of dat de UI pas meebeweegt
 als hij buiten beeld raakt. Testen op een echte Quest; in de editor met simulatie voelt het anders.
+
+Test 2026-12-03 (spec 009): in het hoofdmenu is het volgen nog steeds niet prettig.
+
+## Knop "Verder" te klein (spec 009)
+
+Test 2026-12-03: de knop "Verder" in het feedbackpaneel (nieuwe UI, `SketchPlayerUi`) is te klein; een gebruiker
+dacht dat hij niet werkte. Groter maken (breedte, hoogte, grotere tekst) en duidelijk laten reageren op straal en
+klik. Geldt ook voor de andere knoppen onderin de panelen ("Overslaan", "Terug naar menu"). De maten staan in
+`SketchPlayerUi.PlaceBottomButton`. Hoort bij de redesign, maar kan eerder als kleine fix.
 
 ## Alle teksten in VR nalopen
 

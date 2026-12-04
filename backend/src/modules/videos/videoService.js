@@ -213,12 +213,16 @@ function collectErrors(checks) {
 
 const EDITABLE = ['name', 'description', 'visibility', 'accessOrganisationIds']
 
+const sameNames = (a, b) => a.length === b.length && a.every((name, i) => name === b[i])
+
 /**
- * Changes name, description and/or availability of an own video (FR-012a, FR-014 – FR-017).
- * Leaving "selective" removes the chosen organisations (FR-007). One transaction.
+ * The shared core of changing a video (FR-012a, FR-014 – FR-017), for the owner and for the
+ * administrator (specs/014 FR-009, research R2): the same checks and messages, measured against
+ * the owner of `row`. Leaving "selective" removes the chosen organisations (FR-007). Writes inside
+ * `trx`; returns what really changed as { field: { old, new } }, with the chosen organisations by name.
  */
-export async function updateVideo(id, organisationId, body = {}) {
-  const row = await findOwnVisible(id, organisationId)
+export async function applyVideoChanges(trx, row, body = {}) {
+  const ownerOrganisationId = row.ownerOrganisationId
   const sent = EDITABLE.filter((key) => body[key] !== undefined)
   if (sent.length === 0) throw validationError({ name: 'Wijzig minstens één gegeven.' })
 
@@ -234,7 +238,7 @@ export async function updateVideo(id, organisationId, body = {}) {
   if (visibility === 'selective' && !fields.accessOrganisationIds) {
     if (sent.includes('accessOrganisationIds')) {
       try {
-        accessIds = await validateAccessOrganisations(results.accessOrganisationIds, organisationId)
+        accessIds = await validateAccessOrganisations(results.accessOrganisationIds, ownerOrganisationId, trx)
       } catch (err) {
         if (err.code !== 'validation_failed') throw err
         Object.assign(fields, err.fields)
@@ -245,18 +249,30 @@ export async function updateVideo(id, organisationId, body = {}) {
   }
   if (Object.keys(fields).length > 0) throw validationError(fields)
 
-  const changes = {}
-  if ('name' in results) changes.name = results.name
-  if ('description' in results) changes.description = results.description
-  if ('visibility' in results) changes.visibility = results.visibility
+  const changed = {}
+  const updates = {}
+  for (const key of ['name', 'description', 'visibility']) {
+    if (!(key in results)) continue
+    updates[key] = results[key]
+    const old = row[key] ?? null
+    if (results[key] !== old) changed[key] = { old, new: results[key] }
+  }
 
-  await db.transaction(async (trx) => {
-    if (Object.keys(changes).length > 0) await repo.updateVideoFields(trx, id, changes)
-    if (visibility === 'selective') {
-      if (accessIds) await repo.replaceAccess(trx, id, accessIds)
-    } else {
-      await repo.deleteAccess(trx, id)
-    }
-  })
+  const namesBefore = (await repo.listAccessOrganisations(row.id, trx)).map((o) => o.name)
+  if (Object.keys(updates).length > 0) await repo.updateVideoFields(trx, row.id, updates)
+  if (visibility === 'selective') {
+    if (accessIds) await repo.replaceAccess(trx, row.id, accessIds)
+  } else {
+    await repo.deleteAccess(trx, row.id)
+  }
+  const namesAfter = (await repo.listAccessOrganisations(row.id, trx)).map((o) => o.name)
+  if (!sameNames(namesBefore, namesAfter)) changed.accessOrganisations = { old: namesBefore, new: namesAfter }
+  return changed
+}
+
+/** Changes name, description and/or availability of an own video (specs/003 FR-012a). One transaction. */
+export async function updateVideo(id, organisationId, body = {}) {
+  const row = await findOwnVisible(id, organisationId)
+  await db.transaction((trx) => applyVideoChanges(trx, row, body))
   return getVideoDetails(id, organisationId)
 }

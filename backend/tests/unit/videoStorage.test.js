@@ -1,9 +1,15 @@
 import { existsSync } from 'node:fs'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, rm, statfs, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { config } from '../../src/config/env.js'
 import * as storage from '../../src/lib/videoStorage.js'
+
+// statfs stays real, except where a test replaces one call (diskUsage, specs/014 research R6).
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal()
+  return { ...actual, statfs: vi.fn(actual.statfs) }
+})
 
 afterEach(async () => {
   await rm(config.VIDEOS_DIR, { recursive: true, force: true })
@@ -53,5 +59,16 @@ describe('videoStorage', () => {
 
   it('reports free space as a positive number', async () => {
     expect(await storage.freeBytes()).toBeGreaterThan(0)
+  })
+
+  it('reports total, used and free bytes of the video volume (specs/014 FR-015)', async () => {
+    vi.mocked(statfs).mockResolvedValueOnce({ blocks: 1000, bfree: 300, bavail: 250, bsize: 4096 })
+    expect(await storage.diskUsage()).toEqual({ totalBytes: 1000 * 4096, usedBytes: 700 * 4096, freeBytes: 250 * 4096 })
+  })
+
+  it('reads the real volume as well', async () => {
+    const usage = await storage.diskUsage()
+    expect(usage.totalBytes).toBeGreaterThan(0)
+    expect(usage.usedBytes + usage.freeBytes).toBeLessThanOrEqual(usage.totalBytes)
   })
 })

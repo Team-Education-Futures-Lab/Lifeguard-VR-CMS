@@ -19,8 +19,8 @@ const props = defineProps({
   organisations: { type: Array, default: () => [] },
   // Unique per picker, so labels and radio groups of several pickers do not mix.
   idPrefix: { type: String, required: true },
-  // 'video' (default) or 'course': only the hints differ.
-  subject: { type: String, default: 'video', validator: (v) => ['video', 'course'].includes(v) },
+  // 'video' (default), 'course', or 'adminVideo' (the administrator, specs/014): only the hints differ.
+  subject: { type: String, default: 'video', validator: (v) => ['video', 'course', 'adminVideo'].includes(v) },
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -30,6 +30,12 @@ const HINTS = {
     public: 'Alle organisaties kunnen deze video zien.',
     selective: 'Alleen de organisaties die je kiest.',
     private: 'Alleen jouw organisatie ziet deze video.',
+  },
+  // The administrator is not the owner, so "jouw organisatie" becomes "de eigenaar" (specs/014 research R10).
+  adminVideo: {
+    public: 'Alle organisaties kunnen deze video zien.',
+    selective: 'Alleen de eigenaar en de organisaties die je kiest.',
+    private: 'Alleen de eigenaar kan deze video zien.',
   },
   course: {
     public: 'Alle organisaties zien deze cursus in de cursusbibliotheek.',

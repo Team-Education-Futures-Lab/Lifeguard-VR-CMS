@@ -64,3 +64,13 @@ export async function freeBytes() {
   const stats = await statfs(config.VIDEOS_DIR)
   return stats.bavail * stats.bsize
 }
+
+/**
+ * Size of the volume that holds the videos, for the administrator (specs/014 FR-015, research R6).
+ * "Free" is what the server may still write (bavail), so used + free can be less than total.
+ */
+export async function diskUsage() {
+  await mkdir(config.VIDEOS_DIR, { recursive: true })
+  const { blocks, bfree, bavail, bsize } = await statfs(config.VIDEOS_DIR)
+  return { totalBytes: blocks * bsize, usedBytes: (blocks - bfree) * bsize, freeBytes: bavail * bsize }
+}

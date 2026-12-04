@@ -142,6 +142,18 @@ op dezelfde plek in het cursusoverzicht, de cursusbibliotheek en de editor, met 
 toelichting. Samen oppakken met "Cursusoverzicht: eigen en overgenomen cursussen in dezelfde opmaak"
 en de UI-refactor van de cursus-editor.
 
+## UI en standaardlogo's afstemmen op NRZ (met Claude Studio)
+
+Wens van 2026-12-04. De eindstakeholder is de NRZ, dus de UI en de standaardlogo's moeten bij de NRZ
+passen, zowel in het CMS als in de VR-app (Quest). Plan: met Claude Studio naar de UI van beide kijken.
+Samen oppakken met de UI-refactor van de cursus-editor (hieronder) en de Quest-redesign
+(`docs/backlog-quest-app.md`, "Redesign: alle schermen in één stijl").
+
+Nog een vraagteken: of de huisstijl (kleuren en logo) naar de beheerder moet, in plaats van dat elke
+organisatie hem zelf instelt. Uitzoeken: wat dat betekent voor organisaties die nu een eigen huisstijl
+hebben, en of het één huisstijl voor iedereen wordt of een huisstijl per organisatie die alleen de
+beheerder kan wijzigen.
+
 ## UI-refactor van de cursus-editor
 
 Uit de handmatige tests van specs 009–011 (2026-11-27). Door de laatste features is de kop van de

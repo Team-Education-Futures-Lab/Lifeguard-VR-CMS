@@ -3,7 +3,7 @@ import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
 import { createCompleteCourse } from '../../helpers/course.js';
 import { shareCourse } from '../../helpers/sharing.js';
-import { addReference, publishNewVersion, questVersions, takenOverRow } from '../../helpers/references.js';
+import { addReference, publishNewVersion, questVersions, takenOverRow, openTakenOver } from '../../helpers/references.js';
 
 // Spec 010, US3 (quickstart 8–11): een melding bij een nieuwe versie, de huidige versie houden, en later toch de
 // nieuwe versie gebruiken.
@@ -21,14 +21,15 @@ test('US3: kiezen welke versie op de Quests staat', async ({ browser }) => {
 
   // B ziet de teller en de melding; de Quest houdt versie 1.
   const page = await t.pageAs(browser, b.loginCode);
-  await page.goto('/courses');
+  await openTakenOver(page);
   await expect(page.locator('[data-test="notice-count"]')).toHaveText('1');
+  await expect(page.locator('[data-test="tab-notice-count"]')).toHaveText('1');
   const row = takenOverRow(page, shared.course.name);
   await expect(row.locator('[data-test="new-version-notice"]')).toHaveText('Nieuwe versie beschikbaar (versie 2)');
   expect((await questVersions(t, b.questLinkCode)).get(shared.course.id)).toBe(1);
 
   // Huidige versie houden: de melding en de teller verdwijnen.
-  await row.getByRole('button').click();
+  await row.locator('button.cc-main').click();
   const details = page.getByRole('dialog', { name: shared.course.name });
   await details.locator('[data-test="keep-version"]').click();
   await expect(details.locator('[data-test="keep-version"]')).toHaveCount(0);
@@ -40,7 +41,7 @@ test('US3: kiezen welke versie op de Quests staat', async ({ browser }) => {
   expect(await publishNewVersion(shared.api, shared.course.id, 'Wat doe je als eerste?')).toBe(3);
   await page.reload();
   await expect(row.locator('[data-test="new-version-notice"]')).toHaveText('Nieuwe versie beschikbaar (versie 3)');
-  await row.getByRole('button').click();
+  await row.locator('button.cc-main').click();
   await details.locator('[data-test="use-new-version"]').click();
   await expect(page.getByText('Jullie VR-brillen krijgen versie 3 bij de volgende synchronisatie.')).toBeVisible();
   expect((await questVersions(t, b.questLinkCode)).get(shared.course.id)).toBe(3);

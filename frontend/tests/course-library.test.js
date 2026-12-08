@@ -22,9 +22,7 @@ describe('filterCourses', () => {
     expect(ids(filterCourses(COURSES, { query: 'academie' }))).toEqual([1])
   })
 
-  it('filters own courses, courses of others and one owner', () => {
-    expect(ids(filterCourses(COURSES, { ownership: 'own' }))).toEqual([2])
-    expect(ids(filterCourses(COURSES, { ownership: 'others' }))).toEqual([1, 3, 4])
+  it('filters one owner', () => {
     expect(ids(filterCourses(COURSES, { ownerId: SOUTH.id }))).toEqual([3, 4])
   })
 })
@@ -40,8 +38,8 @@ describe('sortCourses', () => {
 
 describe('libraryView', () => {
   it('combines search, filters and sorting; the newest publication comes first by default', () => {
-    expect(ids(libraryView(COURSES, { query: '', ownership: 'all' }))).toEqual([2, 4, 3, 1])
-    expect(ids(libraryView(COURSES, { query: 'r', ownership: 'others', ownerId: SOUTH.id, sort: 'name-asc' }))).toEqual([4, 3])
+    expect(ids(libraryView(COURSES, { query: '' }))).toEqual([2, 4, 3, 1])
+    expect(ids(libraryView(COURSES, { query: 'r', ownerId: SOUTH.id, sort: 'name-asc' }))).toEqual([4, 3])
   })
 })
 
@@ -54,6 +52,6 @@ describe('filter on type (specs/012 FR-013)', () => {
   it('keeps only courses of the chosen type', () => {
     expect(filterCourses(list, { videoMode: 'flat' }).map((c) => c.id)).toEqual([2])
     expect(filterCourses(list, { videoMode: '360' }).map((c) => c.id)).toEqual([1])
-    expect(libraryView(list, { query: '', ownership: 'all', videoMode: 'all' }).map((c) => c.id)).toEqual([2, 1])
+    expect(libraryView(list, { query: '', videoMode: 'all' }).map((c) => c.id)).toEqual([2, 1])
   })
 })

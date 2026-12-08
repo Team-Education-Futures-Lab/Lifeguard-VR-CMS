@@ -3,7 +3,7 @@
 import { defaultStyle } from '../config/defaultStyle'
 import { basedOnText } from './courseReference'
 
-export const ORIGIN_ICON = Object.freeze({ own: 'building', copy: 'copy', takenOver: 'link' })
+export const ORIGIN_ICON = Object.freeze({ own: 'building', copy: 'copy', takenOver: 'link', shared: 'globe' })
 
 /** "1 video · 2 vragen", with a curly apostrophe in the plural like the rest of the app. */
 export function countsText(videoStepCount, questionStepCount) {
@@ -40,6 +40,7 @@ export function fromReference(reference) {
     name: reference.name,
     videoMode: reference.videoMode ?? null,
     origin: `Overgenomen van ${reference.owner.name}`,
+    owner: { id: reference.owner.id, name: reference.owner.name },
     icon: ORIGIN_ICON.takenOver,
     thumbnailUrl: reference.thumbnailUrl ?? null,
     // No own logo, or the owner no longer exists: the default logo (specs/015 FR-017).
@@ -48,5 +49,23 @@ export function fromReference(reference) {
     description: reference.description ?? '',
     videoStepCount: Number(reference.version?.videoStepCount ?? 0),
     questionStepCount: Number(reference.version?.questionStepCount ?? 0),
+  }
+}
+
+/** The card of a course another organisation shares, in "Ontdekken" (specs/016 FR-012, research R4). */
+export function fromLibraryCourse(course) {
+  return {
+    kind: 'shared',
+    name: course.name,
+    videoMode: course.videoMode ?? null,
+    origin: `Gedeeld door ${course.owner.name}`,
+    owner: { id: course.owner.id, name: course.owner.name },
+    icon: ORIGIN_ICON.shared,
+    thumbnailUrl: course.thumbnailUrl ?? null,
+    logoUrl: course.owner.logoUrl || defaultStyle.logoUrl,
+    logoAlt: `Logo ${course.owner.name}`,
+    description: course.description ?? '',
+    videoStepCount: Number(course.videoStepCount ?? 0),
+    questionStepCount: Number(course.questionStepCount ?? 0),
   }
 }

@@ -3,7 +3,7 @@ import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
 import { createCompleteCourse } from '../../helpers/course.js';
 import { libraryCard, openCourseLibrary, shareCourse } from '../../helpers/sharing.js';
-import { addReference, questVersions, takenOverRow } from '../../helpers/references.js';
+import { addReference, questVersions, takenOverRow, openTakenOver } from '../../helpers/references.js';
 
 // Spec 011, US4 (quickstart 5, 6, 11, 12): het origineel en andere organisaties merken niets; de bibliotheek wijst
 // op een bestaande kopie; twee tabbladen tegelijk geven één kopie.
@@ -28,8 +28,8 @@ test('US4: het origineel blijft gelijk, de hint in de bibliotheek, één kopie b
   const tab1 = await t.pageAs(browser, b.loginCode);
   const tab2 = await t.pageAs(browser, b.loginCode);
   for (const page of [tab1, tab2]) {
-    await page.goto('/courses');
-    await takenOverRow(page, shared.course.name).getByRole('button').click();
+    await openTakenOver(page);
+    await takenOverRow(page, shared.course.name).locator('button.cc-main').click();
     await page.locator('[data-test="copy-reference"]').click();
   }
   await Promise.all([tab1, tab2].map((page) => page.locator('.confirm-backdrop').getByRole('button', { name: 'Aanpassen', exact: true }).click()));

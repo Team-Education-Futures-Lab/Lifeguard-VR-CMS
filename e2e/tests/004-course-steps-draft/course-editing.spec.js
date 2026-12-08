@@ -42,7 +42,7 @@ test('scenario 10: weggaan met niet-opgeslagen wijzigingen', async ({ browser })
   await page.getByRole('button', { name: 'Vraag', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Klaar' }).click(); // een nieuw onderdeel opent meteen zijn venster
   await expect(page.locator('[data-test="block"]')).toHaveCount(4);
-  await page.getByTitle('Terug naar cursussen').click();
+  await page.getByTitle('Terug naar de cursusbibliotheek').click();
 
   const confirm = page.getByRole('alertdialog');
   await expect(confirm).toContainText('Wijzigingen niet opgeslagen');

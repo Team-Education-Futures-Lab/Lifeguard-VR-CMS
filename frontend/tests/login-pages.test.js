@@ -40,7 +40,7 @@ describe('login pages', () => {
     expect(wrapper.get('[data-test="organisation-login-link"]').attributes('href')).toBe('/login')
   })
 
-  it('an organisation goes to its courses after logging in', async () => {
+  it('an organisation goes to the course library after logging in', async () => {
     const { wrapper, router } = await mountAt(LoginView, '/login')
     globalThis.fetch.mockImplementation(async (url) =>
       url === '/api/auth/organisation/login'
@@ -53,14 +53,14 @@ describe('login pages', () => {
     await wrapper.get('#login-password').setValue('wachtwoord-123')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
-    expect(router.currentRoute.value.path).toBe('/courses')
+    expect(router.currentRoute.value.path).toBe('/course-library')
   })
 })
 
 describe('the start route', () => {
-  it('sends a logged-in organisation from / to /courses', async () => {
+  it('sends a logged-in organisation from / to /course-library', async () => {
     mockSession('organisation')
     const router = await routerAt('/')
-    expect(router.currentRoute.value.path).toBe('/courses')
+    expect(router.currentRoute.value.path).toBe('/course-library')
   })
 })

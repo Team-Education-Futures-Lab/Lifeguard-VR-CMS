@@ -16,11 +16,12 @@ test('US3: logo van de eigenaar, en het NRZ-schild zonder eigen logo', async ({ 
   });
   expect(upload.status()).toBe(200);
 
-  await page.goto('/courses');
+  await page.goto('/course-library?tab=taken-over');
   const logo = takenOverRow(page, sharedName).locator('[data-test="owner-logo"]');
   await expect(logo).toHaveAttribute('alt', `Logo ${shared.org.name}`);
   await expect(logo).toHaveAttribute('src', /^\/media\/logos\//);
   // B heeft geen eigen logo: het NRZ-schild.
+  await page.goto('/course-library?tab=mine');
   await expect(page.locator('li.row').filter({ hasText: ownNames[0] }).locator('[data-test="owner-logo"]')).toHaveAttribute(
     'src',
     '/default-logo.png',
@@ -28,6 +29,6 @@ test('US3: logo van de eigenaar, en het NRZ-schild zonder eigen logo', async ({ 
 
   // A verwijdert het logo: na herladen het standaardlogo.
   expect((await shared.api.delete('/api/organisation/style/logo')).status()).toBe(200);
-  await page.reload();
+  await page.goto('/course-library?tab=taken-over');
   await expect(takenOverRow(page, sharedName).locator('[data-test="owner-logo"]')).toHaveAttribute('src', '/default-logo.png');
 });

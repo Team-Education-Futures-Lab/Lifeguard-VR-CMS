@@ -27,12 +27,12 @@ test('US2: gedeelde cursussen vinden en bekijken', async ({ browser }) => {
   // De gedeelde cursus staat erin met de pil van de eigenaar; de cursus "Alleen eigen organisatie" niet.
   const card = libraryCard(page, shared.course.name);
   await expect(card).toBeVisible();
-  await expect(card.locator('[data-test="owner"]')).toHaveText(shared.org.name);
-  await expect(card).toContainText('Versie 1');
+  await expect(card.locator('[data-test="shared-by"]')).toHaveText(`Gedeeld door ${shared.org.name}`);
+  await expect(card).toContainText('Op de Quest: versie 1');
   await expect(libraryCard(page, own.course.name)).toHaveCount(0);
   // De afbeelding komt van een video "Alleen eigen organisatie", dus B ziet de neutrale afbeelding (research R6).
-  await expect(card.locator('[data-test="placeholder"]')).toBeVisible();
-  await expect(card.locator('img')).toHaveCount(0);
+  await expect(card.locator('[data-test="thumbnail-placeholder"]')).toBeVisible();
+  await expect(card.locator('img.cc-thumb')).toHaveCount(0);
 
   // Sorteren op naam: de cursus van 009-2a staat vóór die van 009-2c, en andersom.
   const order = async () => {
@@ -53,12 +53,12 @@ test('US2: gedeelde cursussen vinden en bekijken', async ({ browser }) => {
   await page.locator('[data-test="search"]').fill(shared.org.name.slice(0, 12).toLowerCase());
   await expect(card).toBeVisible();
   await page.locator('[data-test="search"]').fill('');
-  await card.locator('[data-test="owner"]').click();
+  await card.locator('.cc-origin-filter').click();
   await expect(page.locator('[data-test="owner-filter"]')).toContainText(`Organisatie: ${shared.org.name}`);
   await expect(page.locator('[data-test="library-course"]')).toHaveCount(1);
 
   // Het venster: alleen de samenvatting en "Sluiten", geen knoppen om te bewerken.
-  await card.getByRole('button', { name: `${shared.course.name} openen` }).click();
+  await card.locator('button.cc-main').click();
   const details = page.getByRole('dialog', { name: shared.course.name });
   await expect(details.locator('[data-test="library-details"]')).toContainText('3 onderdelen');
   await expect(details.locator('[data-test="open-editor"]')).toHaveCount(0);
@@ -72,7 +72,9 @@ test('US2: gedeelde cursussen vinden en bekijken', async ({ browser }) => {
   expect((await api.get(`/api/organisation/courses/${shared.course.id}`)).status()).toBe(404);
   expect((await api.put(`/api/organisation/courses/${shared.course.id}/availability`, { data: { visibility: 'private' } })).status()).toBe(404);
 
-  // De eigenaar ziet haar gedeelde cursus in de bibliotheek met de pil "Eigen" (scenario 3).
+  // De eigenaar ziet haar gedeelde cursus alleen onder "Mijn cursussen", niet in "Ontdekken" (spec 016 FR-008).
   await openCourseLibrary(shared.page);
-  await expect(libraryCard(shared.page, shared.course.name).locator('[data-test="owner"]')).toHaveText('Eigen');
+  await expect(libraryCard(shared.page, shared.course.name)).toHaveCount(0);
+  await shared.page.locator('[data-test="tab-mine"]').click();
+  await expect(shared.page.locator('li.row').filter({ hasText: shared.course.name })).toBeVisible();
 });

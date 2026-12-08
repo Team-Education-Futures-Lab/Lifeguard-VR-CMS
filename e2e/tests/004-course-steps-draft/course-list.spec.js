@@ -10,15 +10,15 @@ import { createCourse } from '../../helpers/course.js';
 const t = createTracker();
 test.afterEach(() => t.cleanup());
 
-test('scenario 1: zonder cursussen staat "Er zijn nog geen cursussen."', async ({ browser }) => {
-  // A. Nieuwe organisatie (t.organisation), inloggen via het scherm, /courses: "Er zijn nog geen cursussen."
+test('scenario 1: zonder cursussen staat "Er zijn nog geen eigen cursussen."', async ({ browser }) => {
+  // A. Nieuwe organisatie (t.organisation), inloggen via het scherm, /courses (nu "Mijn cursussen", spec 016): "Er zijn nog geen eigen cursussen."
   const org = await t.organisation({ name: uniqueName('E2E-004-SC1') });
   const page = await (await t.browserContext(browser)).newPage();
   await loginViaScreen(page, org.loginCode, TEST_PASSWORD);
 
   await page.goto('/courses');
 
-  await expect(page.getByText('Er zijn nog geen cursussen.')).toBeVisible();
+  await expect(page.getByText('Er zijn nog geen eigen cursussen.')).toBeVisible();
 });
 
 test('scenario 2: een nieuwe cursus met lege naam wordt niet aangemaakt', async ({ browser }) => {
@@ -67,8 +67,8 @@ test('scenario 3: een nieuwe cursus opent in de editor met het voorbeeld', async
   await expect(blocks.filter({ hasText: 'Kies een video' })).toHaveCount(2);
 
   // Terug naar de lijst: de regel van de nieuwe cursus.
-  await page.getByTitle('Terug naar cursussen').click();
-  await expect(page).toHaveURL(/\/courses$/);
+  await page.getByTitle('Terug naar de cursusbibliotheek').click();
+  await expect(page).toHaveURL(/\/course-library\?tab=mine$/);
   const row = page.locator('li').filter({ hasText: courseName });
   await expect(row).toContainText('2 video’s · 1 vraag'); // met een gekrulde apostrof, zoals in de app
   await expect(row).toContainText('Concept');

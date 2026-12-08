@@ -14,13 +14,16 @@ const props = defineProps({
   card: { type: Object, required: true },
   // A link for the main action (own course: the editor); without it the card emits `open`.
   to: { type: [String, Object], default: null },
+  // The name of the owner in the origin filters the list on that organisation (specs/016 FR-014, FR-018).
+  ownerFilter: { type: Boolean, default: false },
 })
-const emit = defineEmits(['open'])
+const emit = defineEmits(['open', 'filter-owner'])
 const router = useRouter()
 
 const descriptionId = useId()
 const counts = computed(() => countsText(props.card.videoStepCount, props.card.questionStepCount))
-const originTest = computed(() => ({ copy: 'based-on', takenOver: 'taken-over-pill' })[props.card.kind] ?? 'origin')
+const originTest = computed(() => ({ copy: 'based-on', takenOver: 'taken-over-pill', shared: 'shared-by' })[props.card.kind] ?? 'origin')
+const canFilterOwner = computed(() => props.ownerFilter && Boolean(props.card.owner))
 
 // A thumbnail or logo that does not load gets the placeholder or the default logo (FR-014, FR-017).
 const thumbnailFailed = ref(false)
@@ -46,15 +49,28 @@ function onCardClick(event) {
     <div class="cc-media">
       <img v-if="showThumbnail" class="cc-thumb" :src="card.thumbnailUrl" alt="" loading="lazy" @error="thumbnailFailed = true" />
       <span v-else class="cc-thumb cc-placeholder" data-test="thumbnail-placeholder" aria-hidden="true"><Icon name="film" :size="22" /></span>
+      <div class="cc-head">
       <span class="cc-title">
         <RouterLink v-if="to" :to="to" class="cc-main" :title="card.name" :aria-describedby="descriptionId">{{ card.name }}</RouterLink>
         <button v-else type="button" class="cc-main" :title="card.name" :aria-describedby="descriptionId" @click="emit('open')">{{ card.name }}</button>
-        <VideoModePill :mode="card.videoMode" />
       </span>
+      <span class="cc-tags">
       <span class="cc-origin" :title="card.origin">
         <Icon :name="card.icon" :size="13" aria-hidden="true" />
-        <span class="cc-origin-text" :data-test="originTest">{{ card.origin }}</span>
+        <button
+          v-if="canFilterOwner"
+          type="button"
+          class="cc-origin-filter"
+          :title="`Alleen cursussen van ${card.owner.name} tonen`"
+          @click="emit('filter-owner', card.owner)"
+        >
+          <span class="cc-origin-text" :data-test="originTest">{{ card.origin }}</span>
+        </button>
+        <span v-else class="cc-origin-text" :data-test="originTest">{{ card.origin }}</span>
       </span>
+      <VideoModePill :mode="card.videoMode" />
+      </span>
+      </div>
     </div>
 
     <div class="cc-logo">
@@ -84,29 +100,37 @@ function onCardClick(event) {
 .course-card {
   position: relative;
   display: grid;
-  grid-template-columns: 220px 88px minmax(200px, 1fr) minmax(240px, 1.3fr) 36px;
+  grid-template-columns: minmax(300px, 1.5fr) 64px minmax(190px, 1fr) minmax(220px, 1.2fr) 36px;
   column-gap: 20px;
   align-items: center;
   height: 150px;
   padding: 12px 12px 12px 16px;
   cursor: pointer;
 }
-.cc-media { display: grid; gap: 4px; min-width: 0; align-content: center; }
+.cc-media { display: flex; gap: 14px; min-width: 0; align-items: center; }
+.cc-head { display: grid; gap: 6px; min-width: 0; align-content: center; }
+.cc-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
 .cc-thumb {
-  width: 160px;
-  height: 80px;
+  flex-shrink: 0;
+  width: 128px;
+  height: 72px;
   object-fit: cover;
   border-radius: var(--r);
   background: var(--surface-2);
   display: block;
 }
 .cc-placeholder { display: grid; place-items: center; color: var(--muted); }
-.cc-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cc-title { display: block; min-width: 0; }
+/* A long name wraps to two lines instead of being cut off after a few words. */
 .cc-main {
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
   font: inherit;
   font-weight: 600;
   color: inherit;
@@ -118,12 +142,54 @@ function onCardClick(event) {
   cursor: pointer;
 }
 .cc-main:focus-visible { outline: none; }
-.cc-origin { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 0.8rem; color: var(--muted); }
-.cc-origin-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-[data-kind='takenOver'] .cc-origin { color: var(--brand-text); font-weight: 600; }
+.cc-title .cc-main { color: var(--brand-text); font-size: 1rem; }
 
-.cc-logo { width: 88px; height: 56px; display: grid; place-items: center; }
-.cc-logo img { max-width: 72px; max-height: 48px; width: auto; height: auto; object-fit: contain; display: block; }
+.cc-origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  justify-self: start;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.cc-origin-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-origin-filter {
+  display: flex;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cc-origin-filter:hover .cc-origin-text { text-decoration: underline; }
+[data-kind='takenOver'] .cc-origin,
+[data-kind='shared'] .cc-origin {
+  background: color-mix(in srgb, var(--brand-2) 14%, white);
+  color: var(--brand-text);
+  font-weight: 600;
+}
+
+/* The logo on a white tile with a shadow. */
+.cc-logo {
+  width: 64px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.15);
+  box-sizing: border-box;
+}
+.cc-logo img { max-width: 52px; max-height: 40px; width: auto; height: auto; object-fit: contain; display: block; }
 
 .cc-status {
   display: grid;
@@ -137,7 +203,13 @@ function onCardClick(event) {
 }
 .cc-meta { display: flex; flex-wrap: wrap; column-gap: 6px; font-size: 0.8rem; color: var(--muted); }
 
-.cc-description { position: relative; min-width: 0; align-self: center; }
+.cc-description {
+  position: relative;
+  min-width: 0;
+  align-self: center;
+  padding-left: 12px;
+  border-left: 3px solid var(--brand);
+}
 .cc-text {
   margin: 0;
   font-size: 0.85rem;
@@ -193,9 +265,9 @@ function onCardClick(event) {
     padding: 12px;
   }
   .cc-media { grid-area: media; }
-  .cc-thumb { width: 100%; max-width: 320px; height: auto; aspect-ratio: 2 / 1; }
-  .cc-logo { grid-area: logo; width: auto; height: 32px; justify-content: start; }
-  .cc-logo img { max-height: 32px; max-width: 96px; }
+  .cc-thumb { width: 112px; height: 63px; }
+  .cc-logo { grid-area: logo; width: auto; height: 40px; justify-self: start; }
+  .cc-logo img { max-height: 28px; max-width: 96px; }
   .cc-status { grid-area: status; max-height: none; }
   .cc-description { grid-area: description; }
   .cc-actions { grid-area: actions; }

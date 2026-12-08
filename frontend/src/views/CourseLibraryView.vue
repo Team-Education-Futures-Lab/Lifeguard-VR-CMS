@@ -1,250 +1,307 @@
 <script setup>
-// Central course library (specs/009 FR-013 – FR-020, contracts/ui.md § Cursusbibliotheek): the
-// live versions of the courses that other organisations share with this one, and the own shared
-// courses, in one list. Search, filter and sort work on that list in the browser (FR-019); the
-// course window opens on top, so the list keeps its state. Only a summary is shown (FR-018).
-import { computed, onMounted, ref } from 'vue'
-import { getLibraryCourse, listLibraryCourses } from '../api/courseLibrary'
-import { DEFAULT_SORT, libraryView, OWNERSHIP_OPTIONS, SORT_OPTIONS, VIDEO_MODE_OPTIONS } from '../lib/courseLibrary'
-import { formatDate } from '../lib/format'
-import { toast } from '../lib/ui'
-import CourseLibraryDetailsDialog from '../components/CourseLibraryDetailsDialog.vue'
-import OwnerPill from '../components/OwnerPill.vue'
-import VideoModePill from '../components/VideoModePill.vue'
+// The course library (specs/016 contracts/ui.md § Pagina Cursusbibliotheek): one page with the tabs
+// "Mijn cursussen", "Overgenomen" and "Ontdekken" (research R1). It loads the three lists at once,
+// so every tab shows its number (R3); the tab is in the link (R2) and the tab and filters are kept
+// for the session (R6). The tabs themselves are in src/library/.
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { createCourse, listCourses } from '../api/courses'
+import { listLibraryCourses } from '../api/courseLibrary'
+import { noticeCountLabel } from '../lib/courseReference'
+import { useAuth } from '../stores/auth'
+import { useCourseReferences } from '../stores/courseReferences'
+import { DEFAULT_TAB, TABS, useCourseLibraryView } from '../stores/courseLibraryView'
+import DescriptionField from '../components/DescriptionField.vue'
+import Icon from '../components/Icon.vue'
+import Modal from '../components/Modal.vue'
+import MyCoursesTab from '../library/MyCoursesTab.vue'
+import TakenOverTab from '../library/TakenOverTab.vue'
+import DiscoverTab from '../library/DiscoverTab.vue'
 
-const NOT_AVAILABLE = 'Deze cursus is niet meer beschikbaar.'
+const TAB_LABEL = { mine: 'Mijn cursussen', 'taken-over': 'Overgenomen cursussen', discover: 'Publieke cursussen' }
 
-const courses = ref([])
-const loaded = ref(false)
-const loadError = ref('')
-const openCourse = ref(null) // the course in the course window, or null when it is closed
+const route = useRoute()
+const router = useRouter()
+const auth = useAuth()
+const references = useCourseReferences()
+const memory = useCourseLibraryView()
+memory.load(auth.organisation?.id ?? null)
 
-const query = ref('')
-const ownership = ref('all')
-// 360° or flat (specs/012 FR-013).
-const videoMode = ref('all')
-const sort = ref(DEFAULT_SORT)
-// Organisation chosen by clicking its pill: { id, name }, or null.
-const ownerFilter = ref(null)
-const shown = computed(() =>
-  libraryView(courses.value, {
-    query: query.value,
-    ownership: ownership.value,
-    ownerId: ownerFilter.value?.id ?? null,
-    videoMode: videoMode.value,
-    sort: sort.value,
-  }),
-)
-const filtering = computed(
-  () => query.value.trim() !== '' || ownership.value !== 'all' || ownerFilter.value !== null || videoMode.value !== 'all',
-)
+// ---- the three lists (research R3) ----
+const own = ref([])
+const ownState = ref('loading')
+const referencesState = ref('loading')
+const shared = ref([])
+const sharedState = ref('loading')
 
-function filterOnOwner(owner) {
-  ownerFilter.value = { id: owner.id, name: owner.name }
-}
-function filterOnOwnerFromWindow(owner) {
-  openCourse.value = null
-  filterOnOwner(owner)
-}
-function clearFilters() {
-  query.value = ''
-  ownership.value = 'all'
-  ownerFilter.value = null
-  videoMode.value = 'all'
-}
-
-async function load() {
+async function loadOwn() {
+  ownState.value = 'loading'
   try {
-    courses.value = await listLibraryCourses()
-    loadError.value = ''
+    own.value = await listCourses()
+    ownState.value = 'ready'
   } catch (err) {
-    if (err.status !== 401) loadError.value = 'De cursusbibliotheek kon niet worden geladen. Probeer het later opnieuw.'
-  } finally {
-    loaded.value = true
+    ownState.value = err.status === 401 ? 'loading' : 'error'
   }
 }
-onMounted(load)
-
-// The window shows the course as it is now. A course that was unpublished or deleted meanwhile
-// leaves the loaded list with a message (specs/009 US5, research R11); there is no polling.
-async function open(course) {
+async function loadReferences() {
+  referencesState.value = 'loading'
+  // The store keeps its list on an error; it says so by not setting `loaded`.
+  await references.load()
+  referencesState.value = references.loaded ? 'ready' : 'error'
+}
+async function loadShared() {
+  sharedState.value = 'loading'
   try {
-    openCourse.value = await getLibraryCourse(course.id)
+    // Own shared courses stay in "Mijn cursussen" only (specs/016 FR-008).
+    shared.value = (await listLibraryCourses()).filter((course) => !course.owner.isOwn)
+    sharedState.value = 'ready'
   } catch (err) {
-    if (err.status === 404) {
-      toast(NOT_AVAILABLE)
-      courses.value = courses.value.filter((row) => row.id !== course.id)
-    } else if (err.status !== 401) toast(err.message)
+    sharedState.value = err.status === 401 ? 'loading' : 'error'
   }
 }
+onMounted(() => Promise.all([loadOwn(), loadReferences(), loadShared()]))
 
-// After "Toevoegen aan mijn organisatie" (specs/010 US1).
-function markAdded(courseId) {
-  courses.value = courses.value.map((row) => (row.id === courseId ? { ...row, takenOver: true } : row))
-  if (openCourse.value?.id === courseId) openCourse.value = { ...openCourse.value, takenOver: true }
-}
-function unavailable() {
-  openCourse.value = null
-  toast(NOT_AVAILABLE)
-  load()
+const counts = computed(() => ({
+  mine: ownState.value === 'ready' ? own.value.length : null,
+  'taken-over': referencesState.value === 'ready' ? references.references.length : null,
+  discover: sharedState.value === 'ready' ? shared.value.length : null,
+}))
+// The name a screen reader hears: label, number and the notices of taken-over courses (FR-021, FR-027).
+const tabName = (tab) => {
+  const count = counts.value[tab]
+  let name = count === null ? TAB_LABEL[tab] : `${TAB_LABEL[tab]}, ${count} ${count === 1 ? 'cursus' : 'cursussen'}`
+  if (tab === 'taken-over' && references.noticeCount > 0) name += `, ${noticeCountLabel(references.noticeCount)}`
+  return name
 }
 
-const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
+// ---- the tab in the link (research R2, R6) ----
+const tab = computed(() => (TABS.includes(route.query.tab) ? route.query.tab : null) ?? memory.lastTab ?? DEFAULT_TAB)
+watch(
+  () => route.query.tab,
+  (value) => {
+    if (TABS.includes(value)) memory.setTab(value)
+    else router.replace({ query: { ...route.query, tab: memory.lastTab ?? DEFAULT_TAB } })
+  },
+  { immediate: true },
+)
+function choose(next) {
+  if (next === tab.value) return
+  const { open: _drop, ...query } = route.query
+  router.push({ query: { ...query, tab: next } })
+}
+
+// Keyboard of a tab list (WAI-ARIA tabs, research R10): arrows wrap, Home and End.
+const tabButtons = ref({})
+function onTabKey(event) {
+  const i = TABS.indexOf(tab.value)
+  const target = {
+    ArrowRight: TABS[(i + 1) % TABS.length],
+    ArrowLeft: TABS[(i + TABS.length - 1) % TABS.length],
+    Home: TABS[0],
+    End: TABS[TABS.length - 1],
+  }[event.key]
+  if (!target) return
+  event.preventDefault()
+  choose(target)
+  nextTick(() => tabButtons.value[target]?.focus())
+}
+
+const filters = computed(() => memory.filters)
+const setFilters = (which, value) => memory.setFilters(which, value)
+
+// ---- changes from the tabs ----
+function removed(id) {
+  own.value = own.value.filter((c) => c.id !== id)
+}
+function gone(id) {
+  shared.value = shared.value.filter((c) => c.id !== id)
+}
+
+// ---- "Nieuwe cursus" (specs/004 FR-026) ----
+const NAME_MAX = 255
+const DESCRIPTION_MAX = 1000
+const showNew = ref(false)
+const draft = ref({ name: '', description: '' })
+const tried = ref(false)
+const serverErrors = ref({})
+const nameField = ref(null)
+const message = computed(() => {
+  if (!tried.value) return ''
+  if (!draft.value.name.trim() || !draft.value.description.trim()) return 'Vul een naam en een beschrijving in.'
+  return serverErrors.value.name ?? serverErrors.value.description ?? serverErrors.value.general ?? ''
+})
+function openNew() {
+  draft.value = { name: '', description: '' }
+  tried.value = false
+  serverErrors.value = {}
+  showNew.value = true
+  nextTick(() => nameField.value?.$el.querySelector('input')?.focus())
+}
+async function create() {
+  tried.value = true
+  serverErrors.value = {}
+  if (!draft.value.name.trim() || !draft.value.description.trim()) return
+  try {
+    const c = await createCourse({ name: draft.value.name.trim(), description: draft.value.description.trim() })
+    showNew.value = false
+    router.push('/courses/' + c.id)
+  } catch (error) {
+    serverErrors.value = error.fields && Object.keys(error.fields).length ? error.fields : { general: error.message }
+  }
+}
 </script>
 
 <template>
-  <div class="page">
+  <div class="page page-wide">
     <div class="page-head">
-      <div>
-        <h1>Cursusbibliotheek</h1>
-        <p class="muted intro">Cursussen die andere organisaties met jullie delen, en jullie eigen gedeelde cursussen.</p>
-      </div>
+      <h1>Cursusbibliotheek</h1>
+      <button class="btn btn-primary" data-test="new-course" @click="openNew"><Icon name="plus" :size="15" />Nieuwe cursus</button>
     </div>
 
-    <p v-if="loadError" class="error">{{ loadError }}</p>
-
-    <div v-if="courses.length" class="toolbar" data-test="toolbar">
-      <input
-        v-model="query"
-        class="input search"
-        type="search"
-        placeholder="Zoek op naam, beschrijving of organisatie"
-        aria-label="Zoek op naam, beschrijving of organisatie"
-        data-test="search"
-      />
+    <div class="tabs" role="tablist" aria-label="Cursussen" @keydown="onTabKey">
       <button
-        v-if="ownerFilter"
+        v-for="t in TABS"
+        :id="`tab-${t}`"
+        :key="t"
+        :ref="(el) => (tabButtons[t] = el)"
         type="button"
-        class="chip"
-        :aria-label="`Filter op ${ownerFilter.name} wissen`"
-        data-test="owner-filter"
-        @click="ownerFilter = null"
+        role="tab"
+        class="tab"
+        :class="{ on: tab === t }"
+        :aria-selected="tab === t ? 'true' : 'false'"
+        aria-controls="library-panel"
+        :aria-label="tabName(t)"
+        :tabindex="tab === t ? 0 : -1"
+        :data-test="`tab-${t}`"
+        @click="choose(t)"
       >
-        Organisatie: {{ ownerFilter.name }} <span class="chip-x" aria-hidden="true">✕</span>
+        <span class="tab-label">{{ TAB_LABEL[t] }}</span>
+        <span v-if="counts[t] !== null" class="tab-count" data-test="tab-count">{{ counts[t] }}</span>
+        <span
+          v-if="t === 'taken-over' && references.noticeCount > 0"
+          class="tab-notice"
+          data-test="tab-notice-count"
+          :title="noticeCountLabel(references.noticeCount)"
+        >{{ references.noticeCount }}</span>
       </button>
-      <div class="seg" role="group" aria-label="Welke cursussen">
-        <button
-          v-for="option in OWNERSHIP_OPTIONS"
-          :key="option.key"
-          type="button"
-          :class="{ on: ownership === option.key }"
-          :aria-pressed="ownership === option.key"
-          :data-test="`ownership-${option.key}`"
-          @click="ownership = option.key"
-        >
-          {{ option.label }}
-        </button>
-      </div>
-      <select v-model="videoMode" class="select mode" aria-label="Soort video" data-test="video-mode-filter">
-        <option v-for="option in VIDEO_MODE_OPTIONS" :key="option.key" :value="option.key">{{ option.label }}</option>
-      </select>
-      <select v-model="sort" class="select sort" aria-label="Sorteren" data-test="sort">
-        <option v-for="option in SORT_OPTIONS" :key="option.key" :value="option.key">{{ option.label }}</option>
-      </select>
     </div>
 
-    <ul v-if="shown.length" class="grid">
-      <li v-for="course in shown" :key="course.id" class="card" data-test="library-course">
-        <button type="button" class="open" :aria-label="`${course.name} openen`" @click="open(course)">
-          <img v-if="course.thumbnailUrl" class="th" :src="course.thumbnailUrl" :alt="course.name" loading="lazy" />
-          <span v-else class="th placeholder" aria-hidden="true" data-test="placeholder" />
-          <span class="name">{{ course.name }}</span>
-        </button>
-        <span class="labels">
-          <OwnerPill :owner="course.owner" subject="course" @filter="filterOnOwner" />
-          <VideoModePill :mode="course.videoMode" />
-          <span v-if="course.takenOver" class="added" data-test="course-added">Toegevoegd</span>
-        </span>
-        <span v-if="course.description" class="description" data-test="description">{{ course.description }}</span>
-        <span class="meta">Versie {{ course.versionNumber }} · {{ formatDate(course.publishedAt) }}</span>
-        <span class="meta">{{ plural(course.stepCount, 'onderdeel', 'onderdelen') }} · {{ plural(course.videoCount, 'video', "video's") }}</span>
-      </li>
-    </ul>
-
-    <div v-else-if="courses.length && filtering" class="empty" data-test="no-results">
-      <p>Geen cursussen gevonden</p>
-      <button class="btn" data-test="clear-filters" @click="clearFilters">Zoekterm en filters wissen</button>
+    <div id="library-panel" role="tabpanel" class="panel" :aria-labelledby="`tab-${tab}`" tabindex="-1">
+      <MyCoursesTab
+        v-if="tab === 'mine'"
+        :courses="own"
+        :load-state="ownState"
+        :filters="filters.mine"
+        @update:filters="setFilters('mine', $event)"
+        @removed="removed"
+        @retry="loadOwn"
+        @new-course="openNew"
+      />
+      <TakenOverTab
+        v-else-if="tab === 'taken-over'"
+        :references="references.references"
+        :load-state="referencesState"
+        :filters="filters['taken-over']"
+        @update:filters="setFilters('taken-over', $event)"
+        @retry="loadReferences"
+        @reload="loadReferences"
+      />
+      <DiscoverTab
+        v-else
+        :courses="shared"
+        :load-state="sharedState"
+        :filters="filters.discover"
+        @update:filters="setFilters('discover', $event)"
+        @retry="loadShared"
+        @reload="loadShared"
+        @gone="gone"
+      />
     </div>
 
-    <div v-else-if="loaded && !loadError && !courses.length" class="empty" data-test="library-empty">
-      <p>Er zijn nog geen gedeelde cursussen.</p>
-    </div>
-
-    <CourseLibraryDetailsDialog
-      v-if="openCourse"
-      :course="openCourse"
-      @close="openCourse = null"
-      @filter-owner="filterOnOwnerFromWindow"
-      @added="markAdded"
-      @unavailable="unavailable"
-    />
+    <Modal v-if="showNew" title="Nieuwe cursus" @close="showNew = false">
+      <form id="new-course" class="form" @submit.prevent="create">
+        <DescriptionField
+          id="nc-name"
+          ref="nameField"
+          v-model="draft.name"
+          label="Naam"
+          subject="De naam"
+          test-id="course-name"
+          :max="NAME_MAX"
+          :optional="false"
+          :multiline="false"
+          :invalid="tried && (!draft.name.trim() || !!serverErrors.name)"
+        />
+        <DescriptionField
+          id="nc-desc"
+          v-model="draft.description"
+          test-id="course-description"
+          :max="DESCRIPTION_MAX"
+          :optional="false"
+          :invalid="tried && (!draft.description.trim() || !!serverErrors.description)"
+        />
+        <p v-if="message" class="hint err" data-test="create-error">{{ message }}</p>
+      </form>
+      <template #foot>
+        <button class="btn btn-ghost" @click="showNew = false">Annuleren</button>
+        <button class="btn btn-primary" type="submit" form="new-course">Aanmaken</button>
+      </template>
+    </Modal>
   </div>
 </template>
 
 <style scoped>
-.intro { margin: 4px 0 0; }
-.error {
-  padding: 8px 14px;
-  border-radius: var(--r);
-  background: var(--err-soft);
-  color: var(--err);
+.form { display: grid; gap: 16px; }
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 16px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
-.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.search { flex: 1 1 260px; }
-.sort { width: auto; }
-.mode { width: auto; }
-.grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 20px 16px;
-}
-.card { display: grid; gap: 2px; align-content: start; }
-.open { display: grid; gap: 2px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
-.open:hover .name { text-decoration: underline; }
-.th {
-  display: block;
-  width: 100%;
-  aspect-ratio: 2 / 1;
-  object-fit: cover;
-  border-radius: var(--r);
-  border: 1px solid var(--line);
-  background: var(--surface-2);
-  margin-bottom: 6px;
-}
-.name { font-weight: 500; font-size: 0.9rem; line-height: 1.35; overflow-wrap: anywhere; }
-.added { padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: var(--surface-2); color: var(--muted); }
-.labels { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; margin: 2px 0; }
-.chip {
+.tab {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid var(--pill-other-border);
-  border-radius: 999px;
-  background: var(--pill-other-bg);
-  color: var(--pill-other-fg);
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 10px 14px 9px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
   font: inherit;
-  font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
-.chip:hover { background: var(--pill-other-bg-hover); }
-.chip-x { font-size: 0.8rem; }
-/* At most two lines in the list; the full description is in the course window. */
-.description {
-  font-size: 0.82rem;
-  color: var(--fg);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
+.tab:hover { color: var(--fg); }
+.tab.on { color: var(--brand-text); border-bottom-color: var(--brand); }
+.tab:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r-sm); }
+.tab-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: center;
 }
-.meta { font-size: 0.82rem; color: var(--muted); }
-.empty { display: grid; justify-items: start; gap: 12px; color: var(--muted); }
+.tab.on .tab-count { background: var(--brand-soft); color: var(--brand-text); }
+.tab-notice {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--brand-2);
+  color: var(--brand-2-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.panel:focus { outline: none; }
+@media (max-width: 480px) {
+  .tab { padding: 10px 8px 9px; gap: 6px; font-size: 0.9rem; }
+}
 </style>

@@ -3,7 +3,7 @@ import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
 import { publishCourse } from '../../helpers/course.js';
 import { libraryCard, openCourseLibrary, shareCourse } from '../../helpers/sharing.js';
-import { addReference, takenOverRow } from '../../helpers/references.js';
+import { addReference, takenOverRow, openTakenOver } from '../../helpers/references.js';
 import { flatCourseSetup, questModes, setVideos } from './helpers.js';
 
 // Spec 012, US4 en US6 (quickstart handmatig 6–7): het soort in de cursusbibliotheek (label en filter), bij een
@@ -31,15 +31,15 @@ test('US4/US6: platte gedeelde cursus in de bibliotheek, overnemen, en een nieuw
   const apiB = await t.login(b.loginCode);
   await addReference(apiB, owner.course.id);
   expect((await questModes(t, b.questLinkCode)).get(owner.course.id)).toBe('flat');
-  await page.goto('/courses');
+  await openTakenOver(page);
   await expect(takenOverRow(page, owner.course.name).locator('[data-test="video-mode"]')).toHaveText('Plat');
 
   // De eigenaar maakt er een 360°-cursus van en publiceert: B krijgt de melding met de waarschuwing.
   await setVideos(owner.api, owner.course.id, owner.videos.round.id, owner.videos.round.id);
   // De nieuwe 360°-video is privé: delen vraagt de bevestiging van spec 009, die shareCourse geeft.
   await shareCourse(owner.api, owner.course.id, { visibility: 'public' });
-  await page.goto('/courses');
-  await takenOverRow(page, owner.course.name).getByRole('button').click();
+  await openTakenOver(page);
+  await takenOverRow(page, owner.course.name).locator('button.cc-main').click();
   await expect(page.locator('[data-test="video-mode-change"]')).toHaveText(
     "Let op: de nieuwe versie gebruikt 360°-video's in plaats van platte video's.",
   );

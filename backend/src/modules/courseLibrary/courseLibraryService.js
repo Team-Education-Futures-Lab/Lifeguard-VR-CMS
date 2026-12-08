@@ -64,11 +64,15 @@ async function loadLibrary(organisationId, onlyId = null, trx = db) {
       id: row.id,
       name: version.name,
       description: version.description ?? null,
-      owner: { id: row.ownerId, name: row.ownerName, isOwn },
+      // logoUrl: null without an own logo; the browser shows the default logo (specs/016 research R4).
+      owner: { id: row.ownerId, name: row.ownerName, isOwn, logoUrl: row.ownerLogoImage ? `/media/logos/${row.ownerLogoImage}` : null },
       versionNumber: version.versionNumber,
       publishedAt: new Date(version.publishedAt).toISOString(),
       stepCount: steps.length,
       videoCount: new Set(steps.filter((step) => step.videoId).map((step) => step.videoId)).size,
+      // The counts of the card, like the other cards (specs/015 research R4).
+      videoStepCount: steps.filter((step) => step.stepType === 'video').length,
+      questionStepCount: steps.filter((step) => step.stepType === 'question').length,
       // 360° or flat, never null: a version without videos counts as 360° (specs/012 FR-013).
       videoMode: effectiveVideoMode(versionVideoMode(steps, new Map([...files].map(([id, file]) => [id, file.videoMode])))),
       thumbnailUrl: imageKey ? `/api/organisation/course-library/${row.id}/thumbnail` : null,

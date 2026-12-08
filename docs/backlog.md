@@ -60,6 +60,12 @@ Uitzoeken: wat bij een eigen cursus zonder live versie (alleen concept) of met "
 organisatie" staat, of de filters en zoeken over beide delen werken, en of een aangepaste kopie
 (spec 011, nooit in de bibliotheek) er dan wel in hoort als eigen cursus.
 
+**Stand na spec 016:** grotendeels ingelost. De cursusbibliotheek heeft nu de tabbladen "Mijn
+cursussen" (alle eigen cursussen en kopieën, ook concepten en "Alleen eigen organisatie"),
+"Overgenomen" en "Ontdekken" (alleen cursussen van andere organisaties), met zoeken en filters per
+tabblad. Nog open: of andere organisaties eigen cursussen ook zonder live versie moeten kunnen zien
+(nu niet).
+
 ## Zoeken op "plat" of "360" in de video- en cursusbibliotheek
 
 Uit de handmatige test van spec 012 (2026-11-30, stap 6). Het filter "Soort video" werkt, maar wie

@@ -213,6 +213,8 @@ export async function listCourses(organisationId) {
       liveVideoMode,
       visibility: row.visibility,
       receiverCount: receivers.get(row.id)?.length ?? 0,
+      // Who took the course over, for the card in "Mijn cursussen" (specs/016 FR-031, research R11).
+      receivers: receivers.get(row.id) ?? [],
       basedOn: basedOn.get(row.id) ?? null,
     }
   })

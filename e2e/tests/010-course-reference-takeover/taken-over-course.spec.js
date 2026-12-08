@@ -3,7 +3,7 @@ import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
 import { createCompleteCourse } from '../../helpers/course.js';
 import { shareCourse } from '../../helpers/sharing.js';
-import { addReference, questVersions, takenOverRow } from '../../helpers/references.js';
+import { addReference, questVersions, takenOverRow, openTakenOver } from '../../helpers/references.js';
 
 // Spec 010, US2 (quickstart 3, 5, 6, 17): de overgenomen cursus in het cursusoverzicht, niet bewerkbaar, en weer
 // te verwijderen uit de eigen organisatie.
@@ -20,14 +20,14 @@ test('US2: een overgenomen cursus bekijken en verwijderen', async ({ browser }) 
   await addReference(api, shared.course.id);
 
   const page = await t.pageAs(browser, b.loginCode);
-  await page.goto('/courses');
-  await expect(page.locator('[data-test="taken-over-section"]')).toHaveText('Overgenomen cursussen');
+  await openTakenOver(page);
+  await expect(page.locator('[data-test="taken-over-section"]')).toBeVisible();
   const row = takenOverRow(page, shared.course.name);
   await expect(row.locator('[data-test="taken-over-pill"]')).toHaveText(`Overgenomen van ${shared.org.name}`);
   await expect(row).toContainText('Op de Quest: versie 1');
 
   // Het venster: samenvatting, geen weg naar de editor.
-  await row.getByRole('button').click();
+  await row.locator('button.cc-main').click();
   const details = page.getByRole('dialog', { name: shared.course.name });
   await expect(details.locator('[data-test="taken-over-details"]')).toContainText('3 onderdelen');
   await expect(details.locator('a[href^="/courses/"]')).toHaveCount(0);

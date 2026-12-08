@@ -25,7 +25,7 @@ async function submit() {
   busy.value = true
   try {
     await auth.loginOrganisation(loginCode.value, password.value)
-    router.replace(safeRedirect(route.query.redirect, { admin: false }) ?? '/courses')
+    router.replace(safeRedirect(route.query.redirect, { admin: false }) ?? '/course-library')
   } catch (e) {
     error.value = e.message
   } finally {

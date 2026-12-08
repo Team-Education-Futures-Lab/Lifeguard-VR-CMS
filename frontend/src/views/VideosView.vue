@@ -136,7 +136,7 @@ async function remove(video) {
 <template>
   <div class="page">
     <div class="page-head">
-      <h1>Video’s</h1>
+      <h1>Videobibliotheek</h1>
       <button class="btn btn-primary" @click="chooseFiles"><Icon name="upload" :size="15" />Video toevoegen</button>
       <input ref="fileInput" type="file" accept=".mp4,video/mp4" multiple hidden data-test="file-input" @change="onFiles" />
     </div>

@@ -1,13 +1,13 @@
 <script setup>
-// Course window over the course library (specs/009 FR-017, FR-018, contracts/ui.md § Details van
-// een cursus): a summary of the live version. Another organisation only sees this summary and a
-// "Sluiten" button; the owner also sees with whom the course is shared and can open the editor.
-// Another organisation can add the course to its own organisation (specs/010 US1); the owner sees
-// who took it over (specs/010 FR-019). With an own copy already, a hint (specs/011 FR-021).
-import { computed, ref } from 'vue'
+// Course window over the tab "Ontdekken" (specs/009 FR-017, FR-018, contracts/ui.md § Details van
+// een cursus): a summary of the live version of a course another organisation shares, with a
+// "Sluiten" button. The organisation can add the course (specs/010 US1); with an own copy already, a
+// hint (specs/011 FR-021). Own courses are no longer in "Ontdekken" (specs/016 FR-008); who took
+// an own course over is on its card in "Mijn cursussen" (specs/016 FR-031).
+import { ref } from 'vue'
 import { addReference } from '../api/courseReferences'
 import { HAS_COPY_HINT, addConfirmationBody } from '../lib/courseReference'
-import { AVAILABILITY_LABEL, formatPublishedAt } from '../lib/publication'
+import { formatPublishedAt } from '../lib/publication'
 import { confirmDialog, toast } from '../lib/ui'
 import { useCourseReferences } from '../stores/courseReferences'
 import Modal from './Modal.vue'
@@ -18,12 +18,6 @@ const props = defineProps({ course: { type: Object, required: true } })
 const emit = defineEmits(['close', 'filter-owner', 'added', 'unavailable'])
 const references = useCourseReferences()
 const busy = ref(false)
-
-const receiversText = computed(() => {
-  const receivers = props.course.receivers ?? []
-  if (receivers.length === 0) return 'Nog door geen enkele organisatie.'
-  return `${receivers.length} ${receivers.length === 1 ? 'organisatie' : 'organisaties'}: ${receivers.map((r) => r.name).join(', ')}`
-})
 
 async function add() {
   const c = props.course
@@ -49,15 +43,6 @@ async function add() {
   }
 }
 
-const availabilityText = computed(() => {
-  const c = props.course
-  if (!c.owner.isOwn || !c.visibility) return ''
-  if (c.visibility !== 'selective') return AVAILABILITY_LABEL[c.visibility]
-  const names = (c.accessOrganisations ?? []).map((o) => o.name)
-  return names.length > 0
-    ? `Selectief beschikbaar: ${names.join(', ')}`
-    : 'Selectief beschikbaar: geen organisaties meer gekozen. Alleen jouw organisatie ziet deze cursus.'
-})
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
 </script>
 
@@ -77,21 +62,16 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
         <dd>{{ plural(course.stepCount, 'onderdeel', 'onderdelen') }}</dd>
         <dt>Video's</dt>
         <dd>{{ plural(course.videoCount, 'video', "video's") }}</dd>
-        <template v-if="availabilityText">
-          <dt>Beschikbaarheid</dt>
-          <dd data-test="details-availability">{{ availabilityText }}</dd>
-        </template>
-        <template v-if="course.owner.isOwn">
-          <dt>Overgenomen door</dt>
-          <dd data-test="details-receivers">{{ receiversText }}</dd>
-        </template>
       </dl>
     </div>
     <template #foot>
-      <RouterLink v-if="course.owner.isOwn" :to="`/courses/${course.id}`" class="btn" data-test="open-editor">Openen in de editor</RouterLink>
-      <template v-else-if="course.takenOver">
-        <span class="added" data-test="course-added">Toegevoegd</span>
-        <RouterLink to="/courses" class="btn btn-ghost" data-test="view-taken-over">Bekijken bij mijn cursussen</RouterLink>
+      <template v-if="course.takenOver">
+        <span class="added" data-test="already-taken-over">Al overgenomen</span>
+        <RouterLink
+          :to="{ path: '/course-library', query: { tab: 'taken-over', open: String(course.id) } }"
+          class="btn btn-ghost"
+          data-test="view-taken-over"
+        >Bekijken</RouterLink>
       </template>
       <template v-else>
         <span v-if="course.hasCopy" class="has-copy" data-test="has-copy-hint">{{ HAS_COPY_HINT }}</span>

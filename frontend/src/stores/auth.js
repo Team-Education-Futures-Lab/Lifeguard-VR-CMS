@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { api } from '../api/client'
+import { clearCourseLibraryMemory } from './courseLibraryView'
 
 export const useAuth = defineStore('auth', () => {
   const role = ref(null)
@@ -39,6 +40,8 @@ export const useAuth = defineStore('auth', () => {
 
   async function loginOrganisation(loginCode, password) {
     await api('/api/auth/organisation/login', { method: 'POST', body: { loginCode, password } })
+    // A new login starts the course library afresh (specs/016 FR-024).
+    clearCourseLibraryMemory()
     await fetchMe()
   }
 
@@ -49,6 +52,8 @@ export const useAuth = defineStore('auth', () => {
       await api('/api/auth/logout', { method: 'POST' })
     } finally {
       reset()
+      // Nothing of the course library is remembered after logging out (specs/016 FR-024).
+      clearCourseLibraryMemory()
     }
     return { path: target, query: { reason: 'logout' } }
   }

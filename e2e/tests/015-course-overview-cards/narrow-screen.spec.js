@@ -16,8 +16,11 @@ test('US5: kaarten op 375 en 768 px breed', async ({ browser }) => {
     [768, 1024],
   ]) {
     await page.setViewportSize({ width, height });
-    await page.goto('/courses');
-    for (const card of [page.locator('li.row').filter({ hasText: ownNames[0] }), takenOverRow(page, sharedName)]) {
+    for (const [tab, card] of [
+      ['mine', page.locator('li.row').filter({ hasText: ownNames[0] })],
+      ['taken-over', takenOverRow(page, sharedName)],
+    ]) {
+      await page.goto(`/course-library?tab=${tab}`);
       const outer = await card.locator('.course-card').boundingBox();
       const ys = [];
       for (const part of ['.cc-thumb', '.cc-status', '.cc-description']) {
@@ -29,6 +32,7 @@ test('US5: kaarten op 375 en 768 px breed', async ({ browser }) => {
       expect(ys).toEqual([...ys].sort((a, b) => a - b));
     }
     // De verwijderknop is zichtbaar zonder hover.
+    await page.goto('/course-library?tab=mine');
     await expect(page.locator('li.row').filter({ hasText: ownNames[0] }).getByTitle('Verwijderen')).toHaveCSS('opacity', '1');
   }
 });

@@ -5,11 +5,21 @@ import { normalizeForSearch } from './videoLibrary'
 // Filter on type, as in the video library (specs/012 FR-013).
 export { VIDEO_MODE_OPTIONS } from './videoLibrary'
 
-export const OWNERSHIP_OPTIONS = [
-  { key: 'all', label: 'Alle cursussen' },
-  { key: 'own', label: 'Eigen cursussen' },
-  { key: 'others', label: 'Van andere organisaties' },
+// Status of an own course, for the filter in "Mijn cursussen" (specs/016 FR-017, research R7). The
+// same rule as statusLabel in lib/publication.js.
+export const STATUS_OPTIONS = [
+  { key: 'all', label: 'Alle statussen' },
+  { key: 'draft', label: 'Concept' },
+  { key: 'published', label: 'Gepubliceerd' },
+  { key: 'changed', label: 'Gepubliceerd met wijzigingen' },
 ]
+
+/** 'published', 'changed' or 'draft' (also after unpublishing). */
+export function statusKey(course) {
+  if (course.status === 'published') return 'published'
+  if (course.status === 'published_changed') return 'changed'
+  return 'draft'
+}
 
 export const SORT_OPTIONS = [
   { key: 'newest', label: 'Nieuwste publicatie eerst', field: 'publishedAt', direction: 'desc' },
@@ -20,17 +30,27 @@ export const SORT_OPTIONS = [
 
 export const DEFAULT_SORT = 'newest'
 
-/** Courses whose name, description or owner contains the query, and that match the filters. */
-export function filterCourses(courses, { query = '', ownership = 'all', ownerId = null, videoMode = 'all' } = {}) {
+/**
+ * Courses whose name, description or (with `searchOwner`) owner contains the query, and that match
+ * the filters. Works for the three tabs of the course library (specs/016 research R7): own courses
+ * have no owner, so the owner filters do not apply to them.
+ */
+export function filterCourses(courses, { query = '', ownerId = null, videoMode = 'all', status = 'all' } = {}, { searchOwner = true } = {}) {
   const needle = normalizeForSearch(query.trim())
   return courses.filter((course) => {
     if (videoMode !== 'all' && (course.videoMode ?? '360') !== videoMode) return false
-    if (ownership === 'own' && !course.owner.isOwn) return false
-    if (ownership === 'others' && course.owner.isOwn) return false
-    if (ownerId !== null && course.owner.id !== ownerId) return false
+    if (status !== 'all' && statusKey(course) !== status) return false
+    if (ownerId !== null && course.owner?.id !== ownerId) return false
     if (!needle) return true
-    return [course.name, course.description, course.owner.name].some((text) => normalizeForSearch(text).includes(needle))
+    const texts = [course.name, course.description]
+    if (searchOwner && course.owner) texts.push(course.owner.name)
+    return texts.some((text) => normalizeForSearch(text).includes(needle))
   })
+}
+
+/** True when a search term or a filter is set. */
+export function isFiltering({ query = '', ownerId = null, videoMode = 'all', status = 'all' } = {}) {
+  return query.trim() !== '' || ownerId !== null || videoMode !== 'all' || status !== 'all'
 }
 
 const collator = new Intl.Collator('nl', { sensitivity: 'base', numeric: true })
@@ -48,7 +68,7 @@ export function sortCourses(courses, { field = 'publishedAt', direction = 'desc'
 }
 
 /** The library as shown: filtered, then sorted with the chosen option. */
-export function libraryView(courses, { query, ownership, ownerId = null, videoMode = 'all', sort = DEFAULT_SORT }) {
+export function libraryView(courses, { query = '', ownerId = null, videoMode = 'all', sort = DEFAULT_SORT } = {}) {
   const option = SORT_OPTIONS.find((o) => o.key === sort) ?? SORT_OPTIONS[0]
-  return sortCourses(filterCourses(courses, { query, ownership, ownerId, videoMode }), option)
+  return sortCourses(filterCourses(courses, { query, ownerId, videoMode }), option)
 }

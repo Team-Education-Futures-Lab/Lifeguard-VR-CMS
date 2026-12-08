@@ -16,7 +16,7 @@ test('US5: onpubliceren, opnieuw publiceren en verwijderen', async ({ browser })
   await shareCourse(api, course.id, { visibility: 'public' });
   const b = await t.organisation({ name: uniqueName('E2E-009-5-B') });
   const pageB = await t.pageAs(browser, b.loginCode);
-  await pageB.goto('/course-library');
+  await pageB.goto('/course-library?tab=discover');
   await expect(libraryCard(pageB, course.name)).toBeVisible();
 
   // Onpubliceren: de bevestiging noemt de cursusbibliotheek; B ziet de cursus na herladen niet meer.
@@ -44,7 +44,7 @@ test('US5: onpubliceren, opnieuw publiceren en verwijderen', async ({ browser })
 
   // Verwijderen terwijl B de bibliotheek open heeft: B krijgt bij openen een melding en de cursus gaat uit de lijst.
   expect((await api.delete(`/api/organisation/courses/${course.id}`)).status()).toBe(204);
-  await libraryCard(pageB, course.name).getByRole('button', { name: `${course.name} openen` }).click();
+  await libraryCard(pageB, course.name).locator('button.cc-main').click();
   await expect(pageB.getByText('Deze cursus is niet meer beschikbaar.')).toBeVisible();
   await expect(libraryCard(pageB, course.name)).toHaveCount(0);
 });

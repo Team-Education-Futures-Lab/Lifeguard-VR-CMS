@@ -3,7 +3,7 @@ import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
 import { createCompleteCourse } from '../../helpers/course.js';
 import { libraryCard, openCourseLibrary, shareCourse } from '../../helpers/sharing.js';
-import { addReference, copyTakenOverCourse, questVersions, takenOverRow } from '../../helpers/references.js';
+import { addReference, copyTakenOverCourse, questVersions, takenOverRow, openTakenOver } from '../../helpers/references.js';
 
 // De beheerder verwijdert de eigenaar van een gedeelde cursus (e2e-plan-spec-010 scenario 18, ook spec 009
 // quickstart 15 en spec 011 US4): de cursus verdwijnt uit de bibliotheek, B houdt haar overgenomen versie met de
@@ -35,7 +35,7 @@ test('de eigenaar wordt verwijderd: bibliotheek, overgenomen cursus en kopie', a
   await expect(libraryCard(pageB, name)).toHaveCount(0);
 
   // Spec 010, scenario 18: B houdt versie 1 met de uitleg; de Quest van B heeft de cursus nog.
-  await pageB.goto('/courses');
+  await openTakenOver(pageB);
   await expect(takenOverRow(pageB, name).locator('[data-test="withdrawn"]')).toHaveText(
     'De eigenaar van deze cursus bestaat niet meer. Jullie houden versie 1.',
   );

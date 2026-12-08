@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import CourseCard from '../src/components/CourseCard.vue'
 import { defaultStyle } from '../src/config/defaultStyle'
-import { countsText, fromOwnCourse, fromReference } from '../src/lib/courseCard'
+import { countsText, fromLibraryCourse, fromOwnCourse, fromReference } from '../src/lib/courseCard'
 
 // The card of the course overview (specs/015 contracts/ui.md § Kaart, data-model.md § Kaartobject).
 
@@ -52,6 +52,7 @@ describe('lib/courseCard', () => {
       name: 'Stroming',
       videoMode: 'flat',
       origin: 'Overgenomen van Brandweer Noord',
+      owner: { id: 4, name: 'Brandweer Noord' },
       icon: 'link',
       thumbnailUrl: '/r.jpg',
       logoUrl: '/media/logos/noord.png',
@@ -67,7 +68,7 @@ describe('lib/courseCard', () => {
   })
 })
 
-async function mountCard(card, { to = null, slots = {} } = {}) {
+async function mountCard(card, { to = null, slots = {}, props = {} } = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -76,7 +77,7 @@ async function mountCard(card, { to = null, slots = {} } = {}) {
     ],
   })
   await router.push('/courses')
-  const wrapper = mount(CourseCard, { props: { card, to }, slots, global: { plugins: [router] }, attachTo: document.body })
+  const wrapper = mount(CourseCard, { props: { card, to, ...props }, slots, global: { plugins: [router] }, attachTo: document.body })
   await flushPromises()
   return { wrapper, router }
 }
@@ -160,5 +161,47 @@ describe('CourseCard', () => {
     const copy = await mountCard(fromOwnCourse({ ...OWN, basedOn: { courseName: 'Stroming', ownerName: 'Brandweer Noord' } }), { to: '/courses/12' })
     expect(copy.wrapper.get('[data-test="based-on"]').text()).toBe('Gebaseerd op Stroming van Brandweer Noord')
     copy.wrapper.unmount()
+  })
+})
+
+// A shared course in "Ontdekken" gets the same card (specs/016 FR-010, FR-011).
+describe('a shared course as a card (specs/016)', () => {
+  const SHARED = {
+    id: 31,
+    name: 'Redden in open water',
+    description: 'Over open water.',
+    owner: { id: 4, name: 'Brandweer Noord', isOwn: false, logoUrl: '/media/logos/noord.png' },
+    videoMode: 'flat',
+    thumbnailUrl: '/api/organisation/course-library/31/thumbnail',
+    videoStepCount: 2,
+    questionStepCount: 1,
+  }
+
+  it('maps the course with owner, logo and counts, and falls back to the default logo', () => {
+    expect(fromLibraryCourse(SHARED)).toMatchObject({
+      kind: 'shared',
+      origin: 'Gedeeld door Brandweer Noord',
+      owner: { id: 4, name: 'Brandweer Noord' },
+      icon: 'globe',
+      logoUrl: '/media/logos/noord.png',
+      logoAlt: 'Logo Brandweer Noord',
+      videoStepCount: 2,
+      questionStepCount: 1,
+    })
+    expect(fromLibraryCourse({ ...SHARED, owner: { ...SHARED.owner, logoUrl: null } }).logoUrl).toBe(defaultStyle.logoUrl)
+    expect(fromLibraryCourse({ ...SHARED, description: null, videoStepCount: undefined }).description).toBe('')
+  })
+
+  it('makes the origin a button that filters on the owner, only with ownerFilter', async () => {
+    const { wrapper } = await mountCard(fromLibraryCourse(SHARED), { props: { ownerFilter: true } })
+    expect(wrapper.get('[data-test="shared-by"]').text()).toBe('Gedeeld door Brandweer Noord')
+    await wrapper.get('.cc-origin-filter').trigger('click')
+    expect(wrapper.emitted('filter-owner')).toEqual([[{ id: 4, name: 'Brandweer Noord' }]])
+    expect(wrapper.emitted('open')).toBeUndefined()
+    wrapper.unmount()
+
+    const plain = await mountCard(fromLibraryCourse(SHARED))
+    expect(plain.wrapper.find('.cc-origin-filter').exists()).toBe(false)
+    plain.wrapper.unmount()
   })
 })

@@ -295,6 +295,47 @@ textarea {
 .notice { padding: 10px 12px; border-radius: var(--r); background: var(--brand-soft); color: var(--brand-text); font-size: 0.9rem; }
 .error { padding: 10px 12px; border-radius: var(--r); background: var(--err-soft); color: var(--err); font-size: 0.9rem; }
 
+/* Lists of course cards in the course library (specs/015, specs/016 contracts/ui.md). */
+html { scrollbar-gutter: stable; }
+.card-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+/* Every course its own card in the house style: a coloured edge, a light border, a lift on hover. */
+.card-list > .row {
+  background: linear-gradient(100deg, var(--brand-soft) 0%, var(--surface) 55%);
+  border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line));
+  border-left: 6px solid var(--brand);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.card-list > .row:has([data-kind='takenOver']),
+.card-list > .row:has([data-kind='shared']) {
+  border-left-color: var(--brand-2);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--brand-2) 12%, white) 0%, var(--surface) 55%);
+}
+.card-list > .row:hover {
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+  box-shadow: var(--shadow-lg);
+}
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 48px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  color: var(--muted);
+  text-align: center;
+}
+.empty-state p { margin: 0; }
+.empty-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
 /* app shell with top bar (organisation and admin layouts) */
 .shell { min-height: 100%; display: flex; flex-direction: column; }
 .shell.in-editor { height: 100%; }

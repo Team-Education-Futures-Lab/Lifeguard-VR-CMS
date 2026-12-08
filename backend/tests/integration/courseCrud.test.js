@@ -106,8 +106,8 @@ describe('the course list (FR-004)', () => {
     await createStepRow({ versionId: old.versionId, stepType: 'video' })
     await createStepRow({ versionId: old.versionId, stepType: 'question' })
     expect(await list('a')).toEqual([
-      { id: recent.courseId, name: 'Nieuw', description: 'Een cursus om mee te testen.', thumbnailUrl: null, updatedAt: '2026-06-01T00:00:00.000Z', videoStepCount: 0, questionStepCount: 0, status: 'draft', publication: null, lastPublishedVersionNumber: null, videoMode: null, liveVideoMode: null, visibility: 'private', receiverCount: 0, basedOn: null },
-      { id: old.courseId, name: 'Oud', description: 'Een cursus om mee te testen.', thumbnailUrl: null, updatedAt: '2026-01-01T00:00:00.000Z', videoStepCount: 2, questionStepCount: 1, status: 'draft', publication: null, lastPublishedVersionNumber: null, videoMode: null, liveVideoMode: null, visibility: 'private', receiverCount: 0, basedOn: null },
+      { id: recent.courseId, name: 'Nieuw', description: 'Een cursus om mee te testen.', thumbnailUrl: null, updatedAt: '2026-06-01T00:00:00.000Z', videoStepCount: 0, questionStepCount: 0, status: 'draft', publication: null, lastPublishedVersionNumber: null, videoMode: null, liveVideoMode: null, visibility: 'private', receiverCount: 0, receivers: [], basedOn: null },
+      { id: old.courseId, name: 'Oud', description: 'Een cursus om mee te testen.', thumbnailUrl: null, updatedAt: '2026-01-01T00:00:00.000Z', videoStepCount: 2, questionStepCount: 1, status: 'draft', publication: null, lastPublishedVersionNumber: null, videoMode: null, liveVideoMode: null, visibility: 'private', receiverCount: 0, receivers: [], basedOn: null },
     ])
   })
 

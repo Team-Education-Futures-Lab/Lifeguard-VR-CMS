@@ -29,7 +29,7 @@ test('scenario 2: een nieuwe cursus met lege naam wordt niet aangemaakt', async 
   const page = await t.pageAs(browser, org.loginCode);
   await page.goto('/courses');
 
-  await page.getByRole('button', { name: 'Nieuwe cursus' }).click();
+  await page.locator('[data-test="new-course"]').click();
   const dialog = page.getByRole('dialog');
   await dialog.locator('[data-test="course-description"]').fill('Alleen een beschrijving');
   await dialog.getByRole('button', { name: 'Aanmaken' }).click();
@@ -51,7 +51,7 @@ test('scenario 3: een nieuwe cursus opent in de editor met het voorbeeld', async
   const page = await t.pageAs(browser, org.loginCode);
   await page.goto('/courses');
 
-  await page.getByRole('button', { name: 'Nieuwe cursus' }).click();
+  await page.locator('[data-test="new-course"]').click();
   const dialog = page.getByRole('dialog');
   await dialog.locator('[data-test="course-name"]').fill(courseName);
   await dialog.locator('[data-test="course-description"]').fill('Beschrijving van scenario 3');

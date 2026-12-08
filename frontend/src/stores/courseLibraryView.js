@@ -58,7 +58,7 @@ export const useCourseLibraryView = defineStore('courseLibraryView', () => {
   /** Reads what was kept for this organisation in this browser tab. */
   function load(id) {
     organisationId.value = id ?? null
-    let saved = null
+    let saved
     try {
       const raw = sessionStorage.getItem(key())
       saved = raw ? JSON.parse(raw) : null

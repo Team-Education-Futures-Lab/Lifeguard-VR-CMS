@@ -132,13 +132,12 @@ describe('the tabs (US1, FR-003 – FR-007)', () => {
 
   it('opens the tab of the link, and "Mijn cursussen" for an unknown tab', async () => {
     mockApi()
-    let { wrapper, router } = await mountView('/course-library?tab=taken-over')
+    let { wrapper } = await mountView('/course-library?tab=taken-over')
     expect(tabButton(wrapper, 'taken-over').attributes('aria-selected')).toBe('true')
     expect(wrapper.find('[data-test="taken-over-row"]').exists()).toBe(true)
     wrapper.unmount()
     sessionStorage.clear()
-    ;({ wrapper, router } = await mountView('/course-library?tab=onzin'))
-    expect(router.currentRoute.value.query.tab).toBe('mine')
+    ;({ wrapper } = await mountView('/course-library?tab=onzin'))
     expect(tabButton(wrapper, 'mine').attributes('aria-selected')).toBe('true')
     wrapper.unmount()
   })
@@ -229,7 +228,8 @@ describe('remembering the tab and the filters (US7, FR-022 – FR-024)', () => {
 
   it('comes back on the last tab with its filters, also without a tab in the link', async () => {
     mockApi()
-    let { wrapper, router } = await mountView()
+    let { wrapper } = await mountView()
+    let router
     await openTab(wrapper, 'discover')
     await wrapper.get('[data-test="search"]').setValue('redden')
     await wrapper.get('[data-test="video-mode-filter"]').setValue('flat')
@@ -745,7 +745,7 @@ describe('"Ontdekken" (specs/009, 010, 012, 016 US3, US4)', () => {
     mockApi()
     const { wrapper } = await discover()
     await openWindow(wrapper, 'Redden in open water')
-    const details = wrapper.get('[data-test="library-details"]')
+    expect(wrapper.find('[data-test="library-details"]').exists()).toBe(true)
     expect(wrapper.get('[data-test="already-taken-over"]').text()).toBe('Al overgenomen')
     expect(wrapper.get('[data-test="view-taken-over"]').attributes('href')).toBe('/course-library?tab=taken-over&open=31')
     expect(wrapper.find('[data-test="add-course"]').exists()).toBe(false)

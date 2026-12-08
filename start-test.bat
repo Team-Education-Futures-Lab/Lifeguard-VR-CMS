@@ -26,7 +26,7 @@ if errorlevel 1 goto :fail
 
 echo.
 echo Testomgeving draait: https://localhost:%USABILITY_HTTPS_PORT%/admin/login
-echo Eerste keer? Dubbelklik maak-beheerder-test.bat om een beheeraccount aan te maken.
+echo Lege testomgeving? Dubbelklik klaarzetten-test.bat om alles klaar te zetten.
 exit /b 0
 
 :fail

@@ -338,3 +338,64 @@ describe('type of a course in the list (specs/012 FR-012)', () => {
     wrapper.unmount()
   })
 })
+
+// Every course as the same card (specs/015 contracts/ui.md § Pagina "Cursussen").
+describe('course cards (specs/015)', () => {
+  const REF = {
+    courseId: 31,
+    name: 'Redden in open water',
+    description: 'Over open water.',
+    owner: { id: 4, name: 'Brandweer Noord', logoUrl: '/media/logos/noord.png' },
+    addedAt: '2026-11-25T10:00:00.000Z',
+    version: { versionNumber: 2, publishedAt: '2026-11-20T09:12:00.000Z', stepCount: 3, videoCount: 1, videoStepCount: 2, questionStepCount: 1 },
+    thumbnailUrl: '/api/organisation/course-references/31/thumbnail?v=2',
+    newVersion: null,
+    notice: false,
+    withdrawn: null,
+  }
+  const COPY = { ...COURSE, id: 13, name: 'Kopie', basedOn: { courseName: 'Redden', ownerName: 'Brandweer Noord' } }
+
+  function mockAll({ courses = [], references = [] } = {}) {
+    globalThis.fetch.mockImplementation(async (url, options = {}) => {
+      if (url === '/api/organisation/courses' && (options.method ?? 'GET') === 'GET') return jsonResponse(200, { courses })
+      if (url === '/api/organisation/course-references') return jsonResponse(200, { references, noticeCount: 0 })
+      return jsonResponse(404, { error: { code: 'not_found', message: 'Niet gevonden.' } })
+    })
+  }
+
+  it('puts an own course, an own copy and a taken-over course each in a card in an li.row', async () => {
+    mockAll({ courses: [{ ...COURSE, description: 'Over het diepe bad.' }, COPY], references: [REF] })
+    const { wrapper } = await mountView()
+    const rows = wrapper.findAll('li.row')
+    expect(rows).toHaveLength(3)
+    for (const row of rows) expect(row.find('.course-card').exists()).toBe(true)
+    expect(rows[0].get('[data-test="origin"]').text()).toBe('Eigen')
+    expect(rows[0].text()).toContain('Over het diepe bad.')
+    expect(rows[1].get('[data-test="based-on"]').text()).toBe('Gebaseerd op Redden van Brandweer Noord')
+    expect(rows[2].get('[data-test="owner-logo"]').attributes()).toMatchObject({ src: '/media/logos/noord.png', alt: 'Logo Brandweer Noord' })
+    expect(rows[2].get('[data-test="course-counts"]').text()).toBe('2 video’s · 1 vraag')
+    expect(rows[2].findAll('button')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('opens the editor on a click on the card, and not on the delete button', async () => {
+    mockAll({ courses: [COURSE] })
+    const { wrapper, router } = await mountView()
+    await wrapper.get('[title="Verwijderen"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/courses')
+    ui.confirm.resolve(false)
+    await flushPromises()
+    await wrapper.get('.cc-description').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/courses/12')
+    wrapper.unmount()
+  })
+
+  it('names the course in the label of the delete button', async () => {
+    mockAll({ courses: [COURSE] })
+    const { wrapper } = await mountView()
+    expect(wrapper.get('[title="Verwijderen"]').attributes('aria-label')).toBe('Redding in het diepe bad verwijderen')
+    wrapper.unmount()
+  })
+})

@@ -19,6 +19,8 @@ export function referencesQuery(organisationId, trx = db) {
       this.on('owner.courseId', '=', 'r.courseId').andOnVal('owner.isOwner', '=', true)
     })
     .join('Organisation as o', 'o.id', 'owner.organisationId')
+    // The logo of the owner on the card (specs/015 research R3).
+    .leftJoin('OrganisationStyle as s', 's.organisationId', 'o.id')
     .where('r.organisationId', organisationId)
     .where('r.isOwner', false)
     .select(
@@ -30,6 +32,7 @@ export function referencesQuery(organisationId, trx = db) {
       'o.id as ownerId',
       'o.name as ownerName',
       'o.deletedAt as ownerDeletedAt',
+      's.logoImage as ownerLogoImage',
     )
 }
 

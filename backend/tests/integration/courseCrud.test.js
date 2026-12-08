@@ -98,6 +98,7 @@ describe('creating a course (FR-001, FR-002)', () => {
 })
 
 describe('the course list (FR-004)', () => {
+  // description and thumbnailUrl: the course card (specs/015 contracts/api.md).
   it('lists own courses, newest change first, with step counts and status', async () => {
     const old = await createCourseRow({ organisationId: a.id, name: 'Oud', updatedAt: new Date('2026-01-01T00:00:00Z') })
     const recent = await createCourseRow({ organisationId: a.id, name: 'Nieuw', updatedAt: new Date('2026-06-01T00:00:00Z') })
@@ -105,8 +106,8 @@ describe('the course list (FR-004)', () => {
     await createStepRow({ versionId: old.versionId, stepType: 'video' })
     await createStepRow({ versionId: old.versionId, stepType: 'question' })
     expect(await list('a')).toEqual([
-      { id: recent.courseId, name: 'Nieuw', updatedAt: '2026-06-01T00:00:00.000Z', videoStepCount: 0, questionStepCount: 0, status: 'draft', publication: null, lastPublishedVersionNumber: null, videoMode: null, liveVideoMode: null, visibility: 'private', receiverCount: 0, basedOn: null },
-      { id: old.courseId, name: 'Oud', updatedAt: '2026-01-01T00:00:00.000Z', videoStepCount: 2, questionStepCount: 1, status: 'draft', publication: null, lastPublishedVersionNumber: null, videoMode: null, liveVideoMode: null, visibility: 'private', receiverCount: 0, basedOn: null },
+      { id: recent.courseId, name: 'Nieuw', description: 'Een cursus om mee te testen.', thumbnailUrl: null, updatedAt: '2026-06-01T00:00:00.000Z', videoStepCount: 0, questionStepCount: 0, status: 'draft', publication: null, lastPublishedVersionNumber: null, videoMode: null, liveVideoMode: null, visibility: 'private', receiverCount: 0, basedOn: null },
+      { id: old.courseId, name: 'Oud', description: 'Een cursus om mee te testen.', thumbnailUrl: null, updatedAt: '2026-01-01T00:00:00.000Z', videoStepCount: 2, questionStepCount: 1, status: 'draft', publication: null, lastPublishedVersionNumber: null, videoMode: null, liveVideoMode: null, visibility: 'private', receiverCount: 0, basedOn: null },
     ])
   })
 

@@ -7,6 +7,7 @@ import { MESSAGES, validateCourseFields, validateDraft } from '../../lib/courseD
 import { sharedVideosWarning as videosToConfirm } from '../../lib/courseSharing.js'
 import { parseOrganisationIds, validateAccessOrganisations, validateVisibility } from '../../lib/videoChoices.js'
 import { MIXED_VIDEO_MODES_MESSAGE, versionVideoMode } from '../../lib/videoMode.js'
+import { thumbnailVideoId } from '../quest/questThumbnail.js'
 import { receiversOf } from '../courseReferences/courseReferenceRepository.js'
 import * as repo from './courseRepository.js'
 
@@ -64,6 +65,9 @@ async function publicationInfo(courses, organisationId, trx = db) {
     const version = live.get(course.id)
     const liveVideoIds = liveVideos.get(course.id) ?? new Set()
     const base = {
+      // The content the course image comes from: the live version, otherwise the draft
+      // (specs/015 FR-013). Internal: listCourses turns it into thumbnailUrl.
+      imageContent: contents.get(version ? version.id : course.versionId) ?? { steps: [], answers: [] },
       lastPublishedVersionNumber: latest.get(course.id)?.versionNumber ?? null,
       liveVideoIds,
       videoMode: modes.get(course.versionId) ?? null,
@@ -149,17 +153,55 @@ async function toDraftDocument(course, organisationId, trx) {
   }
 }
 
+/**
+ * The video whose thumbnail is the course image (specs/015 research R1): the rule of the Quest
+ * (specs/008) on `content` ({ steps, answers }). `files`: Map videoId → { thumbnailStorageKey }.
+ */
+function imageVideoId(content, files) {
+  return thumbnailVideoId(content.steps, content.answers, files)
+}
+
+/** The thumbnail files of all videos in the given contents, in one query. */
+function imageFiles(contents, trx = db) {
+  const ids = new Set()
+  for (const { steps } of contents) for (const step of steps) if (step.videoId) ids.add(step.videoId)
+  return repo.videoFiles([...ids], trx)
+}
+
+/**
+ * The stored image of an own course, with the same rule as thumbnailUrl in the list; otherwise
+ * "not found" (specs/015 research R2).
+ */
+export async function getCourseThumbnailKey(organisationId, courseId) {
+  const course = await repo.findOwnCourse(courseId, organisationId)
+  if (!course) throw notFound()
+  const live = (await repo.liveVersions([course.id])).get(course.id)
+  const versionId = live ? live.id : course.versionId
+  const content = (await repo.versionContents([versionId])).get(versionId) ?? { steps: [], answers: [] }
+  const files = await imageFiles([content])
+  const videoId = imageVideoId(content, files)
+  const key = videoId ? files.get(videoId)?.thumbnailStorageKey : null
+  if (!key) throw notFound()
+  return key
+}
+
 /** The course list of contracts/api.md, with the publication status of every course (specs/006 FR-019). */
 export async function listCourses(organisationId) {
   const rows = await repo.listOwnCourses(organisationId)
   const info = await publicationInfo(rows, organisationId)
   const receivers = await receiversOf(rows.map((row) => row.id))
   const basedOn = await repo.basedOnOf(rows.map((row) => row.id))
+  // One query for the images of all courses (specs/015 research R1).
+  const files = await imageFiles([...info.values()].map((entry) => entry.imageContent))
   return rows.map((row) => {
-    const { status, publication, lastPublishedVersionNumber, videoMode, liveVideoMode } = info.get(row.id)
+    const { status, publication, lastPublishedVersionNumber, videoMode, liveVideoMode, imageContent } = info.get(row.id)
+    const videoId = imageVideoId(imageContent, files)
     return {
       id: row.id,
       name: row.name,
+      // The card of the course overview (specs/015 contracts/api.md).
+      description: row.description ?? null,
+      thumbnailUrl: videoId ? `/api/organisation/courses/${row.id}/thumbnail?v=${videoId}` : null,
       updatedAt: new Date(row.updatedAt).toISOString(),
       videoStepCount: Number(row.videoStepCount),
       questionStepCount: Number(row.questionStepCount),

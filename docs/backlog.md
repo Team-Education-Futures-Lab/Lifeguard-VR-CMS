@@ -142,6 +142,11 @@ op dezelfde plek in het cursusoverzicht, de cursusbibliotheek en de editor, met 
 toelichting. Samen oppakken met "Cursusoverzicht: eigen en overgenomen cursussen in dezelfde opmaak"
 en de UI-refactor van de cursus-editor.
 
+Stand 2026-12-08: in het cursusoverzicht gebouwd met spec 015 (`specs/015-course-overview-cards`):
+icoon plus tekst op elke kaart (gebouw = eigen, kopie = eigen kopie, link = overgenomen). Nog open: de
+cursusbibliotheek en de editor; de kaart (`frontend/src/components/CourseCard.vue`) is daarvoor
+herbruikbaar.
+
 ## UI en standaardlogo's afstemmen op NRZ (met Claude Studio)
 
 Wens van 2026-12-04. De eindstakeholder is de NRZ, dus de UI en de standaardlogo's moeten bij de NRZ
@@ -153,6 +158,17 @@ Nog een vraagteken: of de huisstijl (kleuren en logo) naar de beheerder moet, in
 organisatie hem zelf instelt. Uitzoeken: wat dat betekent voor organisaties die nu een eigen huisstijl
 hebben, en of het één huisstijl voor iedereen wordt of een huisstijl per organisatie die alleen de
 beheerder kan wijzigen.
+
+Stand 2026-12-08 (spec 015, `specs/015-course-overview-cards`): de standaardhuisstijl van het CMS is NRZ.
+Standaardlogo is het NRZ-schild (`frontend/public/default-logo.png`, uitgesneden uit
+`docs/NRZ stylesheet/Logo_NRZ_los.png`), op de inlogpagina's het volledige logo met tekst
+(`default-logo-full.png`); standaardkleuren donkerblauw #0E4194 en lichtblauw #009FE3. Organisaties met
+een eigen huisstijl houden die. Tekst op een huisstijlkleur krijgt nu altijd de best leesbare kleur
+(`inkFor`). Nog open:
+- **NRZ bevestigt het losse schild**: in de aangeleverde documenten staat het schild steeds met tekst.
+  Mag het niet los, vervang dan `default-logo.png` door het volledige logo.
+- De redesign van CMS en VR-app met Claude Studio, het lettertype van de NRZ, en de vraag of de huisstijl
+  naar de beheerder gaat.
 
 ## UI-refactor van de cursus-editor
 
@@ -215,7 +231,11 @@ welke beperkte video's al eerder met deze organisaties gedeeld waren (bijvoorbee
 zodat de eigenaar het hele plaatje ziet. Uitzoeken: of de server die lijst meestuurt (nu alleen de
 video's die bevestigd moeten worden, specs/009 FR-010).
 
-## Cursusoverzicht: eigen en overgenomen cursussen in dezelfde opmaak
+## Cursusoverzicht: eigen en overgenomen cursussen in dezelfde opmaak — gebouwd (spec 015)
+
+Gebouwd op 2026-12-08 met spec 015 (`specs/015-course-overview-cards`): elke cursus (eigen, eigen kopie,
+overgenomen) staat als dezelfde kaart op "Cursussen", met thumbnail, logo van de eigenaar, wat er op de
+Quest staat en de beschrijving. Oorspronkelijke wens:
 
 Uit de handmatige test van spec 010 (2026-11-27, scenario 3). Eigen cursussen (tekstregel met tellers
 en status) en overgenomen cursussen (met afbeelding en pil) zien er in `frontend/src/views/CoursesView.vue`
@@ -256,8 +276,19 @@ beter kunt filteren. Een hele groep kan dan in één keer gedeeld worden in plaa
 
 ## Theorieboek
 
-Verwijzingen naar de echte theorie toevoegen, met standaardvragen uit het theorieboek zodat de
-vraagstijl aansluit bij bijvoorbeeld het examen. De stakeholder kijkt hier nog naar.
+Het theorieboek moet in de applicatie komen, met standaardvragen die je in de applicatie kunt
+gebruiken (bijvoorbeeld als vraag in een cursus). Zo sluit de vraagstijl aan bij bijvoorbeeld het
+examen. De stakeholder kijkt hier nog naar.
+
+- **Eerst onderzoek**: hoe het theorieboek erin komt (welke inhoud, welke vorm, rechten van de NRZ),
+  en hoe de standaardvragen in een cursus gebruikt worden.
+- **Vast onderdeel: een sjabloon voor vraag en antwoord**: elke standaardvraag volgt hetzelfde
+  sjabloon (vraag, antwoorden, het goede antwoord), zodat vragen overal hetzelfde werken.
+- **Per hoofdstuk**: de vragen horen (waarschijnlijk) bij een hoofdstuk van het theorieboek, en je
+  kunt op hoofdstuk filteren.
+- **Video's per hoofdstuk (misschien)**: een video krijgt het hoofdstuk waar hij het meest over gaat,
+  zodat je ook in de videobibliotheek op hoofdstuk kunt filteren. Hangt samen met "Tags en groepen
+  voor video's".
 
 ## Vraag als eindpunt
 
@@ -392,6 +423,30 @@ Kleinere variant als er alleen een vangnet nodig is: in het publicatiemenu "Conc
 live versie" (het concept verknoeid → terug naar wat er op de Quest staat), zonder versielijst. Een
 kant-en-klare Spec Kit-prompt voor de volledige variant is op 2026-11-24 geschreven (Claude-sessie over
 spec 006).
+
+## Beveiliging: bevindingen uit de securitytest
+
+Uit de lokale beveiligingstest van 2026-12-04 (`docs/security-test-2026-12-04.md`, tegen de
+e2e-omgeving). De applicatielogica (inloggen, scheiding tussen organisaties en beheerder, injectie)
+is goed; wat overblijft is hardening en controles op de live VPS:
+
+- **F1 (middel) — beveiligingsheaders**: geen `X-Frame-Options`, `Content-Security-Policy`,
+  `X-Content-Type-Options` en `Referrer-Policy`. Toevoegen in het nginx-`server`-blok (of op de
+  buitenste VPS-webserver): minimaal `X-Frame-Options: DENY` (of CSP `frame-ancestors 'none'`),
+  `X-Content-Type-Options: nosniff` en een CSP. Na toevoegen de CSP testen tegen de frontend
+  (thumbnails, logo's, uploads) en de e2e-tests draaien.
+- **F4 (info) — nginx-versie**: `server_tokens off;` in de nginx-config.
+- **F2 (laag) — limiet op inlogpogingen**: bewust niet in FR-018. Op de live site een
+  snelheidslimiet per IP op `/api/auth/*` (bijv. op de buitenste webserver) of een oplopende
+  vertraging. Afstemmen met Geert-jan (eigenaar VPS).
+- **F3 (laag/info) — HSTS en TLS**: op de live buitenste webserver controleren (bijv. SSL Labs):
+  `Strict-Transport-Security` aan, alleen TLS 1.2/1.3. Vraagt toestemming voor een lichte test op de
+  live site (stap 3 uit het testverslag).
+- **F5 (info) — koppelcode is een geheim**: een nieuwe koppelcode aanmaken kan al (FR-01-VR); alleen
+  in de uitleg duidelijk maken dat de code geheim moet blijven.
+
+F1 en F4 zijn kleine aanpassingen in de nginx-config van deze repo; F2 en F3 vragen een afspraak over
+de live VPS. Hoort bij hetzelfde rijtje als "Fingerprint-controle bij de deploy weer aanzetten".
 
 ## Fingerprint-controle bij de deploy weer aanzetten (deze week)
 

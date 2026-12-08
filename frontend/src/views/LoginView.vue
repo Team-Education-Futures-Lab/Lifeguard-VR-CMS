@@ -37,7 +37,7 @@ async function submit() {
 <template>
   <div class="auth-page">
     <form class="auth-card" @submit.prevent="submit">
-      <img :src="defaultStyle.logoUrl" alt="" class="auth-logo" />
+      <img :src="defaultStyle.fullLogoUrl" alt="Nationale Raad Zwemveiligheid" class="auth-logo" data-test="auth-logo" />
       <h1>Inloggen</h1>
       <p v-if="notice" class="notice" role="status">{{ notice }}</p>
 

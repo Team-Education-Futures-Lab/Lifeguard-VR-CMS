@@ -16,6 +16,16 @@ async function mountAt(component, path) {
 }
 
 describe('login pages', () => {
+  it.each([
+    [LoginView, '/login'],
+    [AdminLoginView, '/admin/login'],
+  ])('shows the full NRZ logo (specs/015 FR-019)', async (component, path) => {
+    const { wrapper } = await mountAt(component, path)
+    const logo = wrapper.get('[data-test="auth-logo"]')
+    expect(logo.attributes('src')).toBe('/default-logo-full.png')
+    expect(logo.attributes('alt')).toBe('Nationale Raad Zwemveiligheid')
+  })
+
   it('the organisation login links to the administrator login', async () => {
     const { wrapper, router } = await mountAt(LoginView, '/login')
     const link = wrapper.get('[data-test="admin-login-link"]')

@@ -1,7 +1,8 @@
 <script setup>
 // The organisation's courses with their publication status (specs/004 contracts/ui.md § Cursussen,
 // specs/006 contracts/ui.md § Cursusoverzicht), and the courses taken over from the course library
-// (specs/010 contracts/ui.md § Cursusoverzicht).
+// (specs/010 contracts/ui.md § Cursusoverzicht). Every course is the same card (specs/015
+// contracts/ui.md).
 import { ref, computed, nextTick, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { listCourses, createCourse, deleteCourse } from '../api/courses'
@@ -12,13 +13,18 @@ import Modal from '../components/Modal.vue'
 import DescriptionField from '../components/DescriptionField.vue'
 import PublicationStatus from '../components/PublicationStatus.vue'
 import { AVAILABILITY_LABEL, formatPublishedAt } from '../lib/publication'
-import { basedOnText, newVersionLabel, receiversSentence, withdrawnText } from '../lib/courseReference'
+import { newVersionLabel, receiversSentence, withdrawnText } from '../lib/courseReference'
+import { fromOwnCourse, fromReference } from '../lib/courseCard'
+import { useAuth } from '../stores/auth'
 import { useCourseReferences } from '../stores/courseReferences'
+import { useStyle } from '../stores/style'
+import CourseCard from '../components/CourseCard.vue'
 import TakenOverCourseDialog from '../components/TakenOverCourseDialog.vue'
-import VideoModePill from '../components/VideoModePill.vue'
 
 const router = useRouter()
 const references = useCourseReferences()
+const auth = useAuth()
+const style = useStyle()
 const courses = ref([])
 const openReference = ref(null)
 const loadState = ref('loading') // loading | ready | error
@@ -40,9 +46,15 @@ const takenOver = computed(() =>
   [...references.references].sort((a, b) => a.name.localeCompare(b.name, 'nl', { sensitivity: 'base' }) || a.courseId - b.courseId),
 )
 
+// Own courses and own copies carry the logo of the own organisation (specs/015 FR-017).
 const rows = computed(() =>
-  courses.value.map((c) => ({ c, updatedAt: new Date(c.updatedAt).getTime(), videos: c.videoStepCount, questions: c.questionStepCount })),
+  courses.value.map((c) => ({
+    c,
+    updatedAt: new Date(c.updatedAt).getTime(),
+    card: fromOwnCourse(c, { logoUrl: style.logoUrl, organisationName: auth.organisation?.name }),
+  })),
 )
+const takenOverCards = computed(() => takenOver.value.map((r) => ({ r, card: fromReference(r) })))
 
 // Limits of FR-026, counted like the server (code points).
 const NAME_MAX = 255
@@ -109,7 +121,7 @@ async function remove(c) {
 </script>
 
 <template>
-  <div class="page">
+  <div class="page page-wide">
     <div class="page-head">
       <h1>Cursussen</h1>
       <button class="btn btn-primary" @click="openNew"><Icon name="plus" :size="15" />Nieuwe cursus</button>
@@ -131,49 +143,42 @@ async function remove(c) {
 
     <ul v-else-if="rows.length" class="list">
       <li v-for="r in rows" :key="r.c.id" class="row">
-        <RouterLink :to="'/courses/' + r.c.id" class="main">
-          <span class="name">{{ r.c.name }} <VideoModePill :mode="r.c.videoMode" /></span>
-          <!-- An own copy of a taken-over course (specs/011 FR-012). -->
-          <span v-if="r.c.basedOn" class="meta based-on" data-test="based-on">{{ basedOnText(r.c.basedOn) }}</span>
-          <span class="meta">
-            {{ r.videos }} {{ r.videos === 1 ? 'video' : 'video’s' }} · {{ r.questions }} {{ r.questions === 1 ? 'vraag' : 'vragen' }} · bewerkt {{ timeAgo(r.updatedAt) }}
-          </span>
-        </RouterLink>
-        <span class="row-status">
-          <PublicationStatus
-            compact
-            :status="r.c.status"
-            :publication="r.c.publication ?? null"
-            :video-mode="r.c.videoMode ?? null"
-            :live-video-mode="r.c.liveVideoMode ?? null"
-          />
-          <!-- Who sees a published course in the course library (specs/009 contracts/ui.md). -->
-          <span v-if="r.c.status && r.c.status !== 'draft' && r.c.visibility" class="availability" data-test="course-availability">
-            {{ AVAILABILITY_LABEL[r.c.visibility] }}
-          </span>
-        </span>
-        <button class="icon-btn" title="Verwijderen" @click="remove(r.c)"><Icon name="trash" :size="16" /></button>
+        <CourseCard :card="r.card" :to="'/courses/' + r.c.id">
+          <template #status>
+            <PublicationStatus
+              compact
+              :status="r.c.status"
+              :publication="r.c.publication ?? null"
+              :video-mode="r.c.videoMode ?? null"
+              :live-video-mode="r.c.liveVideoMode ?? null"
+            />
+          </template>
+          <template #meta>
+            <span class="meta-item">bewerkt {{ timeAgo(r.updatedAt) }}</span>
+            <!-- Who sees a published course in the course library (specs/009 contracts/ui.md). -->
+            <span v-if="r.c.status && r.c.status !== 'draft' && r.c.visibility" class="meta-item availability" data-test="course-availability">{{
+              AVAILABILITY_LABEL[r.c.visibility]
+            }}</span>
+          </template>
+          <template #actions>
+            <button class="icon-btn" title="Verwijderen" :aria-label="`${r.c.name} verwijderen`" @click="remove(r.c)"><Icon name="trash" :size="16" /></button>
+          </template>
+        </CourseCard>
       </li>
     </ul>
 
     <template v-if="loadState === 'ready' && takenOver.length">
       <h2 class="section-head" data-test="taken-over-section">Overgenomen cursussen</h2>
       <ul class="list">
-        <li v-for="r in takenOver" :key="r.courseId" class="row" data-test="taken-over-row">
-          <button type="button" class="main ref" @click="openReference = r">
-            <img v-if="r.thumbnailUrl" class="ref-th" :src="r.thumbnailUrl" alt="" />
-            <span v-else class="ref-th placeholder" aria-hidden="true" />
-            <span class="ref-text">
-              <span class="name">{{ r.name }} <VideoModePill :mode="r.videoMode" /></span>
-              <span class="pill" data-test="taken-over-pill">Overgenomen van {{ r.owner.name }}</span>
-            </span>
-          </button>
-          <span class="row-status">
-            <span class="publication-detail">Op de Quest: versie {{ r.version.versionNumber }} · {{ formatPublishedAt(r.version.publishedAt) }}</span>
-            <span v-if="withdrawnText(r)" class="withdrawn" data-test="withdrawn"><Icon name="info" :size="13" />{{ withdrawnText(r) }}</span>
-            <span v-else-if="r.notice" class="notice" data-test="new-version-notice"><Icon name="info" :size="13" />{{ newVersionLabel(r) }}</span>
-            <span v-else-if="r.newVersion" class="newer" data-test="newer-version">{{ newVersionLabel(r) }}</span>
-          </span>
+        <li v-for="{ r, card } in takenOverCards" :key="r.courseId" class="row" data-test="taken-over-row">
+          <CourseCard :card="card" @open="openReference = r">
+            <template #status>
+              <span class="publication-detail">Op de Quest: versie {{ r.version.versionNumber }} · {{ formatPublishedAt(r.version.publishedAt) }}</span>
+              <span v-if="withdrawnText(r)" class="withdrawn" data-test="withdrawn"><Icon name="info" :size="13" />{{ withdrawnText(r) }}</span>
+              <span v-else-if="r.notice" class="notice-line" data-test="new-version-notice"><Icon name="info" :size="13" />{{ newVersionLabel(r) }}</span>
+              <span v-else-if="r.newVersion" class="newer" data-test="newer-version">{{ newVersionLabel(r) }}</span>
+            </template>
+          </CourseCard>
         </li>
       </ul>
     </template>
@@ -227,20 +232,12 @@ async function remove(c) {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  overflow: hidden;
 }
-.row { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 0; }
 .row + .row { border-top: 1px solid var(--line); }
-.row-status { display: grid; gap: 2px; justify-items: start; }
-.availability { font-size: 0.8rem; color: var(--muted); }
 .row:hover { background: var(--brand-soft); }
-.row:hover .name { color: var(--brand-text); }
-.main { flex: 1; min-width: 0; display: grid; gap: 2px; padding: 14px 20px; text-decoration: none; color: inherit; }
-.name { font-weight: 600; }
-.meta { font-size: 0.85rem; color: var(--muted); }
-.row .icon-btn { opacity: 0; }
-.row:hover .icon-btn,
-.row .icon-btn:focus-visible { opacity: 1; }
+.row:first-child { border-radius: var(--r-lg) var(--r-lg) 0 0; }
+.row:last-child { border-radius: 0 0 var(--r-lg) var(--r-lg); }
+.row:only-child { border-radius: var(--r-lg); }
 .empty {
   display: grid;
   justify-items: center;
@@ -253,16 +250,11 @@ async function remove(c) {
 }
 .form { display: grid; gap: 16px; }
 .section-head { margin: 28px 0 10px; font-size: 1.05rem; }
-.ref { display: flex; align-items: center; gap: 12px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
-.ref-th { width: 72px; aspect-ratio: 2 / 1; object-fit: cover; border-radius: var(--r); background: var(--surface-2); flex: none; }
-.ref-text { display: grid; gap: 4px; justify-items: start; min-width: 0; }
-.pill { padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--brand-soft); color: var(--brand-text); }
 .publication-detail { font-size: 0.85rem; }
+/* "2 video’s · 1 vraag · bewerkt …", the availability on its own line: the separator is not part of the texts. */
+.meta-item::before { content: '·'; margin-right: 6px; }
+.meta-item.availability { flex-basis: 100%; }
+.meta-item.availability::before { content: none; }
 .withdrawn, .newer { display: inline-flex; gap: 4px; align-items: center; font-size: 0.8rem; color: var(--muted); }
-.notice { display: inline-flex; gap: 4px; align-items: center; font-size: 0.8rem; font-weight: 600; color: var(--brand-text); }
-@media (max-width: 600px) {
-  .row { flex-wrap: wrap; gap: 0 12px; padding-bottom: 12px; }
-  .row .row-status { padding-left: 20px; }
-  .row .icon-btn { opacity: 1; margin-left: auto; }
-}
+.notice-line { display: inline-flex; gap: 4px; align-items: center; font-size: 0.8rem; font-weight: 600; color: var(--brand-text); }
 </style>

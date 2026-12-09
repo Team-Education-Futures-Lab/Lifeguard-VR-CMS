@@ -22,7 +22,7 @@ test('US8: menuknop op 375 px, gewone menubalk op 1280 px', async ({ browser }) 
   await button.click();
   await expect(button).toHaveAttribute('aria-expanded', 'true');
   const panel = page.locator('[data-test="menu-panel"]');
-  await expect(panel.getByRole('link')).toHaveText(['Cursusbibliotheek', 'Videobibliotheek', 'Huisstijl', 'Quest koppelen']);
+  await expect(panel.getByRole('link')).toHaveText(['Cursusbibliotheek', 'Videobibliotheek', 'Klassikale les', 'Huisstijl', 'Quest koppelen']);
   await expect(panel.getByRole('button', { name: 'Uitloggen' })).toBeVisible();
 
   // Escape sluit en zet de focus terug.

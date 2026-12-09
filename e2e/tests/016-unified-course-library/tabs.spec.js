@@ -17,7 +17,7 @@ test('US1: het menu en de drie tabbladen met aantallen', async ({ browser }) => 
   await expect(page).toHaveURL(/\/course-library\?tab=mine$/);
 
   const menu = page.getByRole('navigation', { name: 'Hoofdmenu', exact: true });
-  await expect(menu.getByRole('link')).toHaveText(['Cursusbibliotheek', 'Videobibliotheek', 'Huisstijl', 'Quest koppelen']);
+  await expect(menu.getByRole('link')).toHaveText(['Cursusbibliotheek', 'Videobibliotheek', 'Klassikale les', 'Huisstijl', 'Quest koppelen']);
   await expect(page.getByRole('tab')).toHaveText([/^Mijn cursussen/, /^Overgenomen cursussen/, /^Publieke cursussen/]);
   await expect(tabCount(page, 'mine')).toHaveText('1');
   await expect(tabCount(page, 'taken-over')).toHaveText('1');

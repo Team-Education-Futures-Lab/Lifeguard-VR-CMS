@@ -74,3 +74,43 @@ export const invalidLinkCode = () =>
 /** No, an unknown or a renewed link code in the Authorization header (specs/007 FR-004). */
 export const relinkRequired = () =>
   new AppError(401, 'relink_required', 'Deze Quest is niet meer gekoppeld. Koppel opnieuw met de koppelcode.')
+
+// Classroom lessons (specs/017 contracts/api.md, contracts/quest-api-classroom.md).
+
+/** The session no longer exists (ended, expired, server restarted); the Quest plays on alone. */
+export const classSessionEnded = () =>
+  new AppError(410, 'class_session_ended', 'Deze klassikale les is afgelopen.')
+
+export const classSessionNotStarted = () =>
+  new AppError(409, 'class_session_not_started', 'De docent heeft de les nog niet gestart.')
+
+export const classSessionAlreadyStarted = () =>
+  new AppError(409, 'class_session_already_started', 'De les is al gestart.')
+
+export const questionNotOpen = () =>
+  new AppError(409, 'question_not_open', 'Er is nu geen vraag open.')
+
+export const alreadyVoted = () =>
+  new AppError(409, 'already_voted', 'Je hebt al gestemd.')
+
+export const invalidQuestion = () =>
+  new AppError(422, 'invalid_question', 'Deze vraag hoort niet bij de cursus.')
+
+export const invalidAnswer = () =>
+  new AppError(422, 'invalid_answer', 'Dit antwoord hoort niet bij de vraag.')
+
+export const tooManyClassSessions = () =>
+  new AppError(429, 'too_many_class_sessions', 'Er lopen al te veel klassikale lessen. Probeer het later opnieuw.')
+
+/** Unknown, ended or wrongly shaped code: one message, so a guess never learns whether a code exists. */
+export const classSessionNotFound = () =>
+  new AppError(404, 'class_session_not_found', 'Deze les bestaat niet of is afgelopen. Controleer de code.')
+
+export const classSessionFull = () =>
+  new AppError(409, 'class_session_full', 'Deze les is vol.')
+
+export const tooManyAttempts = () =>
+  new AppError(429, 'too_many_attempts', 'Te veel pogingen. Probeer het over een minuut opnieuw.')
+
+export const notJoined = () =>
+  new AppError(401, 'not_joined', 'Je doet niet mee aan deze les. Typ de code opnieuw in.')

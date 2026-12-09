@@ -52,11 +52,11 @@ describe('the notice counter', () => {
 describe('the menu', () => {
   const items = (nav) => nav.findAll('a').map((a) => a.text().replace(/\d+$/, '').trim())
 
-  it('has Cursusbibliotheek, Videobibliotheek, Huisstijl and Quest koppelen', async () => {
+  it('has Cursusbibliotheek, Videobibliotheek, Klassikale les, Huisstijl and Quest koppelen', async () => {
     mockApi([])
     const { wrapper } = await mountLayout()
-    expect(items(wrapper.get('.org-nav'))).toEqual(['Cursusbibliotheek', 'Videobibliotheek', 'Huisstijl', 'Quest koppelen'])
-    expect(items(wrapper.get('[data-test="menu-panel"]'))).toEqual(['Cursusbibliotheek', 'Videobibliotheek', 'Huisstijl', 'Quest koppelen'])
+    expect(items(wrapper.get('.org-nav'))).toEqual(['Cursusbibliotheek', 'Videobibliotheek', 'Klassikale les', 'Huisstijl', 'Quest koppelen'])
+    expect(items(wrapper.get('[data-test="menu-panel"]'))).toEqual(['Cursusbibliotheek', 'Videobibliotheek', 'Klassikale les', 'Huisstijl', 'Quest koppelen'])
     wrapper.unmount()
   })
 

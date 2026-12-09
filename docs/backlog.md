@@ -476,3 +476,18 @@ of afbreken) zonder de rest van de layout te verschuiven.
 
 Gevonden op 2026-11-25. Bij het opslaan in de cursus-editor verandert de hele layout van de
 bovenbalk. De bovenbalk moet tijdens en na het opslaan dezelfde indeling houden.
+
+## Webserver van de VPS: meer verbindingen voor klassikale lessen (alleen als het nodig is)
+
+Uit spec 017 (`specs/017-classroom-session`, research R19), 2026-12-09. Voor een klassikale les hoeft
+aan de webserver van de VPS niets te veranderen: HTTP/1.1 en de time-out van 300 s staan er al, en
+het CMS zet de buffering zelf per verbinding uit (`X-Accel-Buffering: no`).
+
+Alleen bij de volle schaal (10 lessen tegelijk met elk 100 telefoons) kan de webserver van de VPS te
+weinig verbindingen toestaan: elke open verbinding van een telefoon of schoolscherm kost er twee. Eén
+klas van ongeveer 40 past ruim binnen de standaard.
+
+Pas oppakken als de belastingtest in productie (`specs/017-classroom-session/quickstart.md`,
+"Belasting") fouten of trage telefoons geeft. Dan aan Geert-jan vragen om `worker_connections`
+(in `/etc/nginx/nginx.conf`, blok `events`) op minstens 2500 te zetten, en het in
+`docs/deployment-vps.md` (stap 8) noteren.

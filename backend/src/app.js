@@ -15,6 +15,10 @@ import { courseRoutes } from './modules/courses/courseRoutes.js'
 import { organisationDirectoryRoutes } from './modules/organisationDirectory/organisationDirectoryRoutes.js'
 import { organisationSelfRoutes } from './modules/organisationSelf/organisationSelfRoutes.js'
 import { adminOrganisationRoutes } from './modules/organisations/adminOrganisationRoutes.js'
+import { participantCsrf, participantRoutes } from './modules/classroom/participantRoutes.js'
+import { questClassroomRoutes } from './modules/classroom/questClassroomRoutes.js'
+import { teacherClassroomRoutes } from './modules/classroom/teacherClassroomRoutes.js'
+import { requireQuest } from './middleware/requireQuest.js'
 import { questRoutes } from './modules/quest/questRoutes.js'
 import { styleRoutes } from './modules/style/styleRoutes.js'
 import { videoRoutes } from './modules/videos/videoRoutes.js'
@@ -23,6 +27,9 @@ import { videoUploadRoutes } from './modules/videos/videoUploadRoutes.js'
 export function createApp() {
   const app = express()
   app.disable('x-powered-by')
+  // req.ip is the client address behind our proxies: locally nginx (1 hop), on the VPS its
+  // webserver plus nginx (2 hops). Only the classroom rate limits read it (specs/017 research R10).
+  app.set('trust proxy', config.TRUST_PROXY_HOPS)
 
   // Development only: in production nginx serves /media/logos from the logos folder (constitution III).
   if (config.NODE_ENV !== 'production') {
@@ -40,9 +47,16 @@ export function createApp() {
   // Outside the session middleware, so a health check never extends a session.
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }))
 
+  // Classroom lessons for the Quest (specs/017): before questRoutes, whose 404 handler would end
+  // these requests. Same Bearer link code, no cookies, no CSRF.
+  app.use('/api/quest/v1/class-sessions', express.json({ limit: '10kb' }), requireQuest, questClassroomRoutes)
   // The Quest API (specs/007) comes before cookieParser, csrf and session: it uses no cookies,
   // no session and no CSRF header, only the quest link code as Bearer (research R1, R6).
   app.use('/api/quest/v1', express.json({ limit: '10kb' }), questRoutes)
+
+  // The phones of a classroom lesson (specs/017): no CMS login, so before the session middleware
+  // and its CSRF check. Only the participant cookie (Path=/api/class) and an own CSRF header.
+  app.use('/api/class', express.json({ limit: '2kb' }), cookieParser(), participantCsrf, participantRoutes)
 
   // A saved course draft can hold 200 steps with long texts (specs/004 research R8). Parsed here
   // first; the general parser below then skips the already-read body.
@@ -50,6 +64,9 @@ export function createApp() {
   app.use('/api', express.json({ limit: '100kb' }), cookieParser(), csrf, session)
 
   app.use('/api/auth', authRoutes)
+
+  // The school screen of a classroom lesson (specs/017), behind the CMS session of the organisation.
+  app.use('/api/organisation/class-sessions', requireOrganisation, teacherClassroomRoutes)
 
   app.use('/api/admin', requireAdmin)
   app.use('/api/admin/organisations', adminOrganisationRoutes)

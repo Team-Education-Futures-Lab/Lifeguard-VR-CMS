@@ -32,6 +32,16 @@ describe('route guards (contracts/ui.md)', () => {
     expect(router.currentRoute.value.path).toBe('/course-library')
   })
 
+  // specs/017: the classroom pages are behind the organisation login.
+  it('opens /classroom and /classroom/:sessionId for an organisation only', async () => {
+    mockSession('organisation', () => jsonResponse(200, { classSessions: [] }))
+    expect((await routerAt('/classroom')).currentRoute.value.path).toBe('/classroom')
+    const screen = await routerAt('/classroom/q1Zk8sV0bTn3pXy2aLm9Qw')
+    expect(screen.currentRoute.value.params.sessionId).toBe('q1Zk8sV0bTn3pXy2aLm9Qw')
+    mockSession('none')
+    expect((await routerAt('/classroom')).currentRoute.value.path).toBe('/login')
+  })
+
   // specs/016 FR-010, SC-004: old links to the page "Cursussen" keep working; the editor keeps its link.
   it('sends /courses to the tab "Mijn cursussen" and keeps /courses/:id for the editor', async () => {
     mockSession('organisation')

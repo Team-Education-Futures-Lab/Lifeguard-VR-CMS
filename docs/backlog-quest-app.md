@@ -262,3 +262,18 @@ klik. Geldt ook voor de andere knoppen onderin de panelen ("Overslaan", "Terug n
 Editortest spec 003 (E20): de meldingen staan nu goed en leesbaar, maar de woorden zelf moeten nog eens
 worden nagelopen. Alle teksten in `MenuTexts` (sinds spec 004 ook die van de speler) samen met het team
 checken op eenvoudig Nederlands, toon en lengte.
+
+## Klassikale les (FR-11-VR)
+
+Het CMS kan een klassikale les hosten (spec 017 van het CMS): één leerling speelt in de bril, de klas
+stemt met de telefoon mee. De endpoints staan als **voorstel** in
+`specs/017-classroom-session/contracts/quest-api-classroom.md` van het CMS; ze komen pas in
+`specs/007-quest-api/contracts/quest-api.md` als de app ze bevestigt. Gedrag van de app:
+
+1. "Klassikaal spelen" → `POST /class-sessions` → sessiecode tonen in VR, long-pollen tot `started`.
+2. Bij een vraag: `POST .../questions`, antwoordknoppen uit, long-pollen tot `phase` = `closed`,
+   percentages tonen, antwoordknoppen aan.
+3. Keuze → `POST .../player-answer`, cursus volgt de keuze.
+4. Einde of stoppen → `DELETE`.
+5. Bij `410`, netwerkfout of time-out (> 5 s zonder antwoord op een niet-long-poll-verzoek): stoppen
+   met klassikaal en gewoon verder spelen.

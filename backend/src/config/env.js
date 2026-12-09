@@ -80,4 +80,16 @@ export const config = Object.freeze({
   // Central library (specs/003).
   VIDEO_DEFAULT_VISIBILITY: defaultVisibility(),
   VIDEO_DESCRIPTION_MAX_LENGTH: 1000,
+  // Proxies in front of the API: locally nginx (1), on the VPS its webserver plus nginx (2).
+  // Used for req.ip in the classroom rate limits (specs/017 research R10).
+  TRUST_PROXY_HOPS: positiveInteger('TRUST_PROXY_HOPS', 1),
+  // Classroom lessons (specs/017 FR-004, FR-024, research R6, R10).
+  CLASSROOM_MAX_PARTICIPANTS: positiveInteger('CLASSROOM_MAX_PARTICIPANTS', 100),
+  CLASSROOM_MAX_OPEN_SESSIONS_PER_ORG: positiveInteger('CLASSROOM_MAX_OPEN_SESSIONS_PER_ORG', 10),
+  CLASSROOM_STARTS_PER_HOUR_PER_ORG: positiveInteger('CLASSROOM_STARTS_PER_HOUR_PER_ORG', 30),
+  CLASSROOM_JOINS_PER_MINUTE_PER_IP: positiveInteger('CLASSROOM_JOINS_PER_MINUTE_PER_IP', 150),
+  CLASSROOM_BAD_CODES_PER_MINUTE_PER_IP: positiveInteger('CLASSROOM_BAD_CODES_PER_MINUTE_PER_IP', 20),
+  CLASSROOM_VOTES_PER_MINUTE: positiveInteger('CLASSROOM_VOTES_PER_MINUTE', 20),
+  CLASSROOM_QUEST_IDLE_MINUTES: positiveInteger('CLASSROOM_QUEST_IDLE_MINUTES', 15),
+  CLASSROOM_MAX_HOURS: positiveInteger('CLASSROOM_MAX_HOURS', 3),
 })

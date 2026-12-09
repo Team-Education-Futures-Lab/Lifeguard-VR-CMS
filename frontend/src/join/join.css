@@ -1,0 +1,53 @@
+/* The phone page of a classroom lesson (specs/017 contracts/ui.md): plain CSS, no CMS styles. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: #F7F7F5;
+  color: #1F1F1F;
+  -webkit-text-size-adjust: 100%;
+}
+#join { min-height: 100%; }
+
+.join { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.head { padding: 10px 16px; font-weight: 700; font-size: 0.95rem; color: #0B5C8A; }
+.main { flex: 1; display: flex; flex-direction: column; padding: 8px 12px; gap: 12px; }
+.foot { padding: 10px 16px; font-size: 0.8rem; color: #666; text-align: center; }
+.offline { margin: 0; padding: 8px 12px; background: #FFF4CC; color: #5C4400; text-align: center; font-weight: 600; }
+
+.center { margin: auto; text-align: center; font-size: 1.2rem; }
+.big { font-size: 1.5rem; font-weight: 700; }
+
+.code-entry { margin: auto 0; display: flex; flex-direction: column; gap: 14px; }
+.code-input {
+  font-size: 2.2rem; letter-spacing: 0.2em; text-align: center; padding: 12px;
+  border: 2px solid #999; border-radius: 10px; width: 100%;
+}
+.error { margin: 0; padding: 10px 12px; border-radius: 8px; background: #FDE8E8; color: #A11616; }
+.primary {
+  height: 56px; border: 0; border-radius: 10px; background: #0B5C8A; color: #fff;
+  font-size: 1.2rem; font-weight: 700;
+}
+
+.timer { margin: 0; text-align: center; font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.answer-buttons { flex: 1; display: grid; gap: 10px; }
+.answer-buttons.stack { grid-template-rows: 1fr 1fr; }
+.answer-buttons.grid { grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; }
+.answer-button {
+  border: 0; border-radius: 12px; padding: 12px; font-size: 1.2rem; font-weight: 700;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  min-height: 96px;
+}
+.answer-button.chosen { outline: 4px solid #1F1F1F; outline-offset: 2px; }
+.answer-button .letter { display: inline-flex; align-items: center; gap: 6px; font-size: 1.4rem; }
+.received { margin: 0; text-align: center; font-weight: 700; }
+
+.results { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.result-row { display: flex; align-items: center; gap: 10px; padding: 10px; background: #fff; border-radius: 10px; border: 2px solid transparent; }
+.result-row.mine { border-color: #1F1F1F; }
+.result-row .text { flex: 1; }
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 6px; font-weight: 700; }
+.percent { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ok { color: #15803D; font-weight: 700; font-size: 1.3rem; }
+.you { font-size: 0.8rem; color: #555; }
+.feedback { padding: 12px; border: 2px solid #ccc; border-radius: 10px; background: #fff; }

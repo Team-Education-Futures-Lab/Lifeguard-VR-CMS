@@ -47,3 +47,33 @@ export function generateQuestLinkCode() {
   }
   return code
 }
+
+// Classroom lessons (specs/017 research R5, R7).
+const SESSION_CODE_PATTERN = /^\d{6}$/
+const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{22}$/
+
+/** 6 digits with leading zeros: easy to type on a phone, only used to join. */
+export function generateSessionCode() {
+  return String(crypto.randomInt(0, 1_000_000)).padStart(6, '0')
+}
+
+/** 16 random bytes: the id in every URL of a session, so an old page never reaches a new session. */
+export function generateSessionId() {
+  return crypto.randomBytes(16).toString('base64url')
+}
+
+/** The key of one participant in one session (cookie cls_p); never logged. */
+export function generateParticipantToken() {
+  return crypto.randomBytes(24).toString('base64url')
+}
+
+/** "482 913" → "482913"; anything that is not 6 digits becomes ''. */
+export function normalizeSessionCode(value) {
+  if (typeof value !== 'string') return ''
+  const code = value.replace(/\s+/g, '')
+  return SESSION_CODE_PATTERN.test(code) ? code : ''
+}
+
+export function isValidSessionId(value) {
+  return typeof value === 'string' && SESSION_ID_PATTERN.test(value)
+}

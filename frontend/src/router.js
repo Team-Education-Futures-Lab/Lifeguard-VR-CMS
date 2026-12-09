@@ -10,6 +10,8 @@ import EditorView from './views/EditorView.vue'
 import CourseLibraryView from './views/CourseLibraryView.vue'
 import VideosView from './views/VideosView.vue'
 import QuestLinkView from './views/QuestLinkView.vue'
+import ClassroomListView from './views/ClassroomListView.vue'
+import ClassroomScreenView from './views/ClassroomScreenView.vue'
 import ActionLogView from './views/admin/ActionLogView.vue'
 import AdminVideosView from './views/admin/AdminVideosView.vue'
 import OrganisationFormView from './views/admin/OrganisationFormView.vue'
@@ -45,6 +47,8 @@ export const routes = [
       { path: 'videos', component: VideosView },
       { path: 'settings/style', component: StyleSettingsView },
       { path: 'quest', component: QuestLinkView },
+      { path: 'classroom', component: ClassroomListView },
+      { path: 'classroom/:sessionId', component: ClassroomScreenView, props: true },
       { path: 'organisation', redirect: '/settings/style' },
     ],
   },

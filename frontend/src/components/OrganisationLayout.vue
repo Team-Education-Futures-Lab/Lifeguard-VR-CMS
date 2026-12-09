@@ -96,6 +96,7 @@ async function logout() {
           >{{ references.noticeCount }}</span>
         </RouterLink>
         <RouterLink to="/videos" active-class="on">Videobibliotheek</RouterLink>
+        <RouterLink to="/classroom" active-class="on">Klassikale les</RouterLink>
         <RouterLink to="/settings/style" active-class="on">Huisstijl</RouterLink>
         <RouterLink to="/quest" active-class="on">Quest koppelen</RouterLink>
       </nav>
@@ -127,6 +128,7 @@ async function logout() {
           <span v-if="references.noticeCount > 0" class="count" :aria-label="noticeCountLabel(references.noticeCount)">{{ references.noticeCount }}</span>
         </RouterLink>
         <RouterLink to="/videos" active-class="on">Videobibliotheek</RouterLink>
+        <RouterLink to="/classroom" active-class="on">Klassikale les</RouterLink>
         <RouterLink to="/settings/style" active-class="on">Huisstijl</RouterLink>
         <RouterLink to="/quest" active-class="on">Quest koppelen</RouterLink>
         <button type="button" class="menu-logout" @click="logout">Uitloggen</button>

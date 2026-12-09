@@ -277,3 +277,20 @@ stemt met de telefoon mee. De endpoints staan als **voorstel** in
 4. Einde of stoppen → `DELETE`.
 5. Bij `410`, netwerkfout of time-out (> 5 s zonder antwoord op een niet-long-poll-verzoek): stoppen
    met klassikaal en gewoon verder spelen.
+
+## QR-code om mee te doen ook in VR (klassikale les, spec 011)
+
+Wens van het team (2026-12-09). Een klas heeft meestal maar één scherm. Wordt de bril daarop gecast, dan
+ziet de klas het schoolscherm met de QR-code niet meer. En zodra de les begint, toont het schoolscherm de
+vragen in plaats van de QR-code. Wie te laat is, kan dan niet meer meedoen.
+
+Wens: de bril toont ook de QR-code om mee te doen (`https://<host>/join/<code>`, zoals op het schoolscherm,
+CMS spec 017 `contracts/ui.md`), met de sessiecode en het webadres eronder:
+
+- in de wachtruimte, naast of onder de sessiecode (die staat er nu alleen als tekst);
+- tijdens de les klein in een hoek, of even tussen twee vragen, zodat laatkomers via het gecaste beeld
+  kunnen instappen.
+
+Eerst afstemmen met het CMS: de Quest-API geeft nu alleen `code`, geen `joinUrl` (die staat alleen in de
+docenten-API). Of het contract krijgt `joinUrl`, of het contract legt vast dat de app hem zelf opbouwt uit
+het serveradres en de code. Voor het tekenen van de QR-code zit ZXing.Net al in de app (spec 008).

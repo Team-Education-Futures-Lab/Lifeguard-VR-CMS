@@ -280,6 +280,10 @@ stemt met de telefoon mee. De endpoints staan als **voorstel** in
 
 ## QR-code om mee te doen ook in VR (klassikale les, spec 011)
 
+**Gebouwd 2026-12-09** (Quest-app spec 011, nog niet gecommit): kleine QR-code rechtsonder in beeld, vast aan de
+camera, met het adres dat de app zelf opbouwt. Nog te doen: testen op de Quest (ook via casten) en het adres
+afstemmen met het CMS (`specs/011-classroom-session/cms-afstemming.md` in de Quest-app-repo).
+
 Wens van het team (2026-12-09). Een klas heeft meestal maar één scherm. Wordt de bril daarop gecast, dan
 ziet de klas het schoolscherm met de QR-code niet meer. En zodra de les begint, toont het schoolscherm de
 vragen in plaats van de QR-code. Wie te laat is, kan dan niet meer meedoen.

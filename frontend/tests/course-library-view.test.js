@@ -3,219 +3,800 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { getLibraryCourse, listLibraryCourses } from '../src/api/courseLibrary'
 import { ui } from '../src/lib/ui'
+import { useAuth } from '../src/stores/auth'
 import { jsonResponse } from './helpers'
 import CourseLibraryView from '../src/views/CourseLibraryView.vue'
 
-// The course library page and its course window (specs/009 US2, US5, contracts/ui.md).
+// The course library with the tabs "Mijn cursussen", "Overgenomen" and "Ontdekken"
+// (specs/016 contracts/ui.md; the tabs take over specs/004, 006, 009, 010, 011, 012 and 015).
 
 vi.mock('../src/api/courseLibrary', () => ({ listLibraryCourses: vi.fn(), getLibraryCourse: vi.fn() }))
 
-const OWN = { id: 3, name: 'Zwembad A', isOwn: true }
-const OTHER = { id: 4, name: 'Brandweer Noord', isOwn: false }
+const OWN = { id: 3, name: 'Zwembad A', isOwn: true, logoUrl: null }
+const OTHER = { id: 4, name: 'Brandweer Noord', isOwn: false, logoUrl: '/media/logos/noord.png' }
+const THIRD = { id: 5, name: 'Reddingsbrigade Zuid', isOwn: false, logoUrl: null }
 
-const COURSES = [
+const COURSE = {
+  id: 12,
+  name: 'Redding in het diepe bad',
+  description: 'Over het diepe bad.',
+  updatedAt: new Date().toISOString(),
+  videoStepCount: 1,
+  questionStepCount: 2,
+  status: 'draft',
+  visibility: 'private',
+}
+const publication = (versionNumber = 1) => ({ versionNumber, publishedAt: '2026-11-23T13:05:00.000Z', hasUnavailableVideo: false })
+
+const REF = {
+  courseId: 31,
+  name: 'Redden in open water',
+  description: 'Over open water.',
+  owner: { id: 4, name: 'Brandweer Noord', logoUrl: '/media/logos/noord.png' },
+  addedAt: '2026-11-25T10:00:00.000Z',
+  version: { versionNumber: 2, publishedAt: '2026-11-20T09:12:00.000Z', stepCount: 3, videoCount: 1, videoStepCount: 2, questionStepCount: 1 },
+  thumbnailUrl: '/api/organisation/course-references/31/thumbnail?v=2',
+  newVersion: null,
+  notice: false,
+  withdrawn: null,
+}
+
+const SHARED = [
   {
-    id: 11, name: 'Redden in open water', description: 'Stroming en golven.\nVoor gevorderden.', owner: OTHER,
+    id: 31, name: 'Redden in open water', description: 'Stroming en golven.\nVoor gevorderden.', owner: OTHER,
     versionNumber: 3, publishedAt: '2026-11-20T09:12:00.000Z', stepCount: 14, videoCount: 6, videoMode: 'flat',
-    thumbnailUrl: '/api/organisation/course-library/11/thumbnail',
+    videoStepCount: 6, questionStepCount: 8, thumbnailUrl: '/api/organisation/course-library/31/thumbnail',
   },
   {
-    id: 12, name: 'Duiken', description: null, owner: OWN, versionNumber: 1, publishedAt: '2026-11-22T10:00:00.000Z',
-    stepCount: 1, videoCount: 1, videoMode: '360', thumbnailUrl: null, visibility: 'selective', accessOrganisations: [{ id: 4, name: 'Brandweer Noord' }],
+    id: 41, name: 'Duiken', description: null, owner: THIRD, versionNumber: 1, publishedAt: '2026-11-22T10:00:00.000Z',
+    stepCount: 1, videoCount: 1, videoMode: '360', videoStepCount: 1, questionStepCount: 0, thumbnailUrl: null,
   },
+  // An own shared course: only in "Mijn cursussen" (FR-008).
+  { id: 12, name: 'Redding in het diepe bad', description: null, owner: OWN, versionNumber: 1, publishedAt: '2026-11-22T10:00:00.000Z', videoMode: 'flat' },
 ]
 
+/** Answers the API of the page; `post` handles POST /courses, `extra` anything else first. */
+function mockApi({ courses = [COURSE], references = [REF], coursesStatus = 200, referencesStatus = 200, post, extra } = {}) {
+  globalThis.fetch.mockImplementation(async (url, options = {}) => {
+    const answer = extra?.(url, options)
+    if (answer) return answer
+    const method = options.method ?? 'GET'
+    if (url === '/api/organisation/courses' && method === 'GET')
+      return coursesStatus === 200 ? jsonResponse(200, { courses }) : jsonResponse(coursesStatus, { error: { code: 'internal_error', message: 'Er ging iets mis.' } })
+    if (url === '/api/organisation/courses' && method === 'POST') return post(JSON.parse(options.body))
+    if (url.startsWith('/api/organisation/courses/') && method === 'DELETE') return new Response(null, { status: 204 })
+    if (url === '/api/organisation/course-references' && method === 'GET')
+      return referencesStatus === 200
+        ? jsonResponse(200, { references, noticeCount: references.filter((r) => r.notice).length })
+        : jsonResponse(referencesStatus, { error: { code: 'internal_error', message: 'Er ging iets mis.' } })
+    return jsonResponse(404, { error: { code: 'not_found', message: 'Niet gevonden.' } })
+  })
+}
+
 beforeEach(() => {
-  vi.mocked(listLibraryCourses).mockReset().mockResolvedValue(COURSES)
-  vi.mocked(getLibraryCourse).mockReset().mockImplementation(async (id) => COURSES.find((c) => c.id === id))
+  sessionStorage.clear()
+  vi.mocked(listLibraryCourses).mockReset().mockResolvedValue(SHARED)
+  vi.mocked(getLibraryCourse).mockReset().mockImplementation(async (id) => SHARED.find((c) => c.id === id))
   ui.toasts.length = 0
 })
 
-async function mountView() {
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)', component: { template: '<div />' } }] })
-  await router.push('/course-library')
-  const wrapper = mount(CourseLibraryView, { global: { plugins: [router], stubs: { Teleport: true } } })
+async function mountView(path = '/course-library') {
+  const Blank = { template: '<div />' }
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/courses/:id', component: Blank }, { path: '/:p(.*)', component: Blank }] })
+  await router.push(path)
+  const wrapper = mount(CourseLibraryView, { global: { plugins: [router], stubs: { teleport: true } }, attachTo: document.body })
   await flushPromises()
-  return wrapper
+  return { wrapper, router }
 }
-const cards = (wrapper) => wrapper.findAll('[data-test="library-course"]')
+const tabButton = (wrapper, tab) => wrapper.get(`[data-test="tab-${tab}"]`)
+async function openTab(wrapper, tab) {
+  await tabButton(wrapper, tab).trigger('click')
+  await flushPromises()
+}
+const libraryCards = (wrapper) => wrapper.findAll('[data-test="library-course"]')
+const answer = async (yes) => {
+  await flushPromises()
+  ui.confirm.resolve(yes)
+  await flushPromises()
+}
 
-describe('the course library', () => {
-  it('shows each course with image, name, owner, version, date and counts', async () => {
-    const wrapper = await mountView()
-    const [first, second] = cards(wrapper)
-    expect(first.text()).toContain('Duiken')
-    expect(first.get('[data-test="owner"]').text()).toBe('Eigen')
-    expect(first.find('[data-test="placeholder"]').exists()).toBe(true)
-    expect(first.text()).toContain('1 onderdeel · 1 video')
-    expect(second.get('img').attributes('src')).toBe('/api/organisation/course-library/11/thumbnail')
-    expect(second.get('[data-test="owner"]').text()).toBe('Brandweer Noord')
-    expect(second.text()).toContain('Versie 3')
-    expect(second.text()).toContain("14 onderdelen · 6 video's")
-    expect(second.get('[data-test="description"]').text()).toContain('Stroming en golven.')
+// ---------------------------------------------------------------- the page and its tabs
+
+describe('the tabs (US1, FR-003 – FR-007)', () => {
+  it('shows three tabs with their numbers, and "Mijn cursussen" first', async () => {
+    mockApi({ courses: [COURSE, { ...COURSE, id: 13 }], references: [REF] })
+    const { wrapper, router } = await mountView()
+    expect(wrapper.get('h1').text()).toBe('Cursusbibliotheek')
+    const tabs = wrapper.findAll('[role="tab"]')
+    expect(tabs.map((t) => t.get('.tab-label').text())).toEqual(['Mijn cursussen', 'Overgenomen cursussen', 'Publieke cursussen'])
+    expect(tabs.map((t) => t.get('[data-test="tab-count"]').text())).toEqual(['2', '1', '2'])
+    expect(tabButton(wrapper, 'mine').attributes('aria-selected')).toBe('true')
+    expect(tabButton(wrapper, 'mine').attributes('aria-label')).toBe('Mijn cursussen, 2 cursussen')
+    expect(tabButton(wrapper, 'taken-over').attributes('aria-label')).toBe('Overgenomen cursussen, 1 cursus')
+    expect(router.currentRoute.value.query.tab).toBe('mine')
+    wrapper.unmount()
   })
 
-  it('filters on the organisation of a clicked pill, and the label clears it', async () => {
-    const wrapper = await mountView()
-    await cards(wrapper)[1].get('[data-test="owner"]').trigger('click')
-    expect(wrapper.get('[data-test="owner-filter"]').text()).toContain('Organisatie: Brandweer Noord')
-    expect(cards(wrapper)).toHaveLength(1)
-    await wrapper.get('[data-test="owner-filter"]').trigger('click')
-    expect(cards(wrapper)).toHaveLength(2)
+  it('puts the chosen tab in the link and follows the link back', async () => {
+    mockApi()
+    const { wrapper, router } = await mountView()
+    await openTab(wrapper, 'discover')
+    expect(router.currentRoute.value.query.tab).toBe('discover')
+    expect(libraryCards(wrapper)).toHaveLength(2)
+    router.back()
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBe('mine')
+    expect(tabButton(wrapper, 'mine').attributes('aria-selected')).toBe('true')
+    wrapper.unmount()
+  })
+
+  it('opens the tab of the link, and "Mijn cursussen" for an unknown tab', async () => {
+    mockApi()
+    let { wrapper } = await mountView('/course-library?tab=taken-over')
+    expect(tabButton(wrapper, 'taken-over').attributes('aria-selected')).toBe('true')
+    expect(wrapper.find('[data-test="taken-over-row"]').exists()).toBe(true)
+    wrapper.unmount()
+    sessionStorage.clear()
+    ;({ wrapper } = await mountView('/course-library?tab=onzin'))
+    expect(tabButton(wrapper, 'mine').attributes('aria-selected')).toBe('true')
+    wrapper.unmount()
+  })
+
+  it('moves between tabs with the arrow keys, Home and End', async () => {
+    mockApi()
+    const { wrapper, router } = await mountView()
+    expect(wrapper.findAll('[role="tab"]').map((t) => t.attributes('tabindex'))).toEqual(['0', '-1', '-1'])
+    await tabButton(wrapper, 'mine').trigger('keydown', { key: 'ArrowRight' })
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBe('taken-over')
+    await tabButton(wrapper, 'taken-over').trigger('keydown', { key: 'End' })
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBe('discover')
+    expect(document.activeElement).toBe(tabButton(wrapper, 'discover').element)
+    await tabButton(wrapper, 'discover').trigger('keydown', { key: 'ArrowRight' })
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBe('mine')
+    await tabButton(wrapper, 'mine').trigger('keydown', { key: 'ArrowLeft' })
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBe('discover')
+    await tabButton(wrapper, 'discover').trigger('keydown', { key: 'Home' })
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBe('mine')
+    expect(wrapper.get('[role="tabpanel"]').attributes('aria-labelledby')).toBe('tab-mine')
+    wrapper.unmount()
+  })
+
+  it('shows "Nieuwe cursus" on every tab, so the head does not change', async () => {
+    mockApi()
+    const { wrapper } = await mountView()
+    for (const tab of ['mine', 'taken-over', 'discover']) {
+      await openTab(wrapper, tab)
+      expect(wrapper.find('[data-test="new-course"]').exists()).toBe(true)
+    }
+    await wrapper.get('[data-test="new-course"]').trigger('click')
+    expect(wrapper.find('form#new-course').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('shows an error in one tab while the others work, and retries that list (FR-028)', async () => {
+    mockApi({ referencesStatus: 500 })
+    const { wrapper } = await mountView()
+    expect(tabButton(wrapper, 'mine').get('[data-test="tab-count"]').text()).toBe('1')
+    expect(tabButton(wrapper, 'taken-over').find('[data-test="tab-count"]').exists()).toBe(false)
+    await openTab(wrapper, 'taken-over')
+    expect(wrapper.text()).toContain('De overgenomen cursussen konden niet worden geladen.')
+    mockApi()
+    await wrapper.findAll('button').find((b) => b.text() === 'Opnieuw').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-test="taken-over-row"]').exists()).toBe(true)
+    expect(tabButton(wrapper, 'taken-over').get('[data-test="tab-count"]').text()).toBe('1')
+    wrapper.unmount()
+  })
+
+  it('updates the number after deleting a course', async () => {
+    mockApi()
+    const { wrapper } = await mountView()
+    await wrapper.get('[title="Verwijderen"]').trigger('click')
+    await answer(true)
+    expect(tabButton(wrapper, 'mine').get('[data-test="tab-count"]').text()).toBe('0')
+    wrapper.unmount()
+  })
+})
+
+describe('the notice on "Overgenomen" (US6, FR-021)', () => {
+  it('shows the number of taken-over courses with a new version, also in the name of the tab', async () => {
+    mockApi({ references: [{ ...REF, notice: true, newVersion: { versionNumber: 3 } }, { ...REF, courseId: 32, name: 'B' }] })
+    const { wrapper } = await mountView()
+    const tab = tabButton(wrapper, 'taken-over')
+    expect(tab.get('[data-test="tab-notice-count"]').text()).toBe('1')
+    expect(tab.attributes('aria-label')).toBe('Overgenomen cursussen, 2 cursussen, 1 cursus met een nieuwe versie')
+    wrapper.unmount()
+  })
+
+  it('shows nothing without new versions', async () => {
+    mockApi()
+    const { wrapper } = await mountView()
+    expect(wrapper.find('[data-test="tab-notice-count"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('remembering the tab and the filters (US7, FR-022 – FR-024)', () => {
+  beforeEach(() => {
+    useAuth().organisation = { id: 3, name: 'Zwembad A' }
+  })
+
+  it('comes back on the last tab with its filters, also without a tab in the link', async () => {
+    mockApi()
+    let { wrapper } = await mountView()
+    let router
+    await openTab(wrapper, 'discover')
+    await wrapper.get('[data-test="search"]').setValue('redden')
+    await wrapper.get('[data-test="video-mode-filter"]').setValue('flat')
+    wrapper.unmount()
+
+    ;({ wrapper, router } = await mountView('/course-library'))
+    expect(router.currentRoute.value.query.tab).toBe('discover')
+    expect(wrapper.get('[data-test="search"]').element.value).toBe('redden')
+    expect(wrapper.get('[data-test="video-mode-filter"]').element.value).toBe('flat')
+    expect(libraryCards(wrapper)).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('keeps separate filters per tab', async () => {
+    mockApi()
+    const { wrapper } = await mountView()
+    await wrapper.get('[data-test="search"]').setValue('diepe')
+    await openTab(wrapper, 'taken-over')
+    expect(wrapper.get('[data-test="search"]').element.value).toBe('')
+    await openTab(wrapper, 'mine')
+    expect(wrapper.get('[data-test="search"]').element.value).toBe('diepe')
+    wrapper.unmount()
+  })
+
+  it('ignores what was saved in a broken form', async () => {
+    sessionStorage.setItem('courseLibrary:3', '{kapot')
+    mockApi()
+    const { wrapper, router } = await mountView()
+    expect(router.currentRoute.value.query.tab).toBe('mine')
+    expect(wrapper.get('[data-test="search"]').element.value).toBe('')
+    wrapper.unmount()
+  })
+})
+
+describe('search and filters (US5, FR-015 – FR-019)', () => {
+  it('shows "N van M cursussen" only while searching or filtering', async () => {
+    mockApi({ courses: [COURSE, { ...COURSE, id: 13, name: 'Zwemmen' }] })
+    const { wrapper } = await mountView()
+    expect(wrapper.find('[data-test="result-count"]').exists()).toBe(false)
+    await wrapper.get('[data-test="search"]').setValue('zwem')
+    expect(wrapper.get('[data-test="result-count"]').text()).toBe('1 van 2 cursussen')
+    expect(wrapper.get('[data-test="result-count-live"]').attributes('aria-live')).toBe('polite')
+    wrapper.unmount()
+  })
+
+  it('filters own courses on status', async () => {
+    mockApi({
+      courses: [
+        { ...COURSE, id: 1, name: 'Concept' },
+        { ...COURSE, id: 2, name: 'Live', status: 'published', publication: publication() },
+        { ...COURSE, id: 3, name: 'Gewijzigd', status: 'published_changed', publication: publication() },
+      ],
+    })
+    const { wrapper } = await mountView()
+    const names = () => wrapper.findAll('li.row').map((r) => r.get('.cc-main').text())
+    await wrapper.get('[data-test="status-filter"]').setValue('published')
+    expect(names()).toEqual(['Live'])
+    await wrapper.get('[data-test="status-filter"]').setValue('changed')
+    expect(names()).toEqual(['Gewijzigd'])
+    await wrapper.get('[data-test="status-filter"]').setValue('draft')
+    expect(names()).toEqual(['Concept'])
+    wrapper.unmount()
   })
 
   it('says when nothing is found, and clears search and filters', async () => {
-    const wrapper = await mountView()
+    mockApi()
+    const { wrapper } = await mountView()
     await wrapper.get('[data-test="search"]').setValue('bestaat niet')
+    await wrapper.get('[data-test="status-filter"]').setValue('published')
     expect(wrapper.get('[data-test="no-results"]').text()).toContain('Geen cursussen gevonden')
     await wrapper.get('[data-test="clear-filters"]').trigger('click')
-    expect(cards(wrapper)).toHaveLength(2)
+    expect(wrapper.get('[data-test="search"]').element.value).toBe('')
+    expect(wrapper.get('[data-test="status-filter"]').element.value).toBe('all')
+    expect(wrapper.findAll('li.row')).toHaveLength(1)
+    wrapper.unmount()
   })
 
-  it('says when there are no shared courses yet', async () => {
-    vi.mocked(listLibraryCourses).mockResolvedValue([])
-    const wrapper = await mountView()
-    expect(wrapper.get('[data-test="library-empty"]').text()).toBe('Er zijn nog geen gedeelde cursussen.')
+  it('has no status filter on the other tabs, and a sort only on "Ontdekken"', async () => {
+    mockApi()
+    const { wrapper } = await mountView()
+    expect(wrapper.find('[data-test="sort"]').exists()).toBe(false)
+    await openTab(wrapper, 'taken-over')
+    expect(wrapper.find('[data-test="status-filter"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="sort"]').exists()).toBe(false)
+    await openTab(wrapper, 'discover')
+    expect(wrapper.find('[data-test="status-filter"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="sort"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+})
+
+// ---------------------------------------------------------------- "Mijn cursussen"
+
+describe('"Mijn cursussen": the list (specs/004, 006, 009, 015)', () => {
+  it('shows the empty state with "Nieuwe cursus" and "Ontdek cursussen" (FR-014)', async () => {
+    mockApi({ courses: [] })
+    const { wrapper, router } = await mountView()
+    const empty = wrapper.get('[data-test="empty-mine"]')
+    expect(empty.text()).toContain('Er zijn nog geen eigen cursussen.')
+    await empty.get('[data-test="empty-discover"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBe('discover')
+    wrapper.unmount()
+  })
+
+  it('opens "Nieuwe cursus" from the empty state', async () => {
+    mockApi({ courses: [] })
+    const { wrapper } = await mountView()
+    await wrapper.get('[data-test="empty-new-course"]').trigger('click')
+    expect(wrapper.find('form#new-course').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('shows each course as a card with counts and the status Concept', async () => {
+    mockApi()
+    const { wrapper } = await mountView()
+    const row = wrapper.get('li.row')
+    expect(row.find('.course-card').exists()).toBe(true)
+    expect(row.text()).toContain('Redding in het diepe bad')
+    expect(row.get('[data-test="course-counts"]').text()).toBe('1 video · 2 vragen')
+    expect(row.get('[data-test="publication-status"]').text()).toBe('Concept')
+    expect(row.get('[data-test="origin"]').text()).toBe('Eigen')
+    wrapper.unmount()
+  })
+
+  it('shows a load error with a retry button', async () => {
+    mockApi({ coursesStatus: 500 })
+    const { wrapper } = await mountView()
+    expect(wrapper.text()).toContain('De cursussen konden niet worden geladen.')
+    mockApi()
+    await wrapper.findAll('button').find((b) => b.text() === 'Opnieuw').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Redding in het diepe bad')
+    wrapper.unmount()
+  })
+
+  it('sorts on the last change', async () => {
+    mockApi({
+      courses: [
+        { ...COURSE, id: 1, name: 'Oud', updatedAt: '2026-01-01T10:00:00Z' },
+        { ...COURSE, id: 2, name: 'Nieuw', updatedAt: '2026-11-01T10:00:00Z' },
+      ],
+    })
+    const { wrapper } = await mountView()
+    expect(wrapper.findAll('li.row').map((r) => r.get('.cc-main').text())).toEqual(['Nieuw', 'Oud'])
+    wrapper.unmount()
+  })
+
+  it('shows draft, published and published with changes, with version and date', async () => {
+    mockApi({
+      courses: [
+        { ...COURSE, id: 1, name: 'Nooit', updatedAt: '2026-11-04T10:00:00Z' },
+        { ...COURSE, id: 3, name: 'Live', status: 'published', publication: publication(2), updatedAt: '2026-11-03T10:00:00Z' },
+        { ...COURSE, id: 4, name: 'Gewijzigd', status: 'published_changed', publication: publication(1), updatedAt: '2026-11-02T10:00:00Z' },
+      ],
+    })
+    const { wrapper } = await mountView()
+    const statuses = wrapper.findAll('li.row').map((row) => row.get('[data-test="publication-status"]'))
+    expect(statuses.map((s) => s.attributes('data-status'))).toEqual(['draft', 'published', 'published_changed'])
+    expect(statuses[1].text()).toMatch(/Versie 2 · \d+ november 2026 om \d\d:05/)
+    expect(statuses[2].text()).toContain('Op de Quest: versie 1')
+    wrapper.unmount()
+  })
+
+  it('shows the availability of a published course, and nothing for a draft', async () => {
+    mockApi({
+      courses: [
+        { ...COURSE, id: 1, name: 'Concept', visibility: 'public', updatedAt: '2026-11-04T10:00:00Z' },
+        { ...COURSE, id: 2, name: 'Eigen', status: 'published', publication: publication(), visibility: 'private', updatedAt: '2026-11-03T10:00:00Z' },
+        { ...COURSE, id: 3, name: 'Algemeen', status: 'published', publication: publication(), visibility: 'public', updatedAt: '2026-11-02T10:00:00Z' },
+        { ...COURSE, id: 4, name: 'Selectief', status: 'published_changed', publication: publication(), visibility: 'selective', updatedAt: '2026-11-01T10:00:00Z' },
+      ],
+    })
+    const { wrapper } = await mountView()
+    const labels = wrapper.findAll('li.row').map((row) => row.find('[data-test="course-availability"]'))
+    expect(labels[0].exists()).toBe(false)
+    expect(labels.slice(1).map((l) => l.text())).toEqual(['Alleen eigen organisatie', 'Algemeen beschikbaar', 'Selectief beschikbaar'])
+    wrapper.unmount()
+  })
+
+  it('names who took a course over (FR-031)', async () => {
+    mockApi({
+      courses: [
+        { ...COURSE, id: 1, updatedAt: '2026-11-04T10:00:00Z', receivers: [{ id: 4, name: 'Brandweer Noord' }, { id: 5, name: 'Reddingsbrigade Zuid' }] },
+        { ...COURSE, id: 2, updatedAt: '2026-11-03T10:00:00Z', receivers: [{ id: 4, name: 'Brandweer Noord' }] },
+        { ...COURSE, id: 3, updatedAt: '2026-11-02T10:00:00Z', receivers: [] },
+      ],
+    })
+    const { wrapper } = await mountView()
+    const [two, one, none] = wrapper.findAll('li.row').map((r) => r.find('[data-test="course-receivers"]'))
+    expect(two.text()).toBe('Overgenomen door 2 organisaties')
+    expect(two.attributes('aria-label')).toBe('Overgenomen door: Brandweer Noord, Reddingsbrigade Zuid')
+    expect(one.text()).toBe('Overgenomen door 1 organisatie')
+    expect(none.exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows "Gebaseerd op" at an own copy', async () => {
+    mockApi({ courses: [{ ...COURSE, id: 87, name: 'Redden', basedOn: { courseName: 'Redden', ownerName: 'Brandweer Noord' } }] })
+    const { wrapper } = await mountView()
+    expect(wrapper.get('[data-test="based-on"]').text()).toBe('Gebaseerd op Redden van Brandweer Noord')
+    wrapper.unmount()
+  })
+
+  it('shows the type of the draft and the type on the Quests when it differs (specs/012)', async () => {
+    mockApi({
+      courses: [
+        { ...COURSE, id: 1, name: 'Plat', videoMode: 'flat', liveVideoMode: '360', status: 'published_changed', publication: { versionNumber: 3, publishedAt: '2026-11-20T10:00:00Z' }, updatedAt: '2026-11-04T10:00:00Z' },
+        { ...COURSE, id: 2, name: 'Leeg', videoMode: null, liveVideoMode: null, updatedAt: '2026-11-03T10:00:00Z' },
+      ],
+    })
+    const { wrapper } = await mountView()
+    const [plat, leeg] = wrapper.findAll('li.row')
+    expect(plat.get('[data-test="video-mode"]').text()).toBe('Plat')
+    expect(plat.get('[data-test="publication-detail"]').text()).toMatch(/^Op de Quest: versie 3 · .* · 360°$/)
+    expect(leeg.find('[data-test="video-mode"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('opens the editor on a click on the card, and not on the delete button', async () => {
+    mockApi()
+    const { wrapper, router } = await mountView()
+    await wrapper.get('[title="Verwijderen"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/course-library')
+    expect(wrapper.get('[title="Verwijderen"]').attributes('aria-label')).toBe('Redding in het diepe bad verwijderen')
+    await answer(false)
+    await wrapper.get('.cc-description').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/courses/12')
+    wrapper.unmount()
+  })
+})
+
+describe('"Mijn cursussen": a new course (specs/004 FR-026)', () => {
+  const posts = () => globalThis.fetch.mock.calls.filter(([, options]) => options?.method === 'POST')
+
+  it('does not create a course with empty fields and marks them', async () => {
+    mockApi({ post: () => jsonResponse(201, {}) })
+    const { wrapper } = await mountView()
+    await wrapper.get('[data-test="new-course"]').trigger('click')
+    await wrapper.get('form#new-course').trigger('submit')
+    await flushPromises()
+    expect(posts()).toHaveLength(0)
+    expect(wrapper.get('[data-test="create-error"]').text()).toBe('Vul een naam en een beschrijving in.')
+    expect(wrapper.get('[data-test="course-name"]').classes()).toContain('invalid')
+    wrapper.unmount()
+  })
+
+  it('creates the course and opens the editor', async () => {
+    mockApi({ post: (body) => jsonResponse(201, { id: 31, ...body, status: 'draft', steps: [] }) })
+    const { wrapper, router } = await mountView()
+    await wrapper.get('[data-test="new-course"]').trigger('click')
+    await wrapper.get('[data-test="course-name"]').setValue('  Nieuwe cursus  ')
+    await wrapper.get('[data-test="course-description"]').setValue('Uitleg')
+    await wrapper.get('form#new-course').trigger('submit')
+    await flushPromises()
+    expect(JSON.parse(posts()[0][1].body)).toEqual({ name: 'Nieuwe cursus', description: 'Uitleg' })
+    expect(router.currentRoute.value.path).toBe('/courses/31')
+    wrapper.unmount()
+  })
+
+  it('shows the server message for a name that is too long', async () => {
+    mockApi({
+      post: () => jsonResponse(400, { error: { code: 'validation_failed', message: 'Controleer de ingevulde gegevens.', fields: { name: 'De naam mag maximaal 255 tekens lang zijn.' } } }),
+    })
+    const { wrapper } = await mountView()
+    await wrapper.get('[data-test="new-course"]').trigger('click')
+    expect(wrapper.get('[data-test="course-name-counter"]').text()).toBe('255 tekens over')
+    await wrapper.get('[data-test="course-name"]').setValue('Naam')
+    await wrapper.get('[data-test="course-description"]').setValue('Uitleg')
+    await wrapper.get('form#new-course').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('[data-test="create-error"]').text()).toBe('De naam mag maximaal 255 tekens lang zijn.')
+    wrapper.unmount()
+  })
+})
+
+describe('"Mijn cursussen": deleting (specs/004 US5, 006 FR-021, 009 FR-025, 010 FR-019)', () => {
+  const deletes = () => globalThis.fetch.mock.calls.filter(([, options]) => options?.method === 'DELETE')
+
+  it('asks first and only deletes after confirming', async () => {
+    mockApi()
+    const { wrapper } = await mountView()
+    await wrapper.get('[title="Verwijderen"]').trigger('click')
+    expect(ui.confirm).toMatchObject({ title: 'Cursus verwijderen?', body: '“Redding in het diepe bad” wordt verwijderd.', confirmLabel: 'Verwijderen' })
+    await answer(false)
+    expect(deletes()).toHaveLength(0)
+    await wrapper.get('[title="Verwijderen"]').trigger('click')
+    await answer(true)
+    expect(deletes()[0][0]).toBe('/api/organisation/courses/12')
+    expect(wrapper.find('li.row').exists()).toBe(false)
+    expect(ui.toasts.at(-1).message).toBe('Cursus verwijderd')
+    wrapper.unmount()
+  })
+
+  it('names the VR headsets, the course library and the receivers in the question', async () => {
+    mockApi({ courses: [{ ...COURSE, status: 'published', publication: publication(), visibility: 'public', receiverCount: 2 }] })
+    const { wrapper } = await mountView()
+    await wrapper.get('[title="Verwijderen"]').trigger('click')
+    expect(ui.confirm.body).toContain('Na verwijderen is hij niet meer te downloaden op de VR-brillen.')
+    expect(ui.confirm.body).toContain('Andere organisaties zien hem dan ook niet meer in de cursusbibliotheek.')
+    expect(ui.confirm.body).toContain('2 organisaties hebben deze cursus overgenomen en houden hun huidige versie.')
+    await answer(false)
+    wrapper.unmount()
+  })
+})
+
+// ---------------------------------------------------------------- "Overgenomen"
+
+describe('"Overgenomen" (specs/010, 011, 015)', () => {
+  it('shows the empty state with a link to "Ontdekken" (FR-014)', async () => {
+    mockApi({ references: [] })
+    const { wrapper } = await mountView('/course-library?tab=taken-over')
+    const empty = wrapper.get('[data-test="empty-taken-over"]')
+    expect(empty.text()).toContain('Je hebt nog geen cursussen van andere organisaties overgenomen.')
+    expect(empty.get('[data-test="empty-discover"]').attributes('href')).toBe('/course-library?tab=discover')
+    wrapper.unmount()
+  })
+
+  it('shows a taken-over course as a card without edit or delete', async () => {
+    mockApi()
+    const { wrapper } = await mountView('/course-library?tab=taken-over')
+    const row = wrapper.get('[data-test="taken-over-row"]')
+    expect(row.get('[data-test="taken-over-pill"]').text()).toBe('Overgenomen van Brandweer Noord')
+    expect(row.text()).toContain('Op de Quest: versie 2')
+    expect(row.get('img').attributes('src')).toBe(REF.thumbnailUrl)
+    expect(row.get('[data-test="owner-logo"]').attributes()).toMatchObject({ src: '/media/logos/noord.png', alt: 'Logo Brandweer Noord' })
+    expect(row.get('[data-test="course-counts"]').text()).toBe('2 video’s · 1 vraag')
+    expect(row.find('a[href^="/courses/"]').exists()).toBe(false)
+    expect(row.find('[title="Verwijderen"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('sorts by name', async () => {
+    mockApi({ references: [{ ...REF, courseId: 1, name: 'Zwemmen' }, { ...REF, courseId: 2, name: 'Aquarobics' }] })
+    const { wrapper } = await mountView('/course-library?tab=taken-over')
+    expect(wrapper.findAll('[data-test="taken-over-row"]').map((r) => r.get('.cc-main').text())).toEqual(['Aquarobics', 'Zwemmen'])
+    wrapper.unmount()
+  })
+
+  it('shows the notice, the quiet text after keeping, and the explanation', async () => {
+    mockApi({
+      references: [
+        { ...REF, courseId: 1, name: 'A', newVersion: { versionNumber: 3 }, notice: true },
+        { ...REF, courseId: 2, name: 'B', newVersion: { versionNumber: 3 }, notice: false },
+        { ...REF, courseId: 3, name: 'C', withdrawn: 'no_access' },
+      ],
+    })
+    const { wrapper } = await mountView('/course-library?tab=taken-over')
+    const [a, b, c] = wrapper.findAll('[data-test="taken-over-row"]')
+    expect(a.get('[data-test="new-version-notice"]').text()).toBe('Nieuwe versie beschikbaar (versie 3)')
+    expect(b.get('[data-test="newer-version"]').text()).toBe('Nieuwere versie beschikbaar (versie 3)')
+    expect(c.get('[data-test="withdrawn"]').text()).toBe('De eigenaar deelt deze cursus niet meer met jullie. Jullie houden versie 2.')
+    wrapper.unmount()
+  })
+
+  it('filters on the organisation of a clicked origin, and the chip clears it', async () => {
+    mockApi({ references: [REF, { ...REF, courseId: 32, name: 'Duiken', owner: { id: 5, name: 'Reddingsbrigade Zuid' } }] })
+    const { wrapper } = await mountView('/course-library?tab=taken-over')
+    await wrapper.findAll('[data-test="taken-over-row"]')[1].get('.cc-origin-filter').trigger('click')
+    expect(wrapper.get('[data-test="owner-filter"]').text()).toContain('Organisatie: Brandweer Noord')
+    expect(wrapper.findAll('[data-test="taken-over-row"]')).toHaveLength(1)
+    await wrapper.get('[data-test="owner-filter"]').trigger('click')
+    expect(wrapper.findAll('[data-test="taken-over-row"]')).toHaveLength(2)
+    wrapper.unmount()
+  })
+
+  it('opens the window on a click, and the editor of the copy after "Aanpassen" (specs/011 FR-007)', async () => {
+    mockApi({ extra: (url) => (url === '/api/organisation/course-references/31/copy' ? jsonResponse(201, { courseId: 87 }) : null) })
+    const { wrapper, router } = await mountView('/course-library?tab=taken-over')
+    await wrapper.get('[data-test="taken-over-row"] button.cc-main').trigger('click')
+    expect(wrapper.find('[data-test="taken-over-details"]').exists()).toBe(true)
+    await wrapper.get('[data-test="copy-reference"]').trigger('click')
+    await answer(true)
+    expect(router.currentRoute.value.path).toBe('/courses/87')
+    wrapper.unmount()
+  })
+
+  it('opens the window of the course in "?open=" and removes it from the link (FR-013)', async () => {
+    mockApi()
+    const { wrapper, router } = await mountView('/course-library?tab=taken-over&open=31')
+    expect(wrapper.find('[data-test="taken-over-details"]').exists()).toBe(true)
+    expect(router.currentRoute.value.query).toEqual({ tab: 'taken-over' })
+    wrapper.unmount()
+  })
+
+  it('ignores "?open=" for a course that is not taken over', async () => {
+    mockApi()
+    const { wrapper, router } = await mountView('/course-library?tab=taken-over&open=999')
+    expect(wrapper.find('[data-test="taken-over-details"]').exists()).toBe(false)
+    expect(router.currentRoute.value.query).toEqual({ tab: 'taken-over' })
+    wrapper.unmount()
+  })
+})
+
+// ---------------------------------------------------------------- "Ontdekken"
+
+describe('"Ontdekken" (specs/009, 010, 012, 016 US3, US4)', () => {
+  const discover = () => mountView('/course-library?tab=discover')
+  const openWindow = async (wrapper, name) => {
+    await libraryCards(wrapper).find((c) => c.text().includes(name)).get('button.cc-main').trigger('click')
+    await flushPromises()
+  }
+
+  it('leaves out own shared courses (FR-008)', async () => {
+    mockApi()
+    const { wrapper } = await discover()
+    expect(libraryCards(wrapper).map((c) => c.get('.cc-main').text())).toEqual(['Duiken', 'Redden in open water'])
+    expect(tabButton(wrapper, 'discover').get('[data-test="tab-count"]').text()).toBe('2')
+    wrapper.unmount()
+  })
+
+  it('shows each course as the same card, with owner, logo, version and counts (FR-010, FR-011)', async () => {
+    mockApi()
+    const { wrapper } = await discover()
+    const [duiken, redden] = libraryCards(wrapper)
+    expect(redden.find('.course-card').exists()).toBe(true)
+    expect(redden.get('[data-test="shared-by"]').text()).toBe('Gedeeld door Brandweer Noord')
+    expect(redden.get('[data-test="owner-logo"]').attributes('src')).toBe('/media/logos/noord.png')
+    expect(redden.get('img.cc-thumb').attributes('src')).toBe('/api/organisation/course-library/31/thumbnail')
+    expect(redden.text()).toContain('Op de Quest: versie 3')
+    expect(redden.get('[data-test="course-counts"]').text()).toBe('6 video’s · 8 vragen')
+    expect(redden.get('[data-test="course-description-text"]').text()).toContain('Stroming en golven.')
+    expect(duiken.find('[data-test="thumbnail-placeholder"]').exists()).toBe(true)
+    expect(libraryCards(wrapper).map((c) => c.get('[data-test="video-mode"]').text())).toEqual(['360°', 'Plat'])
+    wrapper.unmount()
+  })
+
+  it('shows "Al overgenomen" on the card, and "Bekijken" only in the window (FR-012, FR-013)', async () => {
+    mockApi()
+    const { wrapper, router } = await discover()
+    const [duiken, redden] = libraryCards(wrapper)
+    expect(duiken.find('[data-test="already-taken-over"]').exists()).toBe(false)
+    expect(redden.get('[data-test="already-taken-over"]').text()).toBe('Al overgenomen')
+    expect(redden.find('[data-test="view-taken-over"]').exists()).toBe(false)
+    await openWindow(wrapper, 'Redden in open water')
+    await wrapper.get('[data-test="view-taken-over"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/course-library')
+    expect(router.currentRoute.value.query).toEqual({ tab: 'taken-over' })
+    expect(wrapper.find('[data-test="taken-over-details"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('shows the empty state without shared courses', async () => {
+    mockApi()
+    vi.mocked(listLibraryCourses).mockResolvedValue([SHARED[2]])
+    const { wrapper } = await discover()
+    expect(wrapper.get('[data-test="empty-discover-list"]').text()).toBe('Er zijn nog geen cursussen die andere organisaties delen.')
+    wrapper.unmount()
+  })
+
+  it('filters on the organisation of a clicked origin, and the chip clears it', async () => {
+    mockApi()
+    const { wrapper } = await discover()
+    await libraryCards(wrapper)[1].get('.cc-origin-filter').trigger('click')
+    expect(wrapper.get('[data-test="owner-filter"]').text()).toContain('Organisatie: Brandweer Noord')
+    expect(libraryCards(wrapper)).toHaveLength(1)
+    await wrapper.get('[data-test="owner-filter"]').trigger('click')
+    expect(libraryCards(wrapper)).toHaveLength(2)
+    wrapper.unmount()
+  })
+
+  it('filters on the type and clears it with the other filters (specs/012)', async () => {
+    mockApi()
+    const { wrapper } = await discover()
+    await wrapper.get('[data-test="video-mode-filter"]').setValue('flat')
+    expect(libraryCards(wrapper).map((c) => c.get('.cc-main').text())).toEqual(['Redden in open water'])
+    await wrapper.get('[data-test="search"]').setValue('bestaat niet')
+    await wrapper.get('[data-test="clear-filters"]').trigger('click')
+    expect(wrapper.get('[data-test="video-mode-filter"]').element.value).toBe('all')
+    expect(libraryCards(wrapper)).toHaveLength(2)
+    wrapper.unmount()
   })
 
   it('keeps search and filters after the course window was opened and closed', async () => {
-    const wrapper = await mountView()
+    mockApi()
+    const { wrapper } = await discover()
     await wrapper.get('[data-test="search"]').setValue('redden')
-    await wrapper.get('[data-test="ownership-others"]').trigger('click')
-    await cards(wrapper)[0].get('button.open').trigger('click')
-    await flushPromises()
+    await openWindow(wrapper, 'Redden in open water')
     expect(wrapper.find('[data-test="library-details"]').exists()).toBe(true)
     await wrapper.get('[data-test="details-close"]').trigger('click')
-    expect(wrapper.find('[data-test="library-details"]').exists()).toBe(false)
     expect(wrapper.get('[data-test="search"]').element.value).toBe('redden')
-    expect(wrapper.get('[data-test="ownership-others"]').attributes('aria-pressed')).toBe('true')
-    expect(cards(wrapper)).toHaveLength(1)
+    expect(libraryCards(wrapper)).toHaveLength(1)
+    wrapper.unmount()
   })
 
-  it('removes a course that is no longer available, with a message (US5)', async () => {
+  it('removes a course that is no longer available, with a message', async () => {
+    mockApi()
     vi.mocked(getLibraryCourse).mockRejectedValue(Object.assign(new Error('Niet gevonden.'), { status: 404 }))
-    const wrapper = await mountView()
-    await cards(wrapper)[1].get('button.open').trigger('click')
-    await flushPromises()
+    const { wrapper } = await discover()
+    await openWindow(wrapper, 'Duiken')
     expect(ui.toasts.map((t) => t.message)).toEqual(['Deze cursus is niet meer beschikbaar.'])
-    expect(wrapper.find('[data-test="library-details"]').exists()).toBe(false)
-    expect(cards(wrapper)).toHaveLength(1)
+    expect(libraryCards(wrapper)).toHaveLength(1)
+    expect(tabButton(wrapper, 'discover').get('[data-test="tab-count"]').text()).toBe('1')
+    wrapper.unmount()
   })
-})
 
-describe('the course window', () => {
-  it('shows another organisation only the summary and "Sluiten"', async () => {
-    const wrapper = await mountView()
-    await cards(wrapper)[1].get('button.open').trigger('click')
-    await flushPromises()
+  it('shows the summary and "Sluiten", without the parts for the owner', async () => {
+    mockApi()
+    const { wrapper } = await discover()
+    await openWindow(wrapper, 'Duiken')
     const details = wrapper.get('[data-test="library-details"]')
-    expect(details.get('[data-test="details-description"]').text()).toBe('Stroming en golven.\nVoor gevorderden.')
-    expect(details.text()).toContain('14 onderdelen')
     expect(details.find('[data-test="details-availability"]').exists()).toBe(false)
-    expect(wrapper.find('[data-test="open-editor"]').exists()).toBe(false)
+    expect(details.find('[data-test="details-receivers"]').exists()).toBe(false)
+    expect(details.find('[data-test="open-editor"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="add-course"]').exists()).toBe(true)
+    wrapper.unmount()
   })
 
-  it('shows the owner the availability and a way to the editor', async () => {
-    const wrapper = await mountView()
-    await cards(wrapper)[0].get('button.open').trigger('click')
-    await flushPromises()
-    expect(wrapper.get('[data-test="details-availability"]').text()).toBe('Selectief beschikbaar: Brandweer Noord')
-    expect(wrapper.get('[data-test="open-editor"]').attributes('href')).toBe('/courses/12')
-  })
-})
-
-// Adding a course to the own organisation (specs/010 US1) and the receivers for the owner (FR-019).
-describe('taking over a course', () => {
-  const openWindow = async (wrapper, name) => {
-    await cards(wrapper).find((card) => card.text().includes(name)).get('button.open').trigger('click')
-    await flushPromises()
-  }
-  const answer = async (yes) => {
-    await flushPromises()
-    ui.confirm.resolve(yes)
-    await flushPromises()
-  }
-  const posts = () => globalThis.fetch.mock.calls.filter(([url, options]) => url === '/api/organisation/course-references' && options?.method === 'POST')
-
-  it('adds a course of another organisation after the confirmation', async () => {
-    globalThis.fetch.mockImplementation(async () => jsonResponse(201, { courseId: 11, name: 'Redden in open water', notice: false }))
-    const wrapper = await mountView()
+  it('shows "Al overgenomen" and "Bekijken" in the window of a course the organisation has', async () => {
+    mockApi()
+    const { wrapper } = await discover()
     await openWindow(wrapper, 'Redden in open water')
+    expect(wrapper.find('[data-test="library-details"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="already-taken-over"]').text()).toBe('Al overgenomen')
+    expect(wrapper.get('[data-test="view-taken-over"]').attributes('href')).toBe('/course-library?tab=taken-over&open=31')
+    expect(wrapper.find('[data-test="add-course"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('takes a course over after the confirmation, and marks it on the card and in the count', async () => {
+    const posts = () => globalThis.fetch.mock.calls.filter(([url, options]) => url === '/api/organisation/course-references' && options?.method === 'POST')
+    mockApi({
+      extra: (url, options) =>
+        url === '/api/organisation/course-references' && options.method === 'POST'
+          ? jsonResponse(201, { ...REF, courseId: 41, name: 'Duiken', owner: { id: 5, name: 'Reddingsbrigade Zuid' } })
+          : null,
+    })
+    const { wrapper } = await discover()
+    await openWindow(wrapper, 'Duiken')
     await wrapper.get('[data-test="add-course"]').trigger('click')
     expect(ui.confirm.title).toBe('Cursus toevoegen aan jouw organisatie?')
-    expect(ui.confirm.body).toContain('van Brandweer Noord komt bij jouw cursussen en wordt te downloaden op de VR-brillen')
-    // Changed by specs/011: a taken-over course can be adapted as an own copy.
-    expect(ui.confirm.body).toContain('De cursus blijft van Brandweer Noord. Wil je hem aanpassen, dan maak je later een eigen kopie.')
-    expect(ui.confirm.body.toLowerCase()).not.toContain('verwijzing')
+    expect(ui.confirm.body).toContain('van Reddingsbrigade Zuid komt bij jouw cursussen')
     await answer(false)
     expect(posts()).toEqual([])
-
     await wrapper.get('[data-test="add-course"]').trigger('click')
     await answer(true)
-    expect(JSON.parse(posts()[0][1].body)).toEqual({ courseId: 11 })
+    expect(JSON.parse(posts()[0][1].body)).toEqual({ courseId: 41 })
     expect(ui.toasts.map((t) => t.message)).toContain('Cursus toegevoegd aan jouw cursussen')
     expect(wrapper.find('[data-test="add-course"]').exists()).toBe(false)
-    expect(wrapper.findAll('[data-test="course-added"]').length).toBeGreaterThan(0)
+    expect(libraryCards(wrapper)[0].find('[data-test="already-taken-over"]').exists()).toBe(true)
+    expect(tabButton(wrapper, 'taken-over').get('[data-test="tab-count"]').text()).toBe('2')
+    wrapper.unmount()
   })
 
   it('shows the hint when the organisation already has an own copy (specs/011 FR-021)', async () => {
-    vi.mocked(getLibraryCourse).mockImplementation(async (id) => ({ ...COURSES.find((c) => c.id === id), hasCopy: id === 11 }))
-    const wrapper = await mountView()
-    await openWindow(wrapper, 'Redden in open water')
+    mockApi()
+    vi.mocked(getLibraryCourse).mockImplementation(async (id) => ({ ...SHARED.find((c) => c.id === id), hasCopy: true }))
+    const { wrapper } = await discover()
+    await openWindow(wrapper, 'Duiken')
     expect(wrapper.get('[data-test="has-copy-hint"]').text()).toBe('Jullie hebben al een aangepaste kopie van deze cursus.')
-    expect(wrapper.find('[data-test="add-course"]').exists()).toBe(true)
-    expect(wrapper.text().toLowerCase()).not.toContain('verwijzing')
+    wrapper.unmount()
   })
 
-  it('shows no hint without an own copy', async () => {
-    const wrapper = await mountView()
-    await openWindow(wrapper, 'Redden in open water')
-    expect(wrapper.find('[data-test="has-copy-hint"]').exists()).toBe(false)
-  })
-
-  it('reloads the library when the course is no longer available', async () => {
-    globalThis.fetch.mockImplementation(async () => jsonResponse(404, { error: { code: 'not_found', message: 'Niet gevonden.' } }))
-    const wrapper = await mountView()
-    await openWindow(wrapper, 'Redden in open water')
+  it('reloads the list when the course is no longer available on taking over', async () => {
+    mockApi({
+      extra: (url, options) =>
+        url === '/api/organisation/course-references' && options.method === 'POST' ? jsonResponse(404, { error: { code: 'not_found', message: 'Niet gevonden.' } }) : null,
+    })
+    const { wrapper } = await discover()
+    await openWindow(wrapper, 'Duiken')
     await wrapper.get('[data-test="add-course"]').trigger('click')
     await answer(true)
     expect(ui.toasts.map((t) => t.message)).toContain('Deze cursus is niet meer beschikbaar.')
     expect(vi.mocked(listLibraryCourses)).toHaveBeenCalledTimes(2)
-  })
-
-  it('shows "Toegevoegd" instead of the button for a course already taken over', async () => {
-    const taken = COURSES.map((c) => (c.id === 11 ? { ...c, takenOver: true } : c))
-    vi.mocked(listLibraryCourses).mockResolvedValue(taken)
-    vi.mocked(getLibraryCourse).mockImplementation(async (id) => taken.find((c) => c.id === id))
-    const wrapper = await mountView()
-    expect(cards(wrapper)[1].find('[data-test="course-added"]').exists()).toBe(true)
-    await openWindow(wrapper, 'Redden in open water')
-    expect(wrapper.find('[data-test="add-course"]').exists()).toBe(false)
-    expect(wrapper.find('[data-test="view-taken-over"]').exists()).toBe(true)
-  })
-
-  it('shows the owner who took a course over, and no button', async () => {
-    const own = COURSES.map((c) => (c.id === 12 ? { ...c, receivers: [{ id: 4, name: 'Brandweer Noord' }] } : c))
-    vi.mocked(getLibraryCourse).mockImplementation(async (id) => own.find((c) => c.id === id))
-    const wrapper = await mountView()
-    await openWindow(wrapper, 'Duiken')
-    expect(wrapper.get('[data-test="details-receivers"]').text()).toBe('1 organisatie: Brandweer Noord')
-    expect(wrapper.find('[data-test="add-course"]').exists()).toBe(false)
-  })
-})
-
-describe('type of a course in the library (specs/012 FR-013)', () => {
-  it('shows "360°" or "Plat" and filters on the type, cleared with the other filters', async () => {
-    const wrapper = await mountView()
-    expect(cards(wrapper).map((c) => c.find('[data-test="video-mode"]').text())).toEqual(['360°', 'Plat'])
-    await wrapper.find('[data-test="video-mode-filter"]').setValue('flat')
-    expect(cards(wrapper).map((c) => c.find('.name').text())).toEqual(['Redden in open water'])
-    await wrapper.find('[data-test="video-mode-filter"]').setValue('360')
-    await wrapper.find('[data-test="ownership-others"]').trigger('click')
-    expect(cards(wrapper)).toHaveLength(0)
-    const clear = wrapper.findAll('button').find((b) => /wissen/i.test(b.text()))
-    await clear.trigger('click')
-    expect(wrapper.find('[data-test="video-mode-filter"]').element.value).toBe('all')
-    expect(cards(wrapper)).toHaveLength(2)
+    wrapper.unmount()
   })
 })

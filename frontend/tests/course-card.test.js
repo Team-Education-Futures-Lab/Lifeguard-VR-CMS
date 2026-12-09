@@ -1,0 +1,207 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import CourseCard from '../src/components/CourseCard.vue'
+import { defaultStyle } from '../src/config/defaultStyle'
+import { countsText, fromLibraryCourse, fromOwnCourse, fromReference } from '../src/lib/courseCard'
+
+// The card of the course overview (specs/015 contracts/ui.md § Kaart, data-model.md § Kaartobject).
+
+const OWN = { id: 12, name: 'Redden', description: 'Over redden.', videoMode: '360', thumbnailUrl: '/t.jpg', videoStepCount: 2, questionStepCount: 1, basedOn: null }
+const REFERENCE = {
+  courseId: 40,
+  name: 'Stroming',
+  description: 'Over stroming.',
+  videoMode: 'flat',
+  owner: { id: 4, name: 'Brandweer Noord', logoUrl: '/media/logos/noord.png' },
+  version: { versionNumber: 2, publishedAt: '2026-11-20T10:00:00.000Z', stepCount: 4, videoCount: 1, videoStepCount: 3, questionStepCount: 1 },
+  thumbnailUrl: '/r.jpg',
+}
+
+describe('lib/courseCard', () => {
+  it('counts like the rest of the app, with a curly apostrophe', () => {
+    expect(countsText(1, 1)).toBe('1 video · 1 vraag')
+    expect(countsText(2, 3)).toBe('2 video’s · 3 vragen')
+    expect(countsText(0, 0)).toBe('0 video’s · 0 vragen')
+  })
+
+  it('makes the card of an own course', () => {
+    expect(fromOwnCourse(OWN, { logoUrl: '/media/logos/eigen.png', organisationName: 'Zwembad B' })).toEqual({
+      kind: 'own',
+      name: 'Redden',
+      videoMode: '360',
+      origin: 'Eigen',
+      icon: 'building',
+      thumbnailUrl: '/t.jpg',
+      logoUrl: '/media/logos/eigen.png',
+      logoAlt: 'Logo Zwembad B',
+      description: 'Over redden.',
+      videoStepCount: 2,
+      questionStepCount: 1,
+    })
+  })
+
+  it('makes the card of an own copy', () => {
+    const card = fromOwnCourse({ ...OWN, basedOn: { courseName: 'Stroming', ownerName: 'Brandweer Noord' } }, {})
+    expect(card).toMatchObject({ kind: 'copy', origin: 'Gebaseerd op Stroming van Brandweer Noord', icon: 'copy', logoUrl: defaultStyle.logoUrl })
+  })
+
+  it('makes the card of a taken-over course from its chosen version', () => {
+    expect(fromReference(REFERENCE)).toEqual({
+      kind: 'takenOver',
+      name: 'Stroming',
+      videoMode: 'flat',
+      origin: 'Overgenomen van Brandweer Noord',
+      owner: { id: 4, name: 'Brandweer Noord' },
+      icon: 'link',
+      thumbnailUrl: '/r.jpg',
+      logoUrl: '/media/logos/noord.png',
+      logoAlt: 'Logo Brandweer Noord',
+      description: 'Over stroming.',
+      videoStepCount: 3,
+      questionStepCount: 1,
+    })
+  })
+
+  it('uses the default logo when the owner has none or no longer exists', () => {
+    expect(fromReference({ ...REFERENCE, owner: { ...REFERENCE.owner, logoUrl: null } }).logoUrl).toBe(defaultStyle.logoUrl)
+  })
+})
+
+async function mountCard(card, { to = null, slots = {}, props = {} } = {}) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/courses', component: { template: '<div />' } },
+      { path: '/courses/:id', component: { template: '<div />' } },
+    ],
+  })
+  await router.push('/courses')
+  const wrapper = mount(CourseCard, { props: { card, to, ...props }, slots, global: { plugins: [router] }, attachTo: document.body })
+  await flushPromises()
+  return { wrapper, router }
+}
+
+describe('CourseCard', () => {
+  it('shows thumbnail with name and origin, logo, status and description, in this order', async () => {
+    const { wrapper } = await mountCard(fromOwnCourse(OWN, { logoUrl: '/media/logos/eigen.png', organisationName: 'Zwembad B' }), {
+      to: '/courses/12',
+      slots: { status: '<span class="status-slot">Concept</span>', meta: '<span class="meta-slot">bewerkt nu</span>' },
+    })
+    const parts = wrapper.get('.course-card').element.children
+    expect([...parts].map((el) => el.className)).toEqual(['cc-media', 'cc-logo', 'cc-status', 'cc-description', 'cc-actions'])
+    expect(wrapper.get('.cc-thumb').attributes('src')).toBe('/t.jpg')
+    expect(wrapper.get('.cc-main').text()).toBe('Redden')
+    expect(wrapper.get('[data-test="origin"]').text()).toBe('Eigen')
+    expect(wrapper.get('[data-test="owner-logo"]').attributes()).toMatchObject({ src: '/media/logos/eigen.png', alt: 'Logo Zwembad B' })
+    expect(wrapper.get('.cc-status').text()).toContain('Concept')
+    expect(wrapper.get('[data-test="course-counts"]').text()).toBe('2 video’s · 1 vraag')
+    expect(wrapper.find('.meta-slot').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('links the description to the main element and shows it in full as tooltip', async () => {
+    const { wrapper } = await mountCard(fromOwnCourse(OWN), { to: '/courses/12' })
+    const text = wrapper.get('[data-test="course-description-text"]')
+    expect(text.attributes('title')).toBe('Over redden.')
+    expect(wrapper.get('.cc-main').attributes('aria-describedby')).toBe(text.attributes('id'))
+    expect(wrapper.get('.cc-tip').text()).toBe('Over redden.')
+    wrapper.unmount()
+  })
+
+  it('opens the link on a click anywhere on the card', async () => {
+    const { wrapper, router } = await mountCard(fromOwnCourse(OWN), { to: '/courses/12' })
+    expect(wrapper.get('.cc-main').element.tagName).toBe('A')
+    await wrapper.get('.cc-description').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/courses/12')
+    wrapper.unmount()
+  })
+
+  it('without a link, has exactly one button and emits open', async () => {
+    const { wrapper } = await mountCard(fromReference(REFERENCE))
+    expect(wrapper.findAll('button')).toHaveLength(1)
+    await wrapper.get('.cc-logo').trigger('click')
+    await wrapper.get('button').trigger('click')
+    expect(wrapper.emitted('open')).toHaveLength(2)
+    wrapper.unmount()
+  })
+
+  it('does not open from a button in the actions', async () => {
+    const { wrapper, router } = await mountCard(fromOwnCourse(OWN), {
+      to: '/courses/12',
+      slots: { actions: '<button class="icon-btn" title="Verwijderen">x</button>' },
+    })
+    await wrapper.get('[title="Verwijderen"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/courses')
+    wrapper.unmount()
+  })
+
+  it('shows the placeholder without a thumbnail and after a load error', async () => {
+    const { wrapper } = await mountCard(fromOwnCourse({ ...OWN, thumbnailUrl: null }), { to: '/courses/12' })
+    expect(wrapper.find('[data-test="thumbnail-placeholder"]').exists()).toBe(true)
+    await wrapper.setProps({ card: fromOwnCourse(OWN) })
+    await wrapper.get('img.cc-thumb').trigger('error')
+    expect(wrapper.find('[data-test="thumbnail-placeholder"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('falls back to the default logo when the logo does not load', async () => {
+    const { wrapper } = await mountCard(fromReference(REFERENCE))
+    await wrapper.get('[data-test="owner-logo"]').trigger('error')
+    expect(wrapper.get('[data-test="owner-logo"]').attributes('src')).toBe(defaultStyle.logoUrl)
+    wrapper.unmount()
+  })
+
+  it('keeps the origin text free of the icon, with the data-test of its kind', async () => {
+    const { wrapper } = await mountCard(fromReference(REFERENCE))
+    expect(wrapper.get('[data-test="taken-over-pill"]').text()).toBe('Overgenomen van Brandweer Noord')
+    wrapper.unmount()
+    const copy = await mountCard(fromOwnCourse({ ...OWN, basedOn: { courseName: 'Stroming', ownerName: 'Brandweer Noord' } }), { to: '/courses/12' })
+    expect(copy.wrapper.get('[data-test="based-on"]').text()).toBe('Gebaseerd op Stroming van Brandweer Noord')
+    copy.wrapper.unmount()
+  })
+})
+
+// A shared course in "Ontdekken" gets the same card (specs/016 FR-010, FR-011).
+describe('a shared course as a card (specs/016)', () => {
+  const SHARED = {
+    id: 31,
+    name: 'Redden in open water',
+    description: 'Over open water.',
+    owner: { id: 4, name: 'Brandweer Noord', isOwn: false, logoUrl: '/media/logos/noord.png' },
+    videoMode: 'flat',
+    thumbnailUrl: '/api/organisation/course-library/31/thumbnail',
+    videoStepCount: 2,
+    questionStepCount: 1,
+  }
+
+  it('maps the course with owner, logo and counts, and falls back to the default logo', () => {
+    expect(fromLibraryCourse(SHARED)).toMatchObject({
+      kind: 'shared',
+      origin: 'Gedeeld door Brandweer Noord',
+      owner: { id: 4, name: 'Brandweer Noord' },
+      icon: 'globe',
+      logoUrl: '/media/logos/noord.png',
+      logoAlt: 'Logo Brandweer Noord',
+      videoStepCount: 2,
+      questionStepCount: 1,
+    })
+    expect(fromLibraryCourse({ ...SHARED, owner: { ...SHARED.owner, logoUrl: null } }).logoUrl).toBe(defaultStyle.logoUrl)
+    expect(fromLibraryCourse({ ...SHARED, description: null, videoStepCount: undefined }).description).toBe('')
+  })
+
+  it('makes the origin a button that filters on the owner, only with ownerFilter', async () => {
+    const { wrapper } = await mountCard(fromLibraryCourse(SHARED), { props: { ownerFilter: true } })
+    expect(wrapper.get('[data-test="shared-by"]').text()).toBe('Gedeeld door Brandweer Noord')
+    await wrapper.get('.cc-origin-filter').trigger('click')
+    expect(wrapper.emitted('filter-owner')).toEqual([[{ id: 4, name: 'Brandweer Noord' }]])
+    expect(wrapper.emitted('open')).toBeUndefined()
+    wrapper.unmount()
+
+    const plain = await mountCard(fromLibraryCourse(SHARED))
+    expect(plain.wrapper.find('.cc-origin-filter').exists()).toBe(false)
+    plain.wrapper.unmount()
+  })
+})

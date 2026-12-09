@@ -6,11 +6,12 @@ import OrganisationLayout from './components/OrganisationLayout.vue'
 import AdminLoginView from './views/AdminLoginView.vue'
 import LoginView from './views/LoginView.vue'
 import StyleSettingsView from './views/StyleSettingsView.vue'
-import CoursesView from './views/CoursesView.vue'
 import EditorView from './views/EditorView.vue'
 import CourseLibraryView from './views/CourseLibraryView.vue'
 import VideosView from './views/VideosView.vue'
 import QuestLinkView from './views/QuestLinkView.vue'
+import ClassroomListView from './views/ClassroomListView.vue'
+import ClassroomScreenView from './views/ClassroomScreenView.vue'
 import ActionLogView from './views/admin/ActionLogView.vue'
 import AdminVideosView from './views/admin/AdminVideosView.vue'
 import OrganisationFormView from './views/admin/OrganisationFormView.vue'
@@ -37,15 +38,17 @@ export const routes = [
     component: OrganisationLayout,
     meta: { requiresOrganisation: true },
     children: [
-      // No start page: an organisation starts at its courses (backlog, manual test 2026-11-27).
-      { path: '', redirect: '/courses' },
-      // Course and video screens are still the browser-only prototype (outside this feature).
-      { path: 'courses', component: CoursesView },
+      // No start page: an organisation starts at its own courses in the course library (specs/016 FR-004).
+      { path: '', redirect: '/course-library' },
+      // The former page "Cursussen" is the tab "Mijn cursussen" now; old links keep working (specs/016 FR-010).
+      { path: 'courses', redirect: { path: '/course-library', query: { tab: 'mine' } } },
       { path: 'courses/:id', component: EditorView, props: true },
       { path: 'course-library', component: CourseLibraryView },
       { path: 'videos', component: VideosView },
       { path: 'settings/style', component: StyleSettingsView },
       { path: 'quest', component: QuestLinkView },
+      { path: 'classroom', component: ClassroomListView },
+      { path: 'classroom/:sessionId', component: ClassroomScreenView, props: true },
       { path: 'organisation', redirect: '/settings/style' },
     ],
   },
@@ -71,7 +74,7 @@ export function installGuards(router) {
     if (requiresOrganisation && auth.role !== 'organisation') return { path: '/login', query: loginQuery }
     if (to.meta.guestOnly) {
       if (to.path === '/admin/login' && auth.role === 'admin') return '/admin'
-      if (to.path === '/login' && auth.role === 'organisation') return '/courses'
+      if (to.path === '/login' && auth.role === 'organisation') return '/course-library'
     }
   })
 

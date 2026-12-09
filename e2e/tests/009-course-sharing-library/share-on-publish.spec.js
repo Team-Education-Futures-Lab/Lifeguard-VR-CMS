@@ -44,7 +44,7 @@ test('US1 + US3: delen bij publiceren, met de waarschuwing', async ({ browser })
   // Een andere organisatie ziet de cursus in de cursusbibliotheek.
   const other = await t.organisation({ name: uniqueName('E2E-009-1-andere') });
   const otherPage = await t.pageAs(browser, other.loginCode);
-  await otherPage.goto('/course-library');
+  await otherPage.goto('/course-library?tab=discover');
   await expect(libraryCard(otherPage, course.name)).toBeVisible();
 
   // Een tekstwijziging opnieuw publiceren: geen nieuwe waarschuwing (geen nieuwe beperkte video), "Algemeen

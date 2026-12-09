@@ -40,6 +40,7 @@ const P = {
   restart: 'M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5',
   skip: 'M5 5v14l9-7zM18 5v14',
   building: 'M4 21V4h11v17M15 9h5v12M8 8h3M8 12h3M8 16h3M3 21h18',
+  menu: 'M4 6h16M4 12h16M4 18h16',
 }
 </script>
 

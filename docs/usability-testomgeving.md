@@ -14,7 +14,7 @@ commando terug te zetten is. De ontwikkelomgeving blijft er helemaal buiten.
 - Alleen de poorten zouden botsen (beide willen 80 en 443). `docker-compose.usability.yml`
   zet de testomgeving daarom op **https://localhost:8443**. Dev en test kunnen tegelijk draaien.
 - De app-versie ligt vast: de images worden één keer gebouwd. Code die je daarna wijzigt,
-  komt pas in de testomgeving met `start-test.bat --build`.
+  komt pas in de testomgeving met `start-test.bat --build` (of `klaarzetten-test.bat`).
 
 ## De scripts
 
@@ -23,13 +23,25 @@ opdrachtprompt worden gestart.
 
 | Script | Wat het doet |
 | --- | --- |
-| `start-test.bat` | Start de testomgeving en werkt de databasestructuur bij als dat nodig is. |
+| `start-test.bat` | Start de testomgeving en werkt de databasestructuur bij als dat nodig is. Met `--build` komt de huidige code erin. |
 | `stop-test.bat` | Stopt de testomgeving; alle gegevens blijven bewaard. |
-| `snapshot-test.bat` | Legt de huidige toestand vast als nieuwe snapshot (`v1`, `v2`, …; een eigen naam kan met `snapshot-test.bat v3`). |
-| `reset-test.bat` | Zet de testomgeving terug naar de actieve snapshot. |
-| `verify-test.bat` | Controleert of de testomgeving exact gelijk is aan de snapshot. |
-| `maak-beheerder-test.bat` | Maakt een beheeraccount aan in de testomgeving. |
-| `vul-videos-test.bat` | Voegt ±500 vulvideo's toe (unieke namen, willekeurig openbaar/selectief/privé; de helft bij Yonder). Eén keer uitvoeren: elke keer komen er video's bij. De vulvideo's hebben een grijze thumbnail en spelen niet af. |
+| `klaarzetten-test.bat` | Wist de testomgeving (niet de snapshots), bouwt de app met de huidige code, maakt het beheeraccount `beheer` (je typt het wachtwoord twee keer) en vult de begintoestand met `backend/scripts/seed-usability-test.js` (zie hieronder). |
+| `snapshot-test.bat` | Legt de huidige toestand vast als nieuwe snapshot (`snapshot-test.bat start`; zonder naam kiest hij `v1`, `v2`, …). |
+| `reset-test.bat` | Zet de testomgeving terug naar een snapshot (`reset-test.bat start /y`). |
+| `verify-test.bat` | Controleert of de testomgeving exact gelijk is aan de actieve snapshot. |
+
+### klaarzetten-test.bat (alles opnieuw)
+
+1. Vraagt ter bevestiging J/N.
+2. Gooit de testomgeving weg (`docker compose -p usability down -v`): containers, database,
+   logo's en video's. De snapshots in `snapshots-usability\` blijven.
+3. Bouwt de app met de huidige code, start hem en maakt de database aan.
+4. Maakt het beheeraccount `beheer`; je typt het wachtwoord twee keer (je ziet niets verschijnen).
+5. Vult de begintoestand (zie "Begintoestand december 2026"), via dezelfde code als het CMS zelf.
+
+Alleen nodig als je helemaal opnieuw wilt beginnen, bijvoorbeeld na nieuwe code met een
+databasemigratie. Daarna moet je de eigen cursussen opnieuw maken en de snapshots `start` en
+`reserve` opnieuw maken (met een nieuwe naam, want een bestaande snapshot wordt nooit overschreven).
 
 ### snapshot-test.bat (een momentopname maken)
 
@@ -42,13 +54,12 @@ opdrachtprompt worden gestart.
    horen niet bij de begintoestand en worden overgeslagen.
 5. Start de app weer en onthoudt deze snapshot als de *actieve* snapshot.
 
-Elke snapshot krijgt een versienaam (`snapshot-v1`, `snapshot-v2`, ...) in de map
-`snapshots-usability\`. Een bestaande versie wordt nooit overschreven, zodat je altijd terug
-kunt naar een eerdere versie.
+Elke snapshot staat in `snapshots-usability\snapshot-<naam>\`. Een bestaande naam wordt nooit
+overschreven, zodat je altijd terug kunt naar een eerdere toestand.
 
 ### reset-test.bat (terugzetten)
 
-1. Vraagt ter bevestiging J/N (overslaan met `reset-test.bat /y`).
+1. Vraagt ter bevestiging J/N (overslaan met `/y`).
 2. Zet de app even stil.
 3. Gooit de database van de testomgeving helemaal weg en bouwt hem opnieuw op uit
    `database.sql`. Alles wat een tester heeft aangemaakt, gewijzigd of verwijderd is daarna
@@ -56,9 +67,10 @@ kunt naar een eerdere versie.
 4. Maakt de opslag voor logo's en video's helemaal leeg en zet de bestanden uit de snapshot
    terug. Een logo of video die de tester heeft geüpload, is daarna weg; een verwijderde
    video is terug.
-5. Start de app weer.
+5. Start de app weer. De gekozen snapshot wordt de actieve snapshot.
 
-Met `reset-test.bat v1` ga je naar een specifieke versie; die wordt dan de actieve snapshot.
+Noem altijd de naam (`reset-test.bat start /y`): na `reset-test.bat reserve` is `reserve` de
+actieve snapshot, en zonder naam zou de volgende reset die terugzetten.
 
 ### verify-test.bat (controleren)
 
@@ -66,129 +78,78 @@ Maakt een nieuwe database-dump en vergelijkt die byte voor byte met de dump in d
 Van elk logo-, video- en thumbnailbestand berekent het een vingerafdruk (MD5) en vergelijkt
 die met de bestanden in de snapshot. Uitkomst: "identiek" of een lijst met verschillen.
 
-## Gemeten (test met 1 organisatie, 30 video's, 5 cursussen, 1 logo)
+## Gemeten
 
-- Snapshot maken: ongeveer 8–9 seconden.
-- Reset: 8–12 seconden. Met echte, grote videobestanden duurt stap 4 langer (de bestanden
-  worden gekopieerd); meet dit opnieuw met je eigen begintoestand.
-- Na een reset gaf `verify-test.bat` "identiek" voor database, logo's en video's.
-- Met 600 vulvideo's (1200 bestanden): snapshot 8 seconden, reset 9 seconden, daarna identiek.
+- Snapshot maken: ongeveer 5–9 seconden (meer met grote echte video's).
+- Reset naar `start` (met de echte video's, ±670 MB): 12 seconden.
 - Na een reset is iedereen uitgelogd. Een open tabblad toont bij de volgende actie
   "Je sessie is verlopen. Log opnieuw in."; de tester moet dus opnieuw inloggen.
 
-## Begintoestand (11-11-2026)
+## Begintoestand december 2026 (CMS → VR → beheer)
 
-Uitgelezen uit `snapshots-usability\snapshot-v1\database.sql`, plus één wijziging daarna: de
-taakvideo's en cursussen zijn van Mindlabs naar Nationale raad zwemveiligheid verplaatst (zie
-open punten). Die wijziging zit nog niet in een snapshot.
+Voor de test in drie delen: de tester maakt in het CMS een cursus, speelt die op de Quest, en doet
+daarna een paar dingen als beheerder. De wachtwoorden zijn testwaarden voor deze laptop en staan
+in het testplan.
 
-### Accounts
+| Organisatie | Code | Inhoud |
+| --- | --- | --- |
+| **Yonder kopgroep** | `YONDER-KOPGROEP` | Organisatie van de tester; geen video's of cursussen |
+| Zwembad Veenendaal | `ZWEMBAD-VEENENDAAL` | 2 cursussen, 10 video's (taak 1.6: hiermee deelt de tester) |
+| Zwembad Oosterhout | `ZWEMBAD-OOSTERHOUT` | 2 cursussen, 9 video's |
+| Zwemschool Spetter | `ZWEMSCHOOL-SPETTER` | 1 cursus, 6 video's |
+| Reddingsbrigade Kustwacht Zuid | `REDDINGSBRIGADE-KUSTWACHT-ZUID` | 2 cursussen (één plat), 9 video's |
+| ROC Sport en Bewegen | `ROC-SPORT-EN-BEWEGEN` | 1 cursus, 6 video's |
+| Zwembad De Hoven | `ZWEMBAD-DE-HOVEN` | 2 cursussen, 9 video's, plus de echte cursus **Kinderen in het grote bad** (taak 1.5) |
 
-De wachtwoorden zijn testwaarden en gelden alleen in deze lokale testomgeving.
+- Alle cursussen en video's van de andere organisaties zijn gepubliceerd en "Algemeen beschikbaar".
+- De cursussen uit het vulscript: startvideo → vraag met drie antwoorden (het eerste goed, met
+  feedback) → per antwoord een eindvideo. Die video's spelen niet af; de thumbnails zijn gekleurde
+  vlakken. Alleen "Kinderen in het grote bad" heeft echte video's.
 
-| Account | Inloggen op | Gebruikersnaam / organisatiecode | Wachtwoord | Gebruik |
-| --- | --- | --- | --- | --- |
-| Beheerder | https://localhost:8443/admin/login | `beheer` | `Beheerwachtwoord` | Onderzoeker; taken in de beheeromgeving |
-| Organisatie | https://localhost:8443/login | `NATIONALE-RAAD-ZWEMVEILIGHEID` | `Test123456` | Account van de tester |
+### Snapshots
 
-### Organisaties (12, geen verwijderd)
+| Snapshot | Wat erin staat | Wanneer gebruiken |
+| --- | --- | --- |
+| `start` | De begintoestand hierboven | Vóór elke tester: `reset-test.bat start /y` |
+| `reserve` | Als `start`, plus bij Yonder kopgroep de video's en de gepubliceerde cursus "Gevaren rondom het zwembad" (alleen eigen organisatie), dus de toestand na taak 1.4 | Loopt een tester vast bij taak 1.2–1.4: `reset-test.bat reserve /y`, tester logt opnieuw in en gaat verder met 1.5 |
+| `gevuld` | Alleen wat het vulscript maakt, zonder "Kinderen in het grote bad" | Als je de eigen cursussen opnieuw wilt maken |
 
-Alle organisaties hebben het wachtwoord `Test123456`.
-
-| Organisatie | Organisatiecode | Video's | Rol in de test |
-| --- | --- | --- | --- |
-| Nationale raad zwemveiligheid | NATIONALE-RAAD-ZWEMVEILIGHEID | 34 (23 vul + 11 taakvideo's) | Account van de tester; eigenaar van de taakvideo's en de cursussen |
-| Yonder sport en beweging | YONDER-SPORT-EN-BEWEGING | 250 | Tester past de naam aan; organisatie met veel video's |
-| Mindlabs | MINDLABS | 23 | Vulorganisatie |
-| Fontys hogeschool | FONTYS-HOGESCHOOL | 23 | Vulorganisatie |
-| Futures-lab | FUTURES-LAB | 23 | Vulorganisatie |
-| Avans hogeschool | AVANS-HOGESCHOOL | 23 | Vulorganisatie |
-| Zwembad veenendaal | ZWEMBAD-VEENENDAAL | 23 | Vulorganisatie |
-| zwembad Oosterhout | ZWEMBAD-OOSTERHOUT | 23 | Vulorganisatie |
-| Basischool de Westhoek | BASISCHOOL-DE-WESTHOEK | 23 | Vulorganisatie |
-| Basischool de Rups | BASISCHOOL-DE-RUPS | 22 | Vulorganisatie |
-| Basisschool de regenboog | BASISSCHOOL-DE-REGENBOOG | 22 | Vulorganisatie |
-| Basisschool de regentes | BASISSCHOOL-DE-REGENTES | 22 | Vulorganisatie |
-
-### Video's (511, geen verwijderd)
-
-- **500 vulvideo's** uit `vul-videos-test.bat`: namen als "Kind onder water - peuterbad
-  (avondsituatie)", willekeurig openbaar, selectief of privé, met grijze thumbnail; ze spelen
-  niet af.
-- **11 taakvideo's**, alle van **Nationale raad zwemveiligheid** en **privé** ("Alleen eigen organisatie"), elk 2 s:
-
-| Groep | Video's |
-| --- | --- |
-| Taak 1, "Hulp in het diepe" | introductie · je springt meteen in · je slaat eerst alarm · je blijft kijken · afloop goed · afloop slecht |
-| Bestaande cursus, "Toezicht bij de glijbaan" | overzicht · botsing onderaan · rustig ingrijpen |
-| Half afgemaakte cursus, "Reanimatie aan de badrand" | melding · AED halen |
-
-### Cursussen (2, beide concept, beide van Nationale raad zwemveiligheid)
-
-**Toezicht bij de glijbaan** (bestaande cursus om aan te passen)
-
-```text
-[Start] Video "overzicht"
-   └─ Vraag "Je ziet dat het fout gaat bij de glijbaan…"
-        A "Ik grijp in" (goed) ─→ Video "rustig ingrijpen"   (einde)
-        B "Ik wacht af"        ─→ Video "botsing onderaan"   (einde)
-```
-
-**Reanimatie aan de badrand** (half afgemaakte cursus)
-
-```text
-(geen startonderdeel)
-Video "melding"
-   └─ Vraag "Wat doe je met deze melding?"
-        A "Je doet niks" (goed)         ─→ Video "AED halen"
-        B "Je gaat meteen de AED halen" ─→ video-onderdeel zonder video
-```
-
-### Huisstijl
-
-Geen enkele organisatie heeft een eigen huisstijl: overal staan de standaardkleuren en het
-standaardlogo.
-
-### Open punten bij snapshot v1
-
-Controleren en zo nodig herstellen, daarna een nieuwe snapshot (`v2`):
-
-- [x] **Taakvideo's en cursussen stonden bij Mindlabs, privé.** De tester logt in als Nationale
-  raad zwemveiligheid en ziet ze dan niet: cursussen zijn per organisatie en privévideo's zijn
-  alleen voor de eigenaar. **Besloten:** de tester blijft Nationale raad zwemveiligheid; de 11
-  taakvideo's en beide cursussen zijn op 11-11-2026 in de database verplaatst (eigenaar van
-  video 501–511 en van cursus 1 en 2 van Mindlabs naar Nationale raad zwemveiligheid). Ingelogd
-  als de tester: beide cursussen staan in de lijst, de 11 video's zijn eigen video's (266
-  zichtbaar in totaal) en alle video's in de cursussen zijn beschikbaar. Vastleggen in `v2`.
-- [ ] **Tussenversies van de cursus uit taak 1** ("Hulp in het diepe") ontbreken; de video's
-  zijn er wel.
-- [ ] **Een paar cursussen om er één van te verwijderen** ontbreken.
-- [ ] **Oude huisstijl** (oude kleuren en oud logo) is niet ingesteld bij de organisatie van de
-  tester.
-- [ ] **Half afgemaakte cursus:** antwoord A "Je doet niks" is als goed gemarkeerd en B "Je gaat
-  meteen de AED halen" als fout. Klopt dat, of moet het andersom?
-- [ ] **Tikfouten in de beschrijvingen** die testers te zien krijgen: "word" (wordt),
-  "curus" (cursus), "reainamite" (reanimatie).
-- [ ] *(Optioneel)* Taakvideo's van andere organisaties ("Hulp in het diepe: beeld vanaf de
-  kant" van Yonder, algemeen beschikbaar; "Hulp in het diepe: onderwateropname" van Zwembad
-  veenendaal, selectief voor Nationale raad zwemveiligheid), om te zien of de tester gedeelde
-  video's vindt.
+Een reservecursus bij een andere organisatie werkt niet: overnemen geeft een cursus die je niet
+kunt wijzigen, en een aangepaste kopie kan niet gedeeld worden (spec 011 FR-013), dus taak 1.6 en
+1.7 lukken dan niet. Daarom is de reserve een snapshot.
 
 ## Werkwijze tijdens het onderzoek
 
-Eenmalig:
+Vóór de testdag (gedaan op 08-12-2026):
 
-1. `start-test.bat` en daarna `maak-beheerder-test.bat`.
-2. `vul-videos-test.bat` (één keer) en daarna de begintoestand aanvullen via het CMS op
-   https://localhost:8443.
-3. `snapshot-test.bat` (kiest zelf `v1`, `v2`, …), daarna `verify-test.bat` ter controle.
+1. `klaarzetten-test.bat`.
+2. Als Zwembad De Hoven de cursus "Kinderen in het grote bad" maken en publiceren (algemeen beschikbaar).
+3. `snapshot-test.bat start`.
+4. Als Yonder kopgroep taak 1.2–1.4 zelf doen, dan `snapshot-test.bat reserve`.
+5. `reset-test.bat start /y`.
+
+Op de testdag:
+
+1. Docker Desktop starten, dan `start-test.bat` (niet `klaarzetten-test.bat`: die wist alles).
+2. `reset-test.bat start /y`.
+3. Quest met USB aansluiten en `adb reverse tcp:8443 tcp:8443`.
 
 Per tester:
 
-1. `reset-test.bat /y`.
-2. Browser opschonen (zie hieronder) en inloggen of het inlogscherm klaarzetten.
+1. `reset-test.bat start /y`.
+2. Browser opschonen (zie hieronder) en het inlogscherm `https://localhost:8443/login` klaarzetten.
+3. Quest: `adb shell pm clear com.Futureslab.LifeGuardVRDEV` (koppeling en downloads weg), en met
+   `adb reverse --list` controleren dat `tcp:8443 tcp:8443` er nog staat.
 
-Midden in een test: `reset-test.bat /y`, de tester logt opnieuw in.
+Midden in een test vastgelopen bij taak 1.2–1.4: `reset-test.bat reserve /y`, de tester logt
+opnieuw in.
+
+Quest: Development Build met `ServerSettings.Local` naar `https://localhost:8443` en de vingerafdruk
+van `nginx/certs/server.crt` (dezelfde als voor de ontwikkelomgeving). Op de Quest is `localhost` de
+bril zelf, dus de poort gaat met `adb reverse tcp:8443 tcp:8443` naar de laptop. Het enige verschil
+met het normale ontwikkelen is de poort: daar is het `adb reverse tcp:443 tcp:443`. De doorsturing
+werkt alleen zolang de Quest met USB aan de laptop zit; na loskoppelen of een herstart van de bril
+het commando opnieuw uitvoeren.
 
 ## Wat de reset níet terugzet
 
@@ -198,6 +159,8 @@ Midden in een test: `reset-test.bat /y`, de tester logt opnieuw in.
   `localhost:8443` (of het hele profiel). Accepteer de certificaatwaarschuwing vooraf in dat
   profiel, zodat de tester die niet ziet.
 - **De bestanden op het bureaublad** die de tester zelf uploadt (die staan buiten de app).
+- **De Quest.** Koppeling en gedownloade cursussen blijven op de bril staan; wis ze met
+  `adb shell pm clear com.Futureslab.LifeGuardVRDEV`.
 - **De app-code.** Als je na het maken van een snapshot nieuwe code met een databasemigratie
   in de testomgeving zet, past de oude snapshot daar niet meer bij. Maak dan een nieuwe
   snapshot.

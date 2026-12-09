@@ -1,6 +1,6 @@
 <script setup>
 // Shell for everything an organisation sees, in its own house style (FR-026).
-import { computed, onMounted } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../stores/auth'
 import { confirmDialog } from '../lib/ui'
@@ -8,6 +8,7 @@ import { useStyle } from '../stores/style'
 import { useCourseReferences } from '../stores/courseReferences'
 import { noticeCountLabel } from '../lib/courseReference'
 import { useUploads } from '../stores/uploads'
+import Icon from './Icon.vue'
 import OrgLogo from './OrgLogo.vue'
 import UploadIndicator from './UploadIndicator.vue'
 import UploadRejectedDialog from './UploadRejectedDialog.vue'
@@ -20,6 +21,36 @@ const route = useRoute()
 const router = useRouter()
 
 const inEditor = computed(() => route.path.startsWith('/courses/'))
+// "Cursusbibliotheek" is also the active item in the editor of a course (specs/016 FR-002).
+const inLibrary = computed(() => route.path === '/course-library' || route.path.startsWith('/courses'))
+
+// Up to 900 px the items are behind a menu button (specs/016 FR-025, research R9): a disclosure
+// button with the links below each other, closed by a choice, Escape, the button or a click outside.
+const menuOpen = ref(false)
+const menuButton = ref(null)
+const menuPanel = ref(null)
+function closeMenu({ focus = false } = {}) {
+  if (!menuOpen.value) return
+  menuOpen.value = false
+  if (focus) nextTick(() => menuButton.value?.focus())
+}
+function onKey(event) {
+  if (event.key === 'Escape' && menuOpen.value) closeMenu({ focus: true })
+}
+function onPointer(event) {
+  if (!menuOpen.value) return
+  if (menuPanel.value?.contains(event.target) || menuButton.value?.contains(event.target)) return
+  closeMenu()
+}
+watch(() => route.fullPath, () => closeMenu())
+onMounted(() => {
+  document.addEventListener('keydown', onKey)
+  document.addEventListener('pointerdown', onPointer)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onKey)
+  document.removeEventListener('pointerdown', onPointer)
+})
 const branding = computed(() => ({ logo: style.logoUrl }))
 
 onMounted(() => {
@@ -53,9 +84,9 @@ async function logout() {
         <OrgLogo :org="auth.organisation" :branding="branding" :size="28" on-brand />
         <span class="topbar-name">{{ auth.organisation?.name }}</span>
       </RouterLink>
-      <nav class="nav" aria-label="Hoofdmenu">
-        <RouterLink to="/courses" :class="{ on: route.path.startsWith('/courses') }">
-          Cursussen
+      <nav class="nav org-nav" aria-label="Hoofdmenu">
+        <RouterLink to="/course-library" :class="{ on: inLibrary }" :aria-current="inLibrary ? 'page' : undefined">
+          Cursusbibliotheek
           <span
             v-if="references.noticeCount > 0"
             class="count"
@@ -64,12 +95,44 @@ async function logout() {
             :title="noticeCountLabel(references.noticeCount)"
           >{{ references.noticeCount }}</span>
         </RouterLink>
-        <RouterLink to="/course-library" active-class="on">Cursusbibliotheek</RouterLink>
-        <RouterLink to="/videos" active-class="on">Video’s</RouterLink>
+        <RouterLink to="/videos" active-class="on">Videobibliotheek</RouterLink>
+        <RouterLink to="/classroom" active-class="on">Klassikale les</RouterLink>
         <RouterLink to="/settings/style" active-class="on">Huisstijl</RouterLink>
         <RouterLink to="/quest" active-class="on">Quest koppelen</RouterLink>
       </nav>
-      <button class="topbar-logout" @click="logout">Uitloggen</button>
+      <button class="topbar-logout org-logout" @click="logout">Uitloggen</button>
+
+      <!-- Narrow screens: the counter stays in the bar, the items go behind the menu button. -->
+      <span
+        v-if="references.noticeCount > 0"
+        class="menu-count"
+        data-test="menu-notice-count"
+        :title="noticeCountLabel(references.noticeCount)"
+        aria-hidden="true"
+      >{{ references.noticeCount }}</span>
+      <button
+        ref="menuButton"
+        type="button"
+        class="menu-button"
+        aria-label="Menu"
+        :aria-expanded="menuOpen ? 'true' : 'false'"
+        aria-controls="org-menu"
+        data-test="menu-button"
+        @click="menuOpen = !menuOpen"
+      >
+        <Icon :name="menuOpen ? 'x' : 'menu'" :size="22" />
+      </button>
+      <nav v-show="menuOpen" id="org-menu" ref="menuPanel" class="menu-panel" aria-label="Hoofdmenu (smal scherm)" data-test="menu-panel">
+        <RouterLink to="/course-library" :class="{ on: inLibrary }">
+          Cursusbibliotheek
+          <span v-if="references.noticeCount > 0" class="count" :aria-label="noticeCountLabel(references.noticeCount)">{{ references.noticeCount }}</span>
+        </RouterLink>
+        <RouterLink to="/videos" active-class="on">Videobibliotheek</RouterLink>
+        <RouterLink to="/classroom" active-class="on">Klassikale les</RouterLink>
+        <RouterLink to="/settings/style" active-class="on">Huisstijl</RouterLink>
+        <RouterLink to="/quest" active-class="on">Quest koppelen</RouterLink>
+        <button type="button" class="menu-logout" @click="logout">Uitloggen</button>
+      </nav>
     </header>
 
     <main class="main">
@@ -79,3 +142,89 @@ async function logout() {
     <UploadRejectedDialog />
   </div>
 </template>
+
+<style scoped>
+/* The menu button and its panel exist only up to 900 px (specs/016 FR-025, research R9). */
+.menu-button,
+.menu-count,
+.menu-panel { display: none; }
+.topbar { position: relative; }
+
+@media (max-width: 900px) {
+  .org-nav,
+  .org-logout { display: none; }
+  .topbar-org { flex: 1 1 auto; }
+  .topbar-name { max-width: none; }
+  .menu-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--brand-2);
+    color: var(--brand-2-ink);
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .menu-button {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .menu-button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+  .menu-button:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 2px; }
+  .menu-panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    display: grid;
+    padding: 6px 0;
+    background: var(--brand);
+    color: var(--brand-ink);
+    box-shadow: 0 8px 20px rgb(0 0 0 / 0.18);
+  }
+  .menu-panel a,
+  .menu-logout {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border: 0;
+    border-left: 4px solid transparent;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .menu-panel a:hover,
+  .menu-logout:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+  .menu-panel a.on { font-weight: 700; border-left-color: var(--brand-2); }
+  .menu-logout { margin-top: 6px; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+  .menu-panel .count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--brand-2);
+    color: var(--brand-2-ink);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+}
+</style>

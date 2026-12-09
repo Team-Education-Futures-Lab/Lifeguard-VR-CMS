@@ -45,6 +45,14 @@ courseRoutes.get('/courses/:id/steps/:stepId/videos/:videoId/thumbnail', async (
   await sendStoredFile(res, key, { contentType: 'image/jpeg', cacheControl: 'private, max-age=3600' })
 })
 
+// The course image on the card of the course overview (specs/015 research R2): the live version,
+// otherwise the draft. Access check only; nginx delivers the bytes via X-Accel-Redirect
+// (constitution III). `v` only changes the URL when another video gives the image; it is ignored.
+courseRoutes.get('/courses/:id/thumbnail', async (req, res) => {
+  const key = await service.getCourseThumbnailKey(getOrganisationId(req), courseId(req))
+  await sendStoredFile(res, key, { contentType: 'image/jpeg', cacheControl: 'private, max-age=3600' })
+})
+
 // Soft delete by the owner: the course leaves the list, its data stays (FR-006, research R7).
 courseRoutes.delete('/courses/:id', async (req, res) => {
   await service.deleteCourse(courseId(req), getOrganisationId(req))

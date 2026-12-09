@@ -262,3 +262,39 @@ klik. Geldt ook voor de andere knoppen onderin de panelen ("Overslaan", "Terug n
 Editortest spec 003 (E20): de meldingen staan nu goed en leesbaar, maar de woorden zelf moeten nog eens
 worden nagelopen. Alle teksten in `MenuTexts` (sinds spec 004 ook die van de speler) samen met het team
 checken op eenvoudig Nederlands, toon en lengte.
+
+## Klassikale les (FR-11-VR)
+
+Het CMS kan een klassikale les hosten (spec 017 van het CMS): één leerling speelt in de bril, de klas
+stemt met de telefoon mee. De endpoints staan als **voorstel** in
+`specs/017-classroom-session/contracts/quest-api-classroom.md` van het CMS; ze komen pas in
+`specs/007-quest-api/contracts/quest-api.md` als de app ze bevestigt. Gedrag van de app:
+
+1. "Klassikaal spelen" → `POST /class-sessions` → sessiecode tonen in VR, long-pollen tot `started`.
+2. Bij een vraag: `POST .../questions`, antwoordknoppen uit, long-pollen tot `phase` = `closed`,
+   percentages tonen, antwoordknoppen aan.
+3. Keuze → `POST .../player-answer`, cursus volgt de keuze.
+4. Einde of stoppen → `DELETE`.
+5. Bij `410`, netwerkfout of time-out (> 5 s zonder antwoord op een niet-long-poll-verzoek): stoppen
+   met klassikaal en gewoon verder spelen.
+
+## QR-code om mee te doen ook in VR (klassikale les, spec 011)
+
+**Gebouwd 2026-12-09** (Quest-app spec 011, nog niet gecommit): kleine QR-code rechtsonder in beeld, vast aan de
+camera, met het adres dat de app zelf opbouwt. Nog te doen: testen op de Quest (ook via casten) en het adres
+afstemmen met het CMS (`specs/011-classroom-session/cms-afstemming.md` in de Quest-app-repo).
+
+Wens van het team (2026-12-09). Een klas heeft meestal maar één scherm. Wordt de bril daarop gecast, dan
+ziet de klas het schoolscherm met de QR-code niet meer. En zodra de les begint, toont het schoolscherm de
+vragen in plaats van de QR-code. Wie te laat is, kan dan niet meer meedoen.
+
+Wens: de bril toont ook de QR-code om mee te doen (`https://<host>/join/<code>`, zoals op het schoolscherm,
+CMS spec 017 `contracts/ui.md`), met de sessiecode en het webadres eronder:
+
+- in de wachtruimte, naast of onder de sessiecode (die staat er nu alleen als tekst);
+- tijdens de les klein in een hoek, of even tussen twee vragen, zodat laatkomers via het gecaste beeld
+  kunnen instappen.
+
+Eerst afstemmen met het CMS: de Quest-API geeft nu alleen `code`, geen `joinUrl` (die staat alleen in de
+docenten-API). Of het contract krijgt `joinUrl`, of het contract legt vast dat de app hem zelf opbouwt uit
+het serveradres en de code. Voor het tekenen van de QR-code zit ZXing.Net al in de app (spec 008).

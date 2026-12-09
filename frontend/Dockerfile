@@ -16,4 +16,6 @@ FROM nginx:stable-alpine
 # to GHCR: docker build --build-arg NGINX_CONF=default.prod.conf ...
 ARG NGINX_CONF=default.conf
 COPY nginx/${NGINX_CONF} /etc/nginx/conf.d/default.conf
+# More connections per worker for the live updates of classroom lessons (specs/017 research R11).
+COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/dist /usr/share/nginx/html

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "check:join-size": "node scripts/check-join-size.js",
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "eslint ."

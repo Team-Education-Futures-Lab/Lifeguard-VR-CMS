@@ -25,11 +25,18 @@ export async function shareCourse(api, id, body) {
 /** De kaart van een cursus in de cursusbibliotheek. */
 export const libraryCard = (page, name) => page.locator('[data-test="library-course"]').filter({ hasText: name });
 
-/** Opent de cursusbibliotheek via het menu en wacht tot de pagina er staat. */
+/** Opent de cursusbibliotheek via het menu, kiest het tabblad "Ontdekken" (spec 016) en wacht tot de lijst er staat. */
 export async function openCourseLibrary(page) {
-  await page.goto('/courses');
-  await page.getByRole('navigation', { name: 'Hoofdmenu' }).getByRole('link', { name: 'Cursusbibliotheek' }).click();
+  await page.goto('/videos');
+  await page.getByRole('navigation', { name: 'Hoofdmenu', exact: true }).getByRole('link', { name: 'Cursusbibliotheek' }).click();
   await expect(page.getByRole('heading', { name: 'Cursusbibliotheek' })).toBeVisible();
+  await page.locator('[data-test="tab-discover"]').click();
+  await expect(page).toHaveURL(/tab=discover/);
+}
+
+/** Opent de kaart van een cursus in "Ontdekken" (het venster van de cursus). */
+export async function openLibraryCard(page, name) {
+  await libraryCard(page, name).locator('button.cc-main').click();
 }
 
 /** Opent in de editor het publicatiemenu en kiest een item ('publish', 'unpublish', 'change-availability'). */

@@ -1,7 +1,8 @@
 // Default house style (research R9). Keep these values equal to frontend/src/config/defaultStyle.js.
 export const defaultStyle = Object.freeze({
-  primaryColour: '#2C4A6E',
-  secondaryColour: '#9AA9BC',
-  // Static file in the frontend build (frontend/public/default-logo.svg).
-  logoUrl: '/default-logo.svg',
+  primaryColour: '#0E4194',
+  secondaryColour: '#009FE3',
+  // NRZ house style (specs/015 research R10, R11). The NRZ shield, for small places and as the
+  // default logo the API returns. Served from frontend/public/, so the URL has no build hash.
+  logoUrl: '/default-logo.png',
 })

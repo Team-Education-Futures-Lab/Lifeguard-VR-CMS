@@ -42,10 +42,10 @@ test('US4: een gedeelde cursus beperken tot één organisatie', async ({ browser
 
   // B ziet de cursus nog, C niet meer.
   const pageB = await t.pageAs(browser, b.loginCode);
-  await pageB.goto('/course-library');
+  await pageB.goto('/course-library?tab=discover');
   await expect(libraryCard(pageB, course.name)).toBeVisible();
   const pageC = await t.pageAs(browser, c.loginCode);
-  await pageC.goto('/course-library');
+  await pageC.goto('/course-library?tab=discover');
   await expect(pageC.getByRole('heading', { name: 'Cursusbibliotheek' })).toBeVisible();
   await expect(libraryCard(pageC, course.name)).toHaveCount(0);
 });

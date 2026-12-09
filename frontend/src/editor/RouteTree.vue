@@ -65,7 +65,8 @@ const problem = (n) => ed.issues.byNode[n.id]?.[0]
   border-radius: 4px;
   border: 1px solid color-mix(in srgb, var(--brand-2) 35%, var(--line-strong));
   background: var(--brand-2-soft);
-  color: var(--brand-2);
+  /* readable on the light background, also with NRZ light blue (specs/015 research R11) */
+  color: var(--brand-2-text);
   flex-shrink: 0;
 }
 .text { display: grid; flex: 1; min-width: 0; }

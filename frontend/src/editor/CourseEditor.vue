@@ -192,7 +192,7 @@ onBeforeRouteLeave((to) => {
 <template>
   <div class="editor">
     <header class="bar">
-      <RouterLink to="/courses" class="icon-btn" title="Terug naar cursussen"><Icon name="left" /></RouterLink>
+      <RouterLink to="/course-library" class="icon-btn" title="Terug naar de cursusbibliotheek" aria-label="Terug naar de cursusbibliotheek"><Icon name="left" /></RouterLink>
       <button class="title" title="Naam en beschrijving" @click="ed.showSettings = true">
         <span class="name">{{ course.name || 'Naamloze cursus' }}</span>
         <Icon name="down" :size="14" />

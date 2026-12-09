@@ -61,7 +61,13 @@ async function loadReferences(organisationId, onlyCourseId = null, trx = db) {
         courseId: row.courseId,
         name: version.name,
         description: version.description ?? null,
-        owner: { id: row.ownerId, name: row.ownerName },
+        // The logo only of an owner that still exists; otherwise the browser shows the default
+        // logo (specs/015 FR-016, FR-017).
+        owner: {
+          id: row.ownerId,
+          name: row.ownerName,
+          logoUrl: row.ownerLogoImage && row.ownerDeletedAt === null ? `/media/logos/${row.ownerLogoImage}` : null,
+        },
         addedAt: toIso(row.addedAt),
         // The type of the chosen version: '360', 'flat' or null without videos (specs/012 FR-012).
         videoMode: modeOf(version.id),
@@ -70,6 +76,9 @@ async function loadReferences(organisationId, onlyCourseId = null, trx = db) {
           publishedAt: toIso(version.publishedAt),
           stepCount: steps.length,
           videoCount: new Set(steps.filter((step) => step.videoId).map((step) => step.videoId)).size,
+          // Steps per type, counted like the own courses (specs/015 research R4).
+          videoStepCount: steps.filter((step) => step.stepType === 'video').length,
+          questionStepCount: steps.filter((step) => step.stepType === 'question').length,
         },
         thumbnailUrl: imageKey ? `/api/organisation/course-references/${row.courseId}/thumbnail?v=${version.versionNumber}` : null,
         newVersion: state.newVersion

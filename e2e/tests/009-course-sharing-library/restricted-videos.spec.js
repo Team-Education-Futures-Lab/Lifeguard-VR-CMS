@@ -56,6 +56,6 @@ test('quickstart 6 + 7: waarschuwing bij een nieuwe beperkte video en bij een gr
   expect(after.publication).toEqual(published.publication);
 
   const pageC = await t.pageAs(browser, c.loginCode);
-  await pageC.goto('/course-library');
+  await pageC.goto('/course-library?tab=discover');
   await expect(libraryCard(pageC, course.name)).toBeVisible();
 });

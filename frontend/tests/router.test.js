@@ -10,8 +10,8 @@ describe('route guards (contracts/ui.md)', () => {
   })
 
   it.each([
-    // '/' has no page of its own and goes to the courses first.
-    ['/', '/courses'],
+    // '/' has no page of its own and goes to the course library first (specs/016 FR-004).
+    ['/', '/course-library'],
     ['/videos', '/videos'],
   ])('sends a visitor without a session from %s to /login', async (path, redirect) => {
     mockSession('none')
@@ -26,10 +26,37 @@ describe('route guards (contracts/ui.md)', () => {
     expect(router.currentRoute.value.path).toBe('/admin')
   })
 
-  it('sends a logged-in organisation from /login to /courses', async () => {
+  it('sends a logged-in organisation from /login to /course-library', async () => {
     mockSession('organisation')
     const router = await routerAt('/login')
-    expect(router.currentRoute.value.path).toBe('/courses')
+    expect(router.currentRoute.value.path).toBe('/course-library')
+  })
+
+  // specs/017: the classroom pages are behind the organisation login.
+  it('opens /classroom and /classroom/:sessionId for an organisation only', async () => {
+    mockSession('organisation', () => jsonResponse(200, { classSessions: [] }))
+    expect((await routerAt('/classroom')).currentRoute.value.path).toBe('/classroom')
+    const screen = await routerAt('/classroom/q1Zk8sV0bTn3pXy2aLm9Qw')
+    expect(screen.currentRoute.value.params.sessionId).toBe('q1Zk8sV0bTn3pXy2aLm9Qw')
+    mockSession('none')
+    expect((await routerAt('/classroom')).currentRoute.value.path).toBe('/login')
+  })
+
+  // specs/016 FR-010, SC-004: old links to the page "Cursussen" keep working; the editor keeps its link.
+  it('sends /courses to the tab "Mijn cursussen" and keeps /courses/:id for the editor', async () => {
+    mockSession('organisation')
+    const router = await routerAt('/courses')
+    expect(router.currentRoute.value.fullPath).toBe('/course-library?tab=mine')
+    const editor = await routerAt('/courses/5')
+    expect(editor.currentRoute.value.path).toBe('/courses/5')
+  })
+
+  // specs/016 US2 scenario 2: a link to a tab survives logging in.
+  it('keeps the tab of a link through the login page', async () => {
+    mockSession('none')
+    const router = await routerAt('/course-library?tab=taken-over')
+    expect(router.currentRoute.value.path).toBe('/login')
+    expect(router.currentRoute.value.query.redirect).toBe('/course-library?tab=taken-over')
   })
 
   it('sends an administrator from organisation screens to /login', async () => {

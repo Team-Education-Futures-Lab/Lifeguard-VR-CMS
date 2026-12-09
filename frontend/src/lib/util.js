@@ -23,16 +23,28 @@ export function timeAgo(ts) {
   return new Date(ts).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-/** Pick black or white text for a given hex background. */
-export function inkFor(hex) {
+/** Relative luminance of a hex colour (WCAG 2). */
+function luminance(hex) {
   const h = (hex || '#000').replace('#', '')
   const n = h.length === 3 ? h.split('').map((c) => c + c).join('') : h
   const r = parseInt(n.slice(0, 2), 16) / 255
   const g = parseInt(n.slice(2, 4), 16) / 255
   const b = parseInt(n.slice(4, 6), 16) / 255
   const lin = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-  const L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-  return L > 0.45 ? '#111418' : '#ffffff'
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+}
+
+const DARK_INK = '#111418'
+const LIGHT_INK = '#ffffff'
+const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+
+/**
+ * Black or white text for a given hex background: whichever has the higher WCAG contrast
+ * (specs/015 research R11). NRZ light blue #009FE3 gets dark text (about 6.2:1 instead of 3:1).
+ */
+export function inkFor(hex) {
+  const background = luminance(hex)
+  return contrast(background, luminance(DARK_INK)) > contrast(background, luminance(LIGHT_INK)) ? DARK_INK : LIGHT_INK
 }
 
 export function mulberry32(a) {

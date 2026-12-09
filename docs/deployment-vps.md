@@ -284,6 +284,17 @@ De migraties voeren alleen nieuwe stappen uit. Database, logo's en video's staan
 containers en blijven bewaard. Terug naar de vorige versie: zet `CMS_VERSION` terug en voer
 `pull` en `up -d` uit (alleen veilig als de nieuwe versie geen migraties had).
 
+## Klassikale les (spec 017)
+
+- **Niet uitrollen tijdens lestijd.** Lopende klassikale lessen bestaan alleen in het geheugen van de
+  API. Een herstart (nieuwe versie, `up -d`) beëindigt ze; de Quests spelen dan alleen verder.
+- Zet in `.env` op de VPS `TRUST_PROXY_HOPS=2` (de webserver van de VPS plus de nginx van het CMS).
+  Dan tellen de limieten voor het meedoen per echt adres en niet voor de hele server samen.
+- Aan de webserver van de VPS hoeft niets te veranderen: de API stuurt `X-Accel-Buffering: no` mee,
+  zodat ook die webserver de live-updates direct doorgeeft. Alleen als de belastingtest in productie
+  fouten geeft, zie het backlog-item "Webserver van de VPS: meer verbindingen voor klassikale lessen"
+  in `docs/backlog.md`.
+
 ## Problemen oplossen
 
 | Wat je ziet | Waarschijnlijke oorzaak |
@@ -295,6 +306,7 @@ containers en blijven bewaard. Terug naar de vorige versie: zet `CMS_VERSION` te
 | 502 Bad Gateway op de site | De containers draaien niet (`docker compose -f docker-compose.prod.yml ps`) of de poort in de webserver klopt niet met `CMS_HTTP_PORT`. |
 | 413 Request Entity Too Large bij uploaden | `client_max_body_size` in de webserver van de VPS is te klein (stap 8). |
 | Video-upload stopt aan het eind | `proxy_read_timeout` of `proxy_send_timeout` in de webserver van de VPS is te kort (stap 8). |
+| Klassikale les: telefoons zien de vraag pas na lange tijd | Een proxy buffert de live-updates; controleer dat `X-Accel-Buffering: no` aankomt (zie "Klassikale les"). |
 | Steeds opnieuw naar het inlogscherm | De site wordt over http in plaats van https geopend; de inlogcookie werkt alleen via https. |
 
 ## Open punten

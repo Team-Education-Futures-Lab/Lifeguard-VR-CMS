@@ -23,9 +23,9 @@ describe('house style (FR-023 – FR-025)', () => {
   it('uses the default style when nothing is set', async () => {
     const res = await agent.get('/api/organisation/style')
     expect(res.body).toEqual({
-      primaryColour: { value: '#2C4A6E', isDefault: true },
-      secondaryColour: { value: '#9AA9BC', isDefault: true },
-      logo: { url: '/default-logo.svg', isDefault: true },
+      primaryColour: { value: '#0E4194', isDefault: true },
+      secondaryColour: { value: '#009FE3', isDefault: true },
+      logo: { url: '/default-logo.png', isDefault: true },
     })
   })
 
@@ -62,7 +62,7 @@ describe('house style (FR-023 – FR-025)', () => {
     expect(logoFiles()).toEqual([path.basename(second.body.logo.url)])
 
     const removed = await agent.delete('/api/organisation/style/logo')
-    expect(removed.body.logo).toEqual({ url: '/default-logo.svg', isDefault: true })
+    expect(removed.body.logo).toEqual({ url: '/default-logo.png', isDefault: true })
     expect(logoFiles()).toEqual([])
   })
 

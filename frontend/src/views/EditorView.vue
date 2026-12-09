@@ -32,7 +32,7 @@ watch(() => props.id, load, { immediate: true })
   <div v-if="state === 'loading'" class="page"><p class="muted">Cursus laden…</p></div>
   <div v-else-if="state === 'missing'" class="page">
     <h1>Cursus niet gevonden</h1>
-    <RouterLink to="/courses">Terug naar cursussen</RouterLink>
+    <RouterLink to="/course-library">Terug naar de cursusbibliotheek</RouterLink>
   </div>
   <div v-else-if="state === 'error'" class="page">
     <p>De cursus kon niet worden geladen.</p>

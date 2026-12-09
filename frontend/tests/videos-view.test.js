@@ -52,6 +52,11 @@ const cardNames = (wrapper) => wrapper.findAll('[data-test="video"] .name').map(
 const cardOf = (wrapper, name) => wrapper.findAll('[data-test="video"]').find((c) => c.find('.name').text() === name)
 
 describe('video library view', () => {
+  it('is called "Videobibliotheek" (specs/016 FR-001)', async () => {
+    const wrapper = await mountView()
+    expect(wrapper.get('h1').text()).toBe('Videobibliotheek')
+  })
+
   it('shows thumbnail, name, duration, size and upload date per video, newest first', async () => {
     const wrapper = await mountView()
     expect(cardNames(wrapper)).toEqual(['Zwembad overzicht', 'Rookontwikkeling', 'Duikplank'])

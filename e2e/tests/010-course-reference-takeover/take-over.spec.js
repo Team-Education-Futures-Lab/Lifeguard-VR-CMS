@@ -21,7 +21,7 @@ test('US1: een cursus uit de bibliotheek toevoegen', async ({ browser }) => {
   const page = await t.pageAs(browser, b.loginCode);
   await openCourseLibrary(page);
   const card = libraryCard(page, shared.course.name);
-  await card.getByRole('button', { name: `${shared.course.name} openen` }).click();
+  await card.locator('button.cc-main').click();
   const details = page.getByRole('dialog', { name: shared.course.name });
 
   // Eerst annuleren: er verandert niets.
@@ -34,9 +34,9 @@ test('US1: een cursus uit de bibliotheek toevoegen', async ({ browser }) => {
   await details.locator('[data-test="add-course"]').click();
   await page.getByRole('button', { name: 'Toevoegen', exact: true }).click();
   await expect(page.getByText('Cursus toegevoegd aan jouw cursussen')).toBeVisible();
-  await expect(details.locator('[data-test="course-added"]')).toBeVisible();
+  await expect(page.locator('[role="dialog"] [data-test="already-taken-over"]')).toBeVisible();
   await details.locator('[data-test="details-close"]').click();
-  await expect(card.locator('[data-test="course-added"]')).toBeVisible();
+  await expect(card.locator('[data-test="already-taken-over"]')).toBeVisible();
 
   // Op de Quest van B in versie 1, niet op die van C; een tweede keer toevoegen kan niet.
   expect((await questVersions(t, b.questLinkCode)).get(shared.course.id)).toBe(1);
@@ -45,9 +45,9 @@ test('US1: een cursus uit de bibliotheek toevoegen', async ({ browser }) => {
   const again = await api.post('/api/organisation/course-references', { data: { courseId: shared.course.id } });
   expect(again.status()).toBe(409);
 
-  // Scenario 7: de eigenaar ziet in het venster van haar cursus in de bibliotheek wie hem overnam.
-  await openCourseLibrary(shared.page);
-  await libraryCard(shared.page, shared.course.name).getByRole('button', { name: `${shared.course.name} openen` }).click();
-  const own = shared.page.getByRole('dialog', { name: shared.course.name });
-  await expect(own.locator('[data-test="details-receivers"]')).toHaveText(`1 organisatie: ${b.name}`);
+  // Scenario 7: de eigenaar ziet op de kaart onder "Mijn cursussen" wie hem overnam (spec 016 FR-031).
+  await shared.page.goto('/course-library?tab=mine');
+  const receivers = shared.page.locator('li.row').filter({ hasText: shared.course.name }).locator('[data-test="course-receivers"]');
+  await expect(receivers).toHaveText('Overgenomen door 1 organisatie');
+  await expect(receivers).toHaveAttribute('aria-label', `Overgenomen door: ${b.name}`);
 });

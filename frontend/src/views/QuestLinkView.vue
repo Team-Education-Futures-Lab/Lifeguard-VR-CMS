@@ -4,6 +4,7 @@
 // code as a QR code (specs/013, contracts/ui.md).
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { getQuestLink, renewQuestLink } from '../api/questLink'
+import CastingHelp from '../components/CastingHelp.vue'
 import QuestLinkQr from '../components/QuestLinkQr.vue'
 import { confirmDialog, toast } from '../lib/ui'
 
@@ -93,6 +94,8 @@ async function renew() {
       </ol>
       <p>Scannen kan alleen op een Quest 3 of Quest 3S. De code intypen werkt altijd, ook op een Quest 2.</p>
     </section>
+    <!-- Showing the view of the Quest on the school screen (specs/017 FR-040). -->
+    <CastingHelp />
   </div>
 </template>
 

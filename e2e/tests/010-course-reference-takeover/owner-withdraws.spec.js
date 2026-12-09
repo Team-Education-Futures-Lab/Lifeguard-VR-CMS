@@ -3,7 +3,7 @@ import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
 import { createCompleteCourse, openCourse } from '../../helpers/course.js';
 import { choosePublishItem, shareCourse } from '../../helpers/sharing.js';
-import { addReference, publishNewVersion, questVersions, takenOverRow } from '../../helpers/references.js';
+import { addReference, publishNewVersion, questVersions, takenOverRow, openTakenOver } from '../../helpers/references.js';
 
 // Spec 010, US4 (quickstart 12–17; e2e-plan-spec-010): de eigenaar beperkt, onpubliceert, publiceert opnieuw en
 // verwijdert de cursus, via het scherm met de bevestigingen. B en C houden hun versie op de Quests en zien waarom er
@@ -39,13 +39,13 @@ test('US4: ontvangers houden hun versie als de eigenaar intrekt', async ({ brows
   // Scenario 13: een nieuwe versie. C houdt versie 1 en ziet waarom; B krijgt een melding.
   await publishNewVersion(shared.api, shared.course.id, 'Wat doe je nu?');
   const pageC = await t.pageAs(browser, c.loginCode);
-  await pageC.goto('/courses');
+  await openTakenOver(pageC);
   await expect(takenOverRow(pageC, name).locator('[data-test="withdrawn"]')).toHaveText(
     'De eigenaar deelt deze cursus niet meer met jullie. Jullie houden versie 1.',
   );
   expect((await questVersions(t, c.questLinkCode)).get(shared.course.id)).toBe(1);
   const pageB = await t.pageAs(browser, b.loginCode);
-  await pageB.goto('/courses');
+  await openTakenOver(pageB);
   await expect(takenOverRow(pageB, name).locator('[data-test="new-version-notice"]')).toHaveText('Nieuwe versie beschikbaar (versie 2)');
 
   // Scenario 14: onpubliceren via het scherm; de bevestiging noemt beide ontvangers. B ziet "ingetrokken".
@@ -92,7 +92,7 @@ test('US4: ontvangers houden hun versie als de eigenaar intrekt', async ({ brows
 
   // Scenario 17: C haalt de verwijderde cursus weg; de bevestiging zegt dat dat niet terug kan. Bij B niets anders.
   await pageC.reload();
-  await takenOverRow(pageC, name).getByRole('button').click();
+  await takenOverRow(pageC, name).locator('button.cc-main').click();
   await pageC.locator('[data-test="remove-reference"]').click();
   const remove = pageC.locator('.confirm-backdrop');
   await expect(remove).toContainText('Je kunt hem daarna niet opnieuw toevoegen, omdat hij niet meer in de cursusbibliotheek staat.');

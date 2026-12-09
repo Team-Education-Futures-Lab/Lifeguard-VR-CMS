@@ -32,7 +32,13 @@ export async function questVersions(t, questLinkCode) {
   return new Map(courses.map((c) => [c.id, c.versionNumber]));
 }
 
-/** De rij van een overgenomen cursus in het cursusoverzicht. */
+/** Opent het tabblad "Overgenomen" van de cursusbibliotheek (spec 016). */
+export async function openTakenOver(page) {
+  await page.goto('/course-library?tab=taken-over');
+  await expect(page.locator('[data-test="tab-taken-over"]')).toHaveAttribute('aria-selected', 'true');
+}
+
+/** De kaart van een overgenomen cursus op het tabblad "Overgenomen". */
 export const takenOverRow = (page, name) => page.locator('[data-test="taken-over-row"]').filter({ hasText: name });
 
 /**
@@ -40,8 +46,8 @@ export const takenOverRow = (page, name) => page.locator('[data-test="taken-over
  * "Aanpassen", bevestigt en wacht tot de editor van de kopie open is. Geeft het id van de kopie.
  */
 export async function copyTakenOverCourse(page, name) {
-  await page.goto('/courses');
-  await takenOverRow(page, name).getByRole('button').click();
+  await openTakenOver(page);
+  await takenOverRow(page, name).locator('button.cc-main').click();
   await page.locator('[data-test="copy-reference"]').click();
   await page.locator('.confirm-backdrop').getByRole('button', { name: 'Aanpassen', exact: true }).click();
   await page.waitForURL(/\/courses\/\d+$/);

@@ -286,6 +286,17 @@ Het theorieboek moet in de applicatie komen, met standaardvragen die je in de ap
 gebruiken (bijvoorbeeld als vraag in een cursus). Zo sluit de vraagstijl aan bij bijvoorbeeld het
 examen. De stakeholder kijkt hier nog naar.
 
+Aangescherpt op 2026-12-10: de vragen worden afgeleid van het theorieboek, en per hoofdstuk staan er
+standaardvragen klaar die cursusmakers in hun cursus kunnen gebruiken, in plaats van zelf vragen te
+verzinnen. Zo kan de kwaliteit van de NRZ gewaarborgd worden.
+
+- **Wie maakt en beheert de standaardvragen**: de NRZ of de beheerder, niet de organisaties zelf.
+  Uitzoeken of een organisatie een standaardvraag mag aanpassen (en of het dan nog een NRZ-vraag
+  heet), en wat er gebeurt met cursussen die een standaardvraag gebruiken als die vraag later wijzigt
+  (vergelijk de versies bij overnemen, FR-12).
+- **Zelf vragen maken blijft (waarschijnlijk) kunnen**: uitzoeken met de stakeholder of eigen vragen
+  naast de standaardvragen toegestaan blijven, en of ze dan zichtbaar anders zijn.
+
 - **Eerst onderzoek**: hoe het theorieboek erin komt (welke inhoud, welke vorm, rechten van de NRZ),
   en hoe de standaardvragen in een cursus gebruikt worden.
 - **Vast onderdeel: een sjabloon voor vraag en antwoord**: elke standaardvraag volgt hetzelfde
@@ -295,6 +306,36 @@ examen. De stakeholder kijkt hier nog naar.
 - **Video's per hoofdstuk (misschien)**: een video krijgt het hoofdstuk waar hij het meest over gaat,
   zodat je ook in de videobibliotheek op hoofdstuk kunt filteren. Hangt samen met "Tags en groepen
   voor video's".
+
+## Video's afspelen in het CMS
+
+Wens van 2026-12-10: cursusmakers moeten een video in het CMS kunnen afspelen, zodat ze precies weten
+wat erin zit voordat ze hem in een cursus gebruiken. Dit draait een eerder besluit om: specs 002
+(FR-018), 003, 009 en 014 sloten afspelen in de browser uit; nu is er alleen de thumbnail.
+
+- **Waar**: in de videobibliotheek, de cursusbibliotheek (bij een gedeelde cursus) en de videokeuze
+  van de cursus-editor.
+- **360° en plat**: een platte video kan in een gewone videospeler; een 360°-video vraagt een speler
+  waarin je kunt rondkijken (of eerst de platte, vervormde weergave).
+- **Toegang**: alleen video's die de organisatie mag gebruiken (eigen, algemeen beschikbaar, gedeeld);
+  het videobestand via nginx zoals in de constitution, met dezelfde toegangscontrole. Grote bestanden:
+  streamen met `Range`, niet eerst helemaal downloaden.
+
+## Feedback per antwoord in plaats van per vraag
+
+Wens van 2026-12-10: elk antwoord krijgt een eigen feedbackregel, in plaats van één feedbacktekst per
+vraag. Dit draait besluiten om in spec 004 (FR-017, feedback per vraag) en spec 007 (clarify: één
+feedbacktekst per vraag in de download).
+
+- **Cursus-editor**: bij elk antwoord een feedbackveld. Uitzoeken of elk antwoord feedback moet hebben
+  (verplicht bij publiceren) of dat het optioneel blijft, en wat er gebeurt met bestaande vragen die
+  nu één feedbacktekst hebben (bijvoorbeeld overnemen bij elk antwoord).
+- **Quest-API**: `answers[].feedback` in het contract (spec 007), met de Quest-app samen afspreken
+  (constitution: het contract wordt niet eenzijdig gewijzigd). Oudere Quest-apps moeten blijven werken,
+  dus de feedback per vraag misschien nog een tijd meesturen.
+- **Klassikale les (spec 017)**: de feedback die na het stemmen getoond wordt, wordt die van het
+  gekozen antwoord.
+- **Ook in de Quest-app**: zie `docs/backlog-quest-app.md`, "Feedback per antwoord (eerst CMS)".
 
 ## Vraag als eindpunt
 

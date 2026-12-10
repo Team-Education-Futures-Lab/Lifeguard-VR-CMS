@@ -231,7 +231,7 @@
     <fields>
       <counter>
         <type>SoftwareIdeasModeler.Core.DiagramItems.Erd.ErdEntityAttribute</type>
-        <value>331</value>
+        <value>341</value>
       </counter>
     </fields>
   </counters>
@@ -3756,6 +3756,14 @@
           <item id="f9de60d5608a4cb2b3d38198a9db770e" cid="ENT022" type="erd-entity" name="AdminActionLog" style-class="Flat Orange" creator="" creation-date="10/21/2026 16:13:00">
             <style class="Flat Orange" />
             <entity description="" />
+            <attributes>
+              <attribute uid="a2cd42a7e984d4c92823dfb55848fd78c" cid="EA336" name="id" type="INT" type-id="INT" primary-key="true" nullable="false" creation-date="12/10/2026 16:00:00" />
+              <attribute uid="af8659aa9b6c44661b645be7b3cfbd0fc" cid="EA337" name="administratorId" type="INT" type-id="INT" foreign-key="true" nullable="false" creation-date="12/10/2026 16:00:00" />
+              <attribute uid="a4201953a000f4314a9cccc13c7918af8" cid="EA338" name="organisationId" type="INT" type-id="INT" foreign-key="true" nullable="false" creation-date="12/10/2026 16:00:00" />
+              <attribute uid="a9eac9ef6a0a84bf18edefb5dba196146" cid="EA339" name="action" type="ENUM('create','update','delete','passwordReset','videoUpdate','videoDelete')" type-id="ENUM('create','update','delete','passwordReset','videoUpdate','videoDelete')" nullable="false" creation-date="12/10/2026 16:00:00" />
+              <attribute uid="a92356d6272bc460db5c41cab9207efbd" cid="EA340" name="details" type="TEXT" type-id="TEXT" nullable="true" creation-date="12/10/2026 16:00:00" />
+              <attribute uid="a6de543006b4e490399b85ca9500ad8a0" cid="EA341" name="createdAt" type="DATETIME" type-id="DATETIME" nullable="false" creation-date="12/10/2026 16:00:00" />
+            </attributes>
           </item>
           <item id="d375ce42f9734914a9e5e28385ffab74" cid="REL104" type="erd-relationship" name="kopie van" creator="" creation-date="10/20/2026 08:29:24" from="585faf04d9744b2ca9c9126810a24eda" to="585faf04d9744b2ca9c9126810a24eda">
             <erd-relation type="Identifying" multiplicity-from="0..1" multiplicity-to="0..*">
@@ -4322,7 +4330,7 @@
               <attribute uid="a576b2eaae94f49a2bd22a70fbe88f952" cid="EA267" name="loginCode" type="VARCHAR(50)" type-id="VARCHAR(50)" nullable="false" creation-date="10/20/2026 08:29:24" />
               <attribute uid="a1f4645cc5b254924afcb3f3999faa4a2" cid="EA268" name="passwordHash" type="VARCHAR(255)" type-id="VARCHAR(255)" nullable="false" creation-date="10/20/2026 08:29:24" />
               <attribute uid="a6dae5b638f144a8892b109ba157ec273" cid="EA269" name="questLinkCode" type="VARCHAR(50)" type-id="VARCHAR(50)" nullable="false" creation-date="10/20/2026 08:29:24" />
-              <attribute uid="a2bec0d07150143a6a603c4e9c7cfd0fd179" cid="EA316" name="deletedAt" type="DateTime" type-id="Uml.DateTime" nullable="true" creation-date="10/20/2026 14:08:47" />
+              <attribute uid="a2bec0d07150143a6a603c4e9c7cfd0fd179" cid="EA316" name="deletedAt" type="DATETIME" type-id="DATETIME" nullable="true" creation-date="10/20/2026 14:08:47" />
             </attributes>
           </item>
           <item id="f319e4ce984d405ba3f42fb48eeb710d" cid="ENT011" type="erd-entity" name="Answer" style-class="Flat Orange" creator="" creation-date="10/20/2026 08:29:24">
@@ -4938,7 +4946,7 @@
               <attribute uid="ad885eff46cb94871941fba621f57bdda431" cid="EA319" name="administratorId" type="INT" type-id="INT" foreign-key="true" nullable="true" creation-date="10/21/2026 14:58:05" />
               <attribute uid="af02fe2521ffd4c51ad085ed99385d35c299" cid="EA320" name="organisationId" type="INT" type-id="INT" foreign-key="true" nullable="true" creation-date="10/21/2026 14:58:11" />
               <attribute uid="ad544817319f742c8913b1de5ef22b07351" cid="EA321" name="createdAt" type="DATETIME" type-id="DATETIME" nullable="false" creation-date="10/21/2026 14:58:17" />
-              <attribute uid="a896f5bc919d842f797a3374f6ccf737d942" cid="EA322" name="lastActivityAT" type="DATETIME" type-id="DATETIME" nullable="false" creation-date="10/21/2026 15:38:40" />
+              <attribute uid="a896f5bc919d842f797a3374f6ccf737d942" cid="EA322" name="lastActivityAt" type="DATETIME" type-id="DATETIME" nullable="false" creation-date="10/21/2026 15:38:40" />
             </attributes>
           </item>
           <item id="11ea95ef33c94be9be08299784acac5e" cid="ENT018" type="erd-entity" name="CourseVersion" style-class="Flat Orange" creator="" creation-date="10/20/2026 08:29:24">
@@ -5170,7 +5178,7 @@
             <relation from="926257f6496a454eb058b72db340a2ae" from-iid="b9d9d32dbe124ee79522c26cacc5fe3b" to="08986d4ec55744b8b6dd6944a9e49491" to-iid="99e48573e77e41b4897aad5009f42ef9" />
           </item>
           <item id="f9de60d5608a4cb2b3d38198a9db770e" iid="e357ab2a96e043b9b77ff913aa1ca62b" creation-date="10/21/2026 16:13:00" order-index="32" type="entity">
-            <layout ax="14" ay="-537" awidth="140" aheight="154" x="14" y="-537" width="140" height="160" />
+            <layout ax="14" ay="-537" awidth="380" aheight="185" x="14" y="-537" width="380" height="185" />
             <erd-entity show-nullability="true" />
           </item>
           <item id="a711314a5f4e46bfb02021e4abaeb66b" iid="11950fb614294211aaf6a7a1ded5ea1e" creation-date="11/26/2026 10:00:00" order-index="33" type="entity">

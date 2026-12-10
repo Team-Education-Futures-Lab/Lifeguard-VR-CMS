@@ -4,11 +4,13 @@ CMS voor de Futurelabs VR Lifeguard-cursussen. Een beheerder maakt organisaties 
 loggen in namens hun organisatie. Zie `specs/` voor de specificaties per feature.
 
 - `backend/`: Express 5-API (Node.js 22, ES modules), MariaDB via Knex
-- `frontend/`: Vue 3-app (Vite). Inloggen, organisaties, huisstijl en de videobibliotheek
-  werken via de API; cursussen zijn nog een prototype dat alleen in de browser bewaart (de
-  video-kiezer in de cursus-editor gebruikt daarom nog prototypevideo's)
+- `frontend/`: Vue 3-app (Vite) voor het CMS, plus de lichte telefoonpagina van de klassikale
+  les (`join.html`). Alles werkt via de API.
 - `nginx/`: configuratie van de webserver (frontend, `/api` naar de API, `/media/logos` uit het
-  logos-volume, video-thumbnails via `X-Accel-Redirect` uit het videos-volume)
+  logos-volume, video's en thumbnails via `X-Accel-Redirect` uit het videos-volume, de
+  live-updates van de klassikale les zonder buffering, de telefoonpagina op `/join`, en de
+  beveiligingsheaders)
+- `e2e/`: end-to-end tests met Playwright
 - `docker-compose.yml`: alle onderdelen als containers
 
 ## Vereisten
@@ -72,6 +74,17 @@ Zonder Docker voor de backend: start alleen de testdatabase
 daarna `npm test` uit in `backend/`. In `frontend/` werkt `npm test` zonder database.
 
 Linten: `npm run lint` in `backend/` en in `frontend/`.
+
+End-to-end (Playwright), in een eigen omgeving met een lege database op `https://localhost:9443`,
+die na afloop weer wordt opgeruimd. Eenmalig `npm ci` in `e2e/` en `e2e/.env` met
+`E2E_ADMIN_LOGIN` en `E2E_ADMIN_PASSWORD`; daarna in `e2e/`:
+
+```bash
+npm run test:local
+```
+
+Eén map draaien kan ook (`npm run test:local -- tests/017-classroom-session`); met `--keep` blijft
+de omgeving na afloop draaien.
 
 De testvideo's staan in `backend/tests/fixtures/videos/`. Opnieuw maken (zonder lokale ffmpeg):
 
@@ -146,11 +159,30 @@ levert die afbeelding: de thumbnail van de eerste video in de live versie, ook v
 `X-Accel-Redirect` (specs/008). Daarvoor is geen nieuwe map en geen `.env`-instelling nodig; de
 thumbnails staan al bij de video's.
 
+## Klassikale les
+
+Een docent start een klassikale les op de Quest; het schoolscherm (`/classroom/<id>` in het CMS)
+en de telefoons van de klas (`/join/<code>`) volgen live via server-sent events (specs/017). Een
+lopende les staat alleen in het geheugen van de API, niet in de database: een herstart van de API
+beëindigt alle lessen. Instellingen in `.env` (leeg laten geeft de standaard):
+
+| Variabele | Standaard | Betekenis |
+| --- | --- | --- |
+| `TRUST_PROXY_HOPS` | 1 | aantal proxies vóór de API, zodat de limieten per echt adres tellen; lokaal 1 (nginx), op de VPS 2 (webserver van de VPS plus nginx) |
+| `CLASSROOM_MAX_PARTICIPANTS` | 100 | meespelers per les |
+| `CLASSROOM_MAX_OPEN_SESSIONS_PER_ORG` | 10 | lessen tegelijk per organisatie |
+| `CLASSROOM_STARTS_PER_HOUR_PER_ORG` | 30 | nieuwe lessen per uur per organisatie |
+| `CLASSROOM_JOINS_PER_MINUTE_PER_IP` | 150 | keer meedoen per minuut per adres |
+| `CLASSROOM_BAD_CODES_PER_MINUTE_PER_IP` | 20 | verkeerde codes per minuut per adres |
+| `CLASSROOM_VOTES_PER_MINUTE` | 20 | stemmen per minuut per meespeler |
+| `CLASSROOM_QUEST_IDLE_MINUTES` | 15 | de les stopt na zoveel minuten zonder contact met de Quest |
+| `CLASSROOM_MAX_HOURS` | 3 | de les stopt na zoveel uur |
+
 ## Productie
 
 Volledige uitleg, besluiten en het draaiboek voor de VPS: `docs/deployment-vps.md`.
 
-Op de VPS (yonder.lifeguardvr.nl) staat een eigen webserver vóór de app: die doet HTTPS met het
+Op de VPS (lifeguard.interactievetechnologie.nl) staat een eigen webserver (LiteSpeed) vóór de app: die doet HTTPS met het
 certificaat en stuurt alles als gewone http door naar de `web`-container. Daarvoor is er een
 tweede nginx-config, `nginx/default.prod.conf`: één blok op poort 80, zonder certificaat en
 zonder doorsturen naar https, verder gelijk aan `nginx/default.conf`. Houd de `location`-blokken
@@ -201,7 +233,7 @@ Eenmalig:
    docker compose -f docker-compose.prod.yml exec api node scripts/create-admin.js beheer
    ```
 
-5. In de webserver van de VPS `yonder.lifeguardvr.nl` doorsturen naar
+5. In de webserver van de VPS `lifeguard.interactievetechnologie.nl` doorsturen naar
    `http://127.0.0.1:<CMS_HTTP_PORT>`, met de limieten hierboven.
 
 Een nieuwe versie (het nummer staat op GitHub bij **Tags**): `CMS_VERSION` in `.env` aanpassen, daarna `pull`, `up -d` en

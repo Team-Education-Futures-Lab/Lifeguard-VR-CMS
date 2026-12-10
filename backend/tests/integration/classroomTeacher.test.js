@@ -62,6 +62,17 @@ describe('one session', () => {
     expect(again.body.error.code).toBe('class_session_already_started')
   })
 
+  // The CMS sends {} with every POST without content (frontend api client): LiteSpeed in front of
+  // the live CMS turns an empty HTTP/2 POST into a request our nginx refuses with a 400.
+  it('accepts {} as the body of start, close-voting and end', async () => {
+    const session = await startSession(a)
+    const post = (action) => a.teacher.post(`${TEACHER_BASE}/${session.id}/${action}`).set('Content-Type', 'application/json').send('{}')
+    expect((await post('start')).body.classSession.status).toBe('started')
+    await quest(a.linkCode).openQuestion(session.id, a.question.id)
+    expect((await post('close-voting')).body.classSession.question.phase).toBe('closed')
+    expect((await post('end')).status).toBe(200)
+  })
+
   it('closes the voting with the results', async () => {
     const session = await startSession(a)
     const p = phone()

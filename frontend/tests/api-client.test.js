@@ -18,6 +18,24 @@ describe('api client', () => {
     }
   })
 
+  it('sends {} with a POST that has no body, and no body with other methods', async () => {
+    globalThis.fetch.mockResolvedValue(jsonResponse(200, { ok: true }))
+    await api('/api/organisation/class-sessions/x/start', { method: 'POST' })
+    await api('/api/organisation/videos/1', { method: 'DELETE' })
+    await api('/api/organisation')
+    const [post, del, get] = globalThis.fetch.mock.calls.map(([, options]) => options)
+    expect(post.body).toBe('{}')
+    expect(post.headers['Content-Type']).toBe('application/json')
+    expect(del.body).toBeUndefined()
+    expect(get.body).toBeUndefined()
+  })
+
+  it('keeps the body of a POST that has one', async () => {
+    globalThis.fetch.mockResolvedValue(jsonResponse(200, { ok: true }))
+    await api('/api/admin/organisations', { method: 'POST', body: { name: 'A' } })
+    expect(globalThis.fetch.mock.calls[0][1].body).toBe('{"name":"A"}')
+  })
+
   it('turns the error format into an ApiError', async () => {
     globalThis.fetch.mockResolvedValue(
       jsonResponse(400, { error: { code: 'validation_failed', message: 'Fout', fields: { name: 'Vul een naam in.' } } }),

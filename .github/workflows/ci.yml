@@ -221,7 +221,8 @@ jobs:
   # pull request merged since the last tag raises B or A. Explained in docs/ci.md.
   release:
     name: Release (version tag and images on GHCR)
-    needs: audit
+    # Only after every other job passed: audit (after lint) and e2e (after build and tests).
+    needs: [audit, e2e]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

@@ -477,12 +477,14 @@ Uit de lokale beveiligingstest van 2026-12-04 (`docs/security-test-2026-12-04.md
 e2e-omgeving). De applicatielogica (inloggen, scheiding tussen organisaties en beheerder, injectie)
 is goed; wat overblijft is hardening en controles op de live VPS:
 
-- **F1 (middel) — beveiligingsheaders**: geen `X-Frame-Options`, `Content-Security-Policy`,
-  `X-Content-Type-Options` en `Referrer-Policy`. Toevoegen in het nginx-`server`-blok (of op de
+- **F1 (middel) — beveiligingsheaders** — gedaan op 2026-12-10: `X-Frame-Options`,
+  `X-Content-Type-Options`, `Referrer-Policy` en een CSP in het `server`-blok van
+  `nginx/default.conf` en `nginx/default.prod.conf`. Oorspronkelijk: geen `X-Frame-Options`,
+  `Content-Security-Policy`, `X-Content-Type-Options` en `Referrer-Policy`. Toevoegen in het nginx-`server`-blok (of op de
   buitenste VPS-webserver): minimaal `X-Frame-Options: DENY` (of CSP `frame-ancestors 'none'`),
   `X-Content-Type-Options: nosniff` en een CSP. Na toevoegen de CSP testen tegen de frontend
   (thumbnails, logo's, uploads) en de e2e-tests draaien.
-- **F4 (info) — nginx-versie**: `server_tokens off;` in de nginx-config.
+- **F4 (info) — nginx-versie** — gedaan op 2026-12-10: `server_tokens off;` in `nginx/nginx.conf`.
 - **F2 (laag) — limiet op inlogpogingen**: bewust niet in FR-018. Op de live site een
   snelheidslimiet per IP op `/api/auth/*` (bijv. op de buitenste webserver) of een oplopende
   vertraging. Afstemmen met Geert-jan (eigenaar VPS).
@@ -492,8 +494,8 @@ is goed; wat overblijft is hardening en controles op de live VPS:
 - **F5 (info) — koppelcode is een geheim**: een nieuwe koppelcode aanmaken kan al (FR-01-VR); alleen
   in de uitleg duidelijk maken dat de code geheim moet blijven.
 
-F1 en F4 zijn kleine aanpassingen in de nginx-config van deze repo; F2 en F3 vragen een afspraak over
-de live VPS. Hoort bij hetzelfde rijtje als "Fingerprint-controle bij de deploy weer aanzetten".
+F1 en F4 zijn gedaan (2026-12-10); F2 en F3 vragen een afspraak over de live VPS. Hoort bij hetzelfde
+rijtje als "Fingerprint-controle bij de deploy weer aanzetten".
 
 ## Fingerprint-controle bij de deploy weer aanzetten (deze week)
 
@@ -506,6 +508,15 @@ Te doen: de juiste fingerprint ophalen (alleen het `SHA256:...`-deel, van het sl
 server bij het verbinden gebruikt, meestal ed25519), bijvoorbeeld op de VPS met
 `ssh-keygen -l -f /etc/ssh/ssh_host_ed25519_key.pub | cut -d ' ' -f2`. Die waarde opslaan als secret
 `VPS_HOST_FINGERPRINT`, de regel weer aanzetten en een deploy draaien om te controleren.
+
+## Bug: CI maakt een release zonder op de tests te wachten — opgelost
+
+Gevonden op 2026-12-10. In `.github/workflows/ci.yml` wacht de job **Release** alleen op **Audit**
+(`needs: audit`), en Audit alleen op Lint. Sinds Lint naar voren is gezet (commit 8e5de2d) kan een
+push naar `main` dus een nieuwe versie met images op GHCR zetten terwijl Build, Tests en de
+e2e-tests nog lopen of zelfs falen. Oplossing: Release laten wachten op alle jobs, bijvoorbeeld
+`needs: [audit, e2e]` (e2e wacht al op Tests en Build). Opgelost op 2026-12-10 op die manier;
+`docs/ci.md` is bijgewerkt.
 
 ## Bug: lange videonaam duwt de cursus-editor naar rechts
 
@@ -529,6 +540,7 @@ weinig verbindingen toestaan: elke open verbinding van een telefoon of schoolsch
 klas van ongeveer 40 past ruim binnen de standaard.
 
 Pas oppakken als de belastingtest in productie (`specs/017-classroom-session/quickstart.md`,
-"Belasting") fouten of trage telefoons geeft. Dan aan Geert-jan vragen om `worker_connections`
-(in `/etc/nginx/nginx.conf`, blok `events`) op minstens 2500 te zetten, en het in
-`docs/deployment-vps.md` (stap 8) noteren.
+"Belasting") fouten of trage telefoons geeft. Dan aan Geert-jan vragen om de verbindingslimiet van
+de webserver van de VPS op minstens 2500 te zetten, en het in `docs/deployment-vps.md` (stap 8)
+noteren. Live is die webserver LiteSpeed (gecontroleerd op 2026-12-10), geen nginx; hoe de limiet
+daar heet, weet Geert-jan.

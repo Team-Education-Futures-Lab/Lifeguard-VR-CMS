@@ -18,6 +18,8 @@ const VIDEO_COLUMNS = [
   'v.videoMode',
   'v.ownerOrganisationId',
   'v.thumbnailStorageKey',
+  // Only for the file route (specs/019); toVideoDto never puts it in a response.
+  'v.storageKey',
   'o.name as ownerName',
 ]
 

@@ -11,6 +11,7 @@ import { toEditor } from '../lib/courseMapping'
 import { confirmAndDeleteCourse } from '../lib/courseDelete'
 import { useCourseHistory } from '../lib/history'
 import { confirmDialog } from '../lib/ui'
+import { isPlayerOpen } from '../lib/videoPlayer'
 import { provideEditor } from './context'
 import Icon from '../components/Icon.vue'
 import Modal from '../components/Modal.vue'
@@ -173,6 +174,8 @@ const VARIANTS = [
 ]
 
 function onKey(e) {
+  // While the video player is open, no key changes the course (specs/019 FR-009, research R7).
+  if (isPlayerOpen()) return
   if (!(e.ctrlKey || e.metaKey) || e.target.closest('input, textarea')) return
   const k = e.key.toLowerCase()
   if (k === 'z' && !e.shiftKey) history.undo()

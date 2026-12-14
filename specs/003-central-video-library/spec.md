@@ -328,6 +328,7 @@ volgorde staan.
   organisaties staan (feature 001, FR-014).
 - **FR-011**: Een organisatie MUST video's van anderen alleen kunnen bekijken (gegevens en
   thumbnail). Afspelen in de browser blijft buiten scope (feature 002, FR-018).
+  *Gewijzigd in spec 019: video's kunnen nu in het CMS worden afgespeeld (specs/019-video-player-360).*
 - **FR-012**: Klikken op een video in de bibliotheek MUST een venster boven de bibliotheek openen
   met de videogegevens: thumbnail, naam, volledige beschrijving (met behoud van regels), duur,
   grootte, uploaddatum en eigenaar; voor de eigenaar ook de beschikbaarheid en, bij "Selectief
@@ -458,6 +459,7 @@ volgorde staan.
   buiten deze feature.
 - Het videobestand zelf wordt niet in de browser afgespeeld (feature 002, FR-018); video's van
   anderen bekijken betekent hun gegevens en thumbnail zien.
+  *Gewijzigd in spec 019: video's kunnen nu in het CMS worden afgespeeld (specs/019-video-player-360).*
 - De video-kiezer in de cursus-editor gebruikt nog prototypevideo's; video's van andere
   organisaties in cursussen gebruiken komt met de feature voor cursussen.
 - De bibliotheek wordt niet op de achtergrond ververst (geen polling, feature 001); wijzigingen

@@ -66,6 +66,8 @@ for (const [label, makeUnavailable] of Object.entries(CASES)) {
         name: 'Zwembad overzicht',
         durationSeconds: 61,
         thumbnailUrl: thumbnailUrl(),
+        fileUrl: thumbnailUrl().replace(/thumbnail$/, 'file'),
+        owner: { id: b.id, name: 'Zwembad B', isOwn: false },
         available: false,
         keptByLiveVersion: false,
         keptFromOriginal: false,
@@ -158,5 +160,28 @@ describe('the course thumbnail route', () => {
     await db('Video').where({ id: video.id }).update({ thumbnailStorageKey: null })
     expect((await as.a.get(thumbnailUrl())).status).toBe(404)
     expect((await as.a.get(courseUrl())).body.steps[0].video.thumbnailUrl).toBeNull()
+  })
+})
+
+describe('fileUrl and owner of the step video (specs/019 contracts/api.md)', () => {
+  it('has the file address of the step and the owner, for a video of another organisation and an own one, also after saving', async () => {
+    const ownVideo = await createVideoRow({ organisationId: a.id, name: 'Eigen' })
+    const ownStep = await createStepRow({ versionId: course.versionId, videoId: ownVideo.id })
+    const fileUrl = (stepId, videoId) => `/api/organisation/courses/${course.courseId}/steps/${stepId}/videos/${videoId}/file`
+    const check = (doc) => {
+      const shared = doc.steps.find((s) => s.id === step.id).video
+      const own = doc.steps.find((s) => s.id === ownStep.id).video
+      expect(shared.fileUrl).toBe(fileUrl(step.id, video.id))
+      expect(shared.owner).toEqual({ id: b.id, name: 'Zwembad B', isOwn: false })
+      expect(own.fileUrl).toBe(fileUrl(ownStep.id, ownVideo.id))
+      expect(own.owner).toEqual({ id: a.id, name: 'Zwembad A', isOwn: true })
+    }
+    check((await as.a.get(courseUrl())).body)
+    const saved = await save([
+      savedStep(),
+      { key: 'own', id: ownStep.id, stepType: 'video', isStart: false, positionX: 300, positionY: 0, videoId: ownVideo.id },
+    ])
+    expect(saved.status).toBe(200)
+    check(saved.body)
   })
 })

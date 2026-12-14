@@ -19,16 +19,18 @@ import * as repo from './courseRepository.js'
  * The video of a video step: always name, duration and thumbnail, also when the video is no
  * longer in the library; `available` says whether it is (research R5a), `keptByLiveVersion`
  * whether the live version has it, so it may stay (specs/006 FR-012), `keptFromOriginal` whether
- * an own copy got it from its original (specs/011 FR-014). Nothing else of the video.
+ * an own copy got it from its original (specs/011 FR-014). Besides that only its owner and the
+ * address of its file, for the player in the editor (specs/019 contracts/api.md, research R9).
  */
-function toStepVideo(courseId, stepId, row, library, liveVideoIds, grantedVideoIds) {
+function toStepVideo(courseId, stepId, row, organisationId, library, liveVideoIds, grantedVideoIds) {
+  const stepVideoUrl = `/api/organisation/courses/${courseId}/steps/${stepId}/videos/${row.id}`
   return {
     id: row.id,
     name: row.name,
     durationSeconds: row.durationSeconds,
-    thumbnailUrl: row.thumbnailStorageKey
-      ? `/api/organisation/courses/${courseId}/steps/${stepId}/videos/${row.id}/thumbnail`
-      : null,
+    thumbnailUrl: row.thumbnailStorageKey ? `${stepVideoUrl}/thumbnail` : null,
+    fileUrl: `${stepVideoUrl}/file`,
+    owner: { id: row.ownerOrganisationId, name: row.ownerName, isOwn: row.ownerOrganisationId === organisationId },
     // '360' or 'flat': the editor and the completeness check need it (specs/012 research R6).
     videoMode: row.videoMode,
     available: library.has(row.id),
@@ -132,7 +134,7 @@ async function toDraftDocument(course, organisationId, trx) {
         return {
           ...base,
           videoId: step.videoId,
-          video: row ? toStepVideo(course.id, step.id, row, library, info.liveVideoIds, granted) : null,
+          video: row ? toStepVideo(course.id, step.id, row, organisationId, library, info.liveVideoIds, granted) : null,
           nextStepId: step.nextCourseStepId ?? null,
         }
       }
@@ -260,9 +262,16 @@ async function checkVideos(steps, storedSteps, organisationId, trx) {
  * that video; 404 for anything else.
  */
 export async function getStepVideoThumbnailKey(courseId, stepId, videoId, organisationId) {
-  const key = await repo.findStepVideoThumbnailKey(courseId, stepId, videoId, organisationId)
-  if (!key) throw notFound()
-  return key
+  const files = await repo.findStepVideoFiles(courseId, stepId, videoId, organisationId)
+  if (!files?.thumbnailStorageKey) throw notFound()
+  return files.thumbnailStorageKey
+}
+
+/** The file of the video in a step of an own course, for the player (specs/019 FR-021); same rule. */
+export async function getStepVideoFileKey(courseId, stepId, videoId, organisationId) {
+  const files = await repo.findStepVideoFiles(courseId, stepId, videoId, organisationId)
+  if (!files) throw notFound()
+  return files.storageKey
 }
 
 /** Soft deletes an own course (FR-006); 404 when it is not visible to the organisation. */

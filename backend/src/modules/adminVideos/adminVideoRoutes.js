@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { notFound } from '../../lib/errors.js'
-import { sendStoredFile } from '../../lib/sendStoredFile.js'
+import { sendStoredFile, VIDEO_FILE } from '../../lib/sendStoredFile.js'
 import * as service from './adminVideoService.js'
 
 // Video overview of the administrator (specs/014 contracts/api.md, research R1). Mounted under
@@ -39,4 +39,11 @@ adminVideoRoutes.delete('/:id', async (req, res) => {
 adminVideoRoutes.get('/:id/thumbnail', async (req, res) => {
   const key = await service.getThumbnailKey(videoId(req))
   await sendStoredFile(res, key, { contentType: 'image/jpeg', cacheControl: 'private, max-age=3600' })
+})
+
+// The video file for the player, with the rule of the thumbnail (specs/019 FR-022). Access check
+// only; nginx delivers the bytes and answers Range requests (constitution III).
+adminVideoRoutes.get('/:id/file', async (req, res) => {
+  const key = await service.getFileKey(videoId(req))
+  await sendStoredFile(res, key, VIDEO_FILE)
 })

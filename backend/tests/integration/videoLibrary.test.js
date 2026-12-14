@@ -37,6 +37,7 @@ describe('GET /api/organisation/videos', () => {
       fileSizeBytes: 3221225472,
       uploadedAt: '2026-10-22T09:14:03.000Z',
       thumbnailUrl: `/api/organisation/videos/${newer.id}/thumbnail`,
+      fileUrl: `/api/organisation/videos/${newer.id}/file`,
     })
     expect(response.body.videos[1].id).toBe(older.id)
   })

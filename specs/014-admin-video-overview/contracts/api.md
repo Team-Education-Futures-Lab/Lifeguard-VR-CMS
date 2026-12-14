@@ -25,6 +25,8 @@ De routes van organisaties (`/api/organisation/videos…`) veranderen niet (FR-0
   "courseCount": 3, "publishedCourseCount": 2 }
 ```
 
+*Gewijzigd in spec 019: `fileUrl`, zie specs/019-video-player-360/contracts/api.md.*
+
 - `description` is `null` zonder beschrijving; `deletedAt` is `null` voor een actieve video.
 - `visibility` en `accessOrganisations` staan er altijd (de beheerder ziet ze bij elke video);
   `accessOrganisations` is `[]` tenzij `visibility` `selective` is en bevat alleen actieve

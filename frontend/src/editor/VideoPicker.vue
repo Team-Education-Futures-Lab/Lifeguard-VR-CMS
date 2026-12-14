@@ -14,6 +14,7 @@ import { videoOrigin } from '../lib/origin'
 import { formatDuration } from '../lib/util'
 import VideoModePill from '../components/VideoModePill.vue'
 import OriginIcon from '../components/OriginIcon.vue'
+import PlayButton from '../components/PlayButton.vue'
 import { useEditor } from './context'
 
 const props = defineProps({ node: Object, idBase: { type: String, default: 'vp' } })
@@ -63,7 +64,10 @@ function cancel() {
 <template>
   <div class="vp">
     <div v-if="current && !picking" class="current">
-      <span class="th" :style="current.thumbnailUrl ? { backgroundImage: `url(${current.thumbnailUrl})` } : null"></span>
+      <span class="th-wrap">
+        <span class="th" :style="current.thumbnailUrl ? { backgroundImage: `url(${current.thumbnailUrl})` } : null"></span>
+        <PlayButton :video="current" size="large" />
+      </span>
       <div class="info">
         <span class="name truncate-2" :title="current.name">{{ current.name }}</span>
         <span class="muted small">{{ formatDuration(current.durationSeconds ?? 0) }}</span>
@@ -107,6 +111,8 @@ function cancel() {
               </span>
             </span>
           </button>
+          <!-- Watch before choosing: next to (not inside) the option, never chooses (specs/019 US4). -->
+          <span class="play-spot"><PlayButton :video="v" size="small" /></span>
         </li>
         <template v-if="notFitting.length">
           <li v-for="v in notFitting" :key="v.id">
@@ -124,6 +130,7 @@ function cancel() {
                 <span class="meta"><VideoModePill :mode="v.videoMode" /></span>
               </span>
             </button>
+            <span class="play-spot"><PlayButton :video="v" size="small" /></span>
           </li>
         </template>
         <li v-if="!videos.length" class="muted small empty">Nog geen video’s. Upload ze bij Video’s.</li>
@@ -141,6 +148,7 @@ function cancel() {
 <style scoped>
 .vp { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .current { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.th-wrap { position: relative; display: flex; flex-shrink: 0; }
 .th { width: 88px; aspect-ratio: 2 / 1; border-radius: 4px; background: var(--surface-2) center / cover; flex-shrink: 0; }
 .info { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-width: 0; }
 .name { font-size: 0.9rem; }
@@ -172,6 +180,11 @@ function cancel() {
   text-align: left;
 }
 .opt .th { width: 64px; }
+.options > li { position: relative; }
+/* The area of .th inside .opt (padding 4px, 64 × 32 px, centred), for the play button; it is not
+   faded with an option that cannot be chosen, because that video still plays. */
+.play-spot { position: absolute; left: 4px; top: 50%; width: 64px; height: 32px; transform: translateY(-50%); pointer-events: none; }
+.play-spot :deep(.play-button) { pointer-events: auto; }
 .opt:hover { background: var(--surface-2); }
 .opt.on { background: var(--brand-soft); }
 .empty { padding: 8px; }

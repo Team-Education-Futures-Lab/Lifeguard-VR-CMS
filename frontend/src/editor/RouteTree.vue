@@ -4,12 +4,14 @@
 import { useEditor } from './context'
 import { nodeLabel } from '../lib/course'
 import Icon from '../components/Icon.vue'
+import PlayButton from '../components/PlayButton.vue'
 
 defineOptions({ name: 'RouteTree' })
 defineProps({ items: Array })
 const ed = useEditor()
 const label = (n) => nodeLabel(n, ed.stepVideos)
 const thumb = (n) => (n.videoId ? ed.stepVideos[n.videoId]?.thumbnailUrl : null)
+const videoOf = (n) => (n.type === 'video' && n.videoId ? ed.stepVideos[n.videoId] ?? null : null)
 const problem = (n) => ed.issues.byNode[n.id]?.[0]
 </script>
 
@@ -25,6 +27,10 @@ const problem = (n) => ed.issues.byNode[n.id]?.[0]
         </span>
         <span v-if="ed.course.startId === it.node.id" class="tag tag-start">Start</span>
       </button>
+      <!-- Over the small thumbnail, next to (not inside) the row's button (specs/019 research R8). -->
+      <span v-if="it.kind === 'node' && videoOf(it.node)?.fileUrl" class="play-spot">
+        <PlayButton :video="videoOf(it.node)" size="small" />
+      </span>
       <span v-else-if="it.kind === 'end'" class="leaf"><span class="tag tag-end">Einde</span></span>
       <button v-else-if="it.kind === 'ref'" class="leaf link truncate" :title="`Verder bij “${label(it.node)}”`" @click="ed.open(it.node.id)">Verder bij “{{ label(it.node) }}”</button>
       <span v-else-if="it.kind === 'open'" class="leaf problem">Nog niet verbonden</span>
@@ -43,6 +49,10 @@ const problem = (n) => ed.issues.byNode[n.id]?.[0]
 
 <style scoped>
 .route { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.route > li { position: relative; }
+/* The area of .th inside .step (padding 6px 8px, 72 × 36 px, centred), for the play button. */
+.play-spot { position: absolute; left: 8px; top: 50%; width: 72px; height: 36px; transform: translateY(-50%); pointer-events: none; }
+.play-spot :deep(.play-button) { pointer-events: auto; }
 .step {
   display: flex;
   align-items: center;

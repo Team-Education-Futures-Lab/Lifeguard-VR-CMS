@@ -1,5 +1,11 @@
 <script setup>
+import { useRouter } from 'vue-router'
+import VideoPlayer from './components/VideoPlayer.vue'
 import { ui, dismiss } from './lib/ui'
+import { closeVideo } from './lib/videoPlayer'
+
+// Another page (also the browser's back button) closes the video player (specs/019 research R6).
+useRouter().afterEach(() => closeVideo())
 </script>
 
 <template>
@@ -24,6 +30,9 @@ import { ui, dismiss } from './lib/ui'
       </div>
     </div>
   </div>
+
+  <!-- The one video player of the CMS, for organisations and the administrator (specs/019). -->
+  <VideoPlayer />
 </template>
 
 <style scoped>

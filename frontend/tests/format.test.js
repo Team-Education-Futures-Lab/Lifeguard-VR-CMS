@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatDurationHms, formatGb, formatSize } from '../src/lib/format'
+import { formatDate, formatDurationHms, formatGb, formatPlayerTime, formatSize } from '../src/lib/format'
 
 describe('format', () => {
   it.each([
@@ -27,5 +27,19 @@ describe('format', () => {
 
   it('formats the size limit in whole GB', () => {
     expect(formatGb(10737418240)).toBe('10')
+  })
+})
+
+describe('formatPlayerTime (specs/019 FR-011)', () => {
+  it.each([
+    [83, 296, '1:23 / 4:56'],
+    [0, 59, '0:00 / 0:59'],
+    [3723, 8100, '1:02:03 / 2:15:00'],
+    [5, 3600, '0:00:05 / 1:00:00'],
+    [83.9, 296.4, '1:23 / 4:56'],
+    [NaN, 296, '0:00 / 4:56'],
+    [-4, NaN, '0:00 / 0:00'],
+  ])('formatPlayerTime(%d, %d) = %s', (current, total, expected) => {
+    expect(formatPlayerTime(current, total)).toBe(expected)
   })
 })

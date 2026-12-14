@@ -326,7 +326,16 @@ verzinnen. Zo kan de kwaliteit van de NRZ gewaarborgd worden.
   zodat je ook in de videobibliotheek op hoofdstuk kunt filteren. Hangt samen met "Tags en groepen
   voor video's".
 
-## Video's afspelen in het CMS
+## Video's afspelen in het CMS — gebouwd (spec 019)
+
+Gebouwd met spec 019 (`specs/019-video-player-360`): één speler voor het hele CMS, geopend met een
+afspeelknop op de thumbnail op acht plekken (videobibliotheek en het venster van een video, het blok,
+het paneel en venster van een onderdeel en de lijst in de cursus-editor, de videokeuze, en het
+videooverzicht en venster van de beheerder). Een 360°-video speelt in een eigen WebGL-weergave waarin je
+rondkijkt met muis, pijltjes en zoom, met terugval naar plat zonder WebGL. Het bestand wordt gestreamd
+via nginx (`Range`, `X-Accel-Redirect`); drie `/file`-routes controleren de toegang met precies de regel
+van de thumbnail op die plek. Niet in de cursusbibliotheek (daar staat alleen de afbeelding van een
+cursus).
 
 Wens van 2026-12-10: cursusmakers moeten een video in het CMS kunnen afspelen, zodat ze precies weten
 wat erin zit voordat ze hem in een cursus gebruiken. Dit draait een eerder besluit om: specs 002
@@ -339,6 +348,26 @@ wat erin zit voordat ze hem in een cursus gebruiken. Dit draait een eerder beslu
 - **Toegang**: alleen video's die de organisatie mag gebruiken (eigen, algemeen beschikbaar, gedeeld);
   het videobestand via nginx zoals in de constitution, met dezelfde toegangscontrole. Grote bestanden:
   streamen met `Range`, niet eerst helemaal downloaden.
+
+**Bekende beperking (2026-12-14): zware 360°-video's haperen in de browser.** Een 360°-video van
+5760×2880 met 86 Mbit/s (H.264 Constrained Baseline, `moov` achteraan, 1,3 GB voor 2 minuten) buffert
+en hapert in de speler, ook in de dev-omgeving. Platte video's en lichtere 360°-video's spelen goed.
+Gemeten: de dev-container leest het bestand met ±1,7 Gbit/s, dus aanvoer is lokaal niet het knelpunt;
+waarschijnlijk decodeert de browser zo'n breed beeld in software (veel GPU's doen H.264 in hardware tot
+4096 breed) en kost het kopiëren van elk frame naar WebGL veel. Live omzetten op de server is gemeten
+op ±1 volle CPU-kern per kijker alleen al voor het lezen van de bron. Afgewezen voor nu: een tweede,
+lichtere versie opslaan, een uploadlimiet op bitrate, HLS/DASH. Nog open: onderzoek hoe je zulke
+video's in de browser afspeelt (zie hieronder), daarna T059/T060 van spec 019.
+
+## Onderzoek: hoge-resolutie 360°-video's afspelen in de browser
+
+Vervolg op de beperking van spec 019 hierboven. Eerst vaststellen of het decoderen of de aanvoer het
+knelpunt is: in Chrome bij het afspelen `chrome://media-internals` openen en `kVideoDecoderName`
+bekijken (`FFmpegVideoDecoder` = software, `D3D11VideoDecoder` = hardware). Mogelijke richtingen:
+WebCodecs, een lagere resolutie voor de CMS-weergave zonder extra opslag, het bestand vooraf tijdelijk
+in de browser downloaden (helpt alleen bij aanvoer), of exportrichtlijnen voor de bron (H.264 High,
+±30–40 Mbit/s). De Quest moet het origineel in volle kwaliteit blijven krijgen. Uitkomst wordt een
+nieuwe spec die op 019 voortbouwt.
 
 ## Feedback per antwoord in plaats van per vraag
 

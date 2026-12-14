@@ -213,6 +213,7 @@ vrije ruimte op de server; upload een video en controleer dat "vrij" na herladen
   als ervoor (zoekterm, filters, sortering, scrollpositie).
 - **FR-008**: De video zelf MUST NOT in de browser afgespeeld kunnen worden (zoals spec 002,
   FR-018).
+  *Gewijzigd in spec 019: video's kunnen nu in het CMS worden afgespeeld (specs/019-video-player-360).*
 
 **Wijzigen en verwijderen**
 
@@ -315,6 +316,7 @@ vrije ruimte op de server; upload een video en controleer dat "vrij" na herladen
 - "Op de VPS" betekent alle video's in het systeem: er is één server (constitution II) en alle
   video's staan daar.
 - De beheerder hoeft video's niet te kunnen afspelen; de thumbnail en de gegevens zijn genoeg.
+  *Gewijzigd in spec 019: video's kunnen nu in het CMS worden afgespeeld (specs/019-video-player-360).*
 - Het aantal cursussen telt alleen niet-verwijderde cursussen en alleen het concept en de
   gepubliceerde versie, omdat dat de cursussen zijn die nog gebruikt of bewerkt worden. Oude
   versies en verwijderde cursussen houden de bestanden wel vast (spec 002, FR-020a), maar tellen

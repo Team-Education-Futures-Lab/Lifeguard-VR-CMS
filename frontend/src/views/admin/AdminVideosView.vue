@@ -19,6 +19,7 @@ import {
 import { formatDate, formatDurationHms, formatSize } from '../../lib/format'
 import { confirmDialog, toast } from '../../lib/ui'
 import AdminVideoDialog from '../../components/AdminVideoDialog.vue'
+import PlayButton from '../../components/PlayButton.vue'
 import StorageSummary from '../../components/StorageSummary.vue'
 import VideoModePill from '../../components/VideoModePill.vue'
 
@@ -143,6 +144,8 @@ onMounted(load)
             </span>
           </span>
         </button>
+        <!-- Over the thumbnail, next to (not inside) the row's button (specs/019 research R8). -->
+        <span class="play-spot"><PlayButton :video="video" size="small" admin /></span>
         <div v-if="!video.deletedAt" class="row-actions">
           <button type="button" class="btn btn-sm" :aria-label="`${video.name} wijzigen`" data-test="row-edit" @click="openVideo(video, 'edit')">
             Wijzigen
@@ -173,7 +176,10 @@ onMounted(load)
 .switch { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer; }
 .count { margin: 0; font-size: 0.85rem; }
 .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.row { display: flex; align-items: center; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.row { position: relative; display: flex; align-items: center; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+/* The area of .th inside .open (padding 10px, 160 × 80 px), for the play button. */
+.play-spot { position: absolute; left: 11px; top: 11px; width: 160px; aspect-ratio: 2 / 1; pointer-events: none; }
+.play-spot :deep(.play-button) { pointer-events: auto; }
 .row-actions { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 10px 0; }
 @media (max-width: 600px) {
   .row { flex-wrap: wrap; }

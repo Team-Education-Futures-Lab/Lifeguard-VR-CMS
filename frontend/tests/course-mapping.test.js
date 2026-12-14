@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyKeyChanges, keyChanges, savedKeys, toEditor, toPayload } from '../src/lib/courseMapping'
+import { snapCourse } from '../src/lib/history'
 
 // API draft document ↔ editor model (specs/004 research R9, R10; specs/005 research R1).
 
@@ -68,6 +69,16 @@ describe('toEditor', () => {
     expect(toEditor(doc).stepVideos).toEqual({
       17: { name: 'Zwembad', durationSeconds: 95, thumbnailUrl: '/api/organisation/courses/12/steps/101/videos/17/thumbnail', available: false, keptByLiveVersion: false, keptFromOriginal: false, videoMode: null },
     })
+  })
+
+  it('keeps fileUrl and owner of a video for the player, outside the course model (specs/019)', () => {
+    const fileUrl = '/api/organisation/courses/12/steps/101/videos/17/file'
+    const owner = { id: 3, name: 'Zwemclub West', isOwn: false }
+    const steps = doc.steps.map((step) => (step.video ? { ...step, video: { ...step.video, fileUrl, owner } } : step))
+    const withPlayer = toEditor({ ...doc, steps })
+    expect(withPlayer.stepVideos[17]).toMatchObject({ fileUrl, owner })
+    expect(snapCourse(withPlayer.course)).toBe(snapCourse(toEditor(doc).course))
+    expect(snapCourse(withPlayer.course)).not.toContain('file')
   })
 
   it('keeps keptFromOriginal of a video (specs/011 FR-014)', () => {

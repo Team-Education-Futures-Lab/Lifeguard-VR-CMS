@@ -204,6 +204,8 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
   })
 
   /** Remembers the details of a video picked from the library (always available). */
+  // A video picked from the library, not saved yet: its library address plays it (specs/019 research
+  // R2); after saving, toEditor gives the address of the step.
   function rememberVideo(video) {
     stepVideos[video.id] = {
       name: video.name,
@@ -211,6 +213,8 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
       thumbnailUrl: video.thumbnailUrl,
       available: true,
       videoMode: video.videoMode ?? null,
+      fileUrl: video.fileUrl,
+      owner: video.owner,
     }
   }
 

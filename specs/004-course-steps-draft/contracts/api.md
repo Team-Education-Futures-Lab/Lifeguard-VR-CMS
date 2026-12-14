@@ -45,6 +45,7 @@ Een cursus die niet bestaat, verwijderd is of van een andere organisatie is, gee
   beschikbaar is of door de eigenaar is verwijderd; dan is `available` `false` (research R5a).
   `video` bevat nooit meer dan deze vijf velden. `thumbnailUrl` is `null` als de video geen
   thumbnail heeft.
+  *Gewijzigd in spec 019: `fileUrl` en `owner`, zie specs/019-video-player-360/contracts/api.md.*
 - `available: false` betekent: de video staat niet in de bibliotheek van de organisatie en mag
   niet in een ander of nieuw onderdeel worden gezet (zie `PUT`).
 - Vraag-onderdeel: `questionText` en `answerText` kunnen `""` zijn; `feedback` is `null` als hij

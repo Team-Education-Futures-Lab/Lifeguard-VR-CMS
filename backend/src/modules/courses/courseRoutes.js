@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { notFound } from '../../lib/errors.js'
-import { sendStoredFile } from '../../lib/sendStoredFile.js'
+import { sendStoredFile, VIDEO_FILE } from '../../lib/sendStoredFile.js'
 import { getOrganisationId } from '../../middleware/requireOrganisation.js'
 import * as service from './courseService.js'
 
@@ -43,6 +43,19 @@ courseRoutes.get('/courses/:id/steps/:stepId/videos/:videoId/thumbnail', async (
     getOrganisationId(req),
   )
   await sendStoredFile(res, key, { contentType: 'image/jpeg', cacheControl: 'private, max-age=3600' })
+})
+
+// The video file of that step, for the player in the editor (specs/019 FR-021): the same rule as
+// the thumbnail above. Access check only; nginx delivers the bytes and answers Range requests
+// (constitution III, specs/019 research R1).
+courseRoutes.get('/courses/:id/steps/:stepId/videos/:videoId/file', async (req, res) => {
+  const key = await service.getStepVideoFileKey(
+    courseId(req),
+    idParam(req.params.stepId),
+    idParam(req.params.videoId),
+    getOrganisationId(req),
+  )
+  await sendStoredFile(res, key, VIDEO_FILE)
 })
 
 // The course image on the card of the course overview (specs/015 research R2): the live version,

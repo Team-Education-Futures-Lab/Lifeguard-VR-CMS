@@ -74,7 +74,7 @@ describe('choosing a video for a new step', () => {
 })
 
 describe('video details in the draft', () => {
-  it('gives id, name, duration, the course thumbnail route and available: true', async () => {
+  it('gives id, name, duration, the course thumbnail and file routes, the owner and available: true', async () => {
     const { courseId } = await createCourseRow({ organisationId: a.id })
     const step = (await save(courseId, [videoStep(videos.bPublic.id)])).body.steps[0]
     expect(step.video).toEqual({
@@ -82,6 +82,8 @@ describe('video details in the draft', () => {
       name: 'B algemeen',
       durationSeconds: 95,
       thumbnailUrl: `/api/organisation/courses/${courseId}/steps/${step.id}/videos/${videos.bPublic.id}/thumbnail`,
+      fileUrl: `/api/organisation/courses/${courseId}/steps/${step.id}/videos/${videos.bPublic.id}/file`,
+      owner: { id: b.id, name: 'Zwembad B', isOwn: false },
       available: true,
       keptByLiveVersion: false,
       keptFromOriginal: false,

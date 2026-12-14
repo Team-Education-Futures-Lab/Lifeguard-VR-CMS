@@ -18,6 +18,7 @@ import CourseEdge from './CourseEdge.vue'
 import ConnectMenu from './ConnectMenu.vue'
 import NodeModal from './NodeModal.vue'
 import Inspector from './Inspector.vue'
+import { isPlayerOpen } from '../lib/videoPlayer'
 
 const props = defineProps({ mode: { type: String, default: 'inspector' } })
 const ed = useEditor()
@@ -164,6 +165,8 @@ function addAtCenter(type) {
 }
 
 function onKey(e) {
+  // While the video player is open, no key changes the course (specs/019 FR-009, research R7).
+  if (isPlayerOpen()) return
   if (e.target.closest('input, textarea, select, [contenteditable]') || ed.modalId || menu.value) return
   if (e.key === 'Delete' || e.key === 'Backspace') {
     if (ed.selectedId) ed.removeNode(ed.selectedId)

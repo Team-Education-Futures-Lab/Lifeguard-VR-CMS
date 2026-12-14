@@ -25,6 +25,8 @@ export function toAdminVideoDto(row, { accessOrganisations = [], courseCount = 0
     uploadedAt: toIso(row.uploadedAt),
     deletedAt: toIso(row.deletedAt),
     thumbnailUrl: `/api/admin/videos/${row.id}/thumbnail`,
+    // The video file for the player (specs/019 contracts/api.md).
+    fileUrl: `/api/admin/videos/${row.id}/file`,
     owner: { id: row.ownerOrganisationId, name: row.ownerName, deleted: row.ownerDeletedAt !== null },
     visibility: row.visibility,
     accessOrganisations: row.visibility === 'selective' ? accessOrganisations : [],
@@ -102,12 +104,28 @@ export async function getAdminVideoDetails(id, trx = db) {
   return { ...dto, courses }
 }
 
+/**
+ * A video the administrator may see: it exists, and a deleted one only while a course step still
+ * uses it (research R8); otherwise "not found". The thumbnail and the file route share this rule
+ * (specs/019 FR-022).
+ */
+async function findViewable(id) {
+  const row = await repo.findAny(id)
+  if (!row) throw notFound()
+  if (row.deletedAt !== null && !(await repo.isHeld(id))) throw notFound()
+  return row
+}
+
 /** Thumbnail key of a video the administrator may see; anything else is "not found" (research R8). */
 export async function getThumbnailKey(id) {
-  const row = await repo.findAny(id)
-  if (!row?.thumbnailStorageKey) throw notFound()
-  if (row.deletedAt !== null && !(await repo.isHeld(id))) throw notFound()
+  const row = await findViewable(id)
+  if (!row.thumbnailStorageKey) throw notFound()
   return row.thumbnailStorageKey
+}
+
+/** File key of a video the administrator may see, for the player (specs/019 FR-022). */
+export async function getFileKey(id) {
+  return (await findViewable(id)).storageKey
 }
 
 /** A video that is not deleted, locked for the rest of the transaction; otherwise "not found" (FR-012). */

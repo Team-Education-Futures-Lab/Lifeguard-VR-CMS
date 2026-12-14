@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import VideoPicker from '../src/editor/VideoPicker.vue'
+import { closeVideo, player } from '../src/lib/videoPlayer'
 import { docs, mountEditor } from './editorHarness'
 
 // Searching in the video picker of the course editor, and long names that stay readable
@@ -150,5 +151,67 @@ describe('the origin icon of each choice (specs/018 US6, FR-024)', () => {
     const owners = wrapper.findAll('.opt .owner')
     expect(owners.map((o) => o.text())).toEqual(['Eigen', 'Yonder sport en beweging', 'Zwembad veenendaal'])
     expect(owners.map((o) => o.get('[data-test="owner-icon"]').findComponent({ name: 'Icon' }).props('name'))).toEqual(['building', 'globe', 'globe'])
+  })
+})
+
+// specs/019 US4: watch a video before choosing it, also one that cannot be chosen.
+describe('video picker: play before choosing (specs/019 US4)', () => {
+  const withFiles = (videos) => videos.map((v) => ({ ...v, videoMode: v.videoMode ?? '360', fileUrl: `/api/organisation/videos/${v.id}/file` }))
+  const MIXED = withFiles([
+    { id: 1, name: 'Bad 360', description: null, durationSeconds: 30, thumbnailUrl: '/t/1', videoMode: '360', owner: { id: 1, name: 'Eigen org', isOwn: true } },
+    { id: 2, name: 'Telefoon plat', description: null, durationSeconds: 40, thumbnailUrl: '/t/2', videoMode: 'flat', owner: { id: 2, name: 'Zwembad B', isOwn: false } },
+  ])
+  const withVideo = docs.video({ videoId: 17, video: { id: 17, name: 'Al gekozen', durationSeconds: 60, thumbnailUrl: '/t/17', available: true, keptByLiveVersion: false, videoMode: '360' } })
+
+  beforeEach(() => listVideos.mockResolvedValue(MIXED))
+  afterEach(() => closeVideo())
+
+  async function mountWithCourse() {
+    harness = mountEditor(docs.doc(docs.video({ videoId: null, video: null }), withVideo), {
+      component: VideoPicker,
+      props: (course) => ({ node: course.nodes[0] }),
+    })
+    await flushPromises()
+    return harness.wrapper
+  }
+
+  it('has a play button next to (not inside) every option, also a switched-off one', async () => {
+    const wrapper = await mountWithCourse()
+    const items = wrapper.findAll('.options > li').filter((li) => li.find('.opt').exists())
+    expect(items).toHaveLength(2)
+    for (const li of items) {
+      expect(li.find('[data-test="play-video"]').exists()).toBe(true)
+      expect(li.get('.opt').find('[data-test="play-video"]').exists()).toBe(false)
+    }
+  })
+
+  it('plays without choosing, keeps the search, and gives the focus back to the play button', async () => {
+    const wrapper = await mountWithCourse()
+    const nodeBefore = harness.ed.course.nodes[0].videoId
+    await wrapper.find('[data-test="video-search"]').setValue('plat')
+    const off = wrapper.findAll('.options > li').find((li) => li.find('[data-test="video-option-off"]').exists())
+    const play = off.get('[data-test="play-video"]')
+    expect(play.attributes('aria-label')).toBe('Telefoon plat afspelen')
+    document.body.append(wrapper.element)
+    await play.trigger('click')
+    expect(player.current).toMatchObject({
+      name: 'Telefoon plat',
+      videoMode: 'flat',
+      fileUrl: '/api/organisation/videos/2/file',
+      origin: { icon: 'globe', text: 'Zwembad B' },
+    })
+    expect(harness.ed.course.nodes[0].videoId).toBe(nodeBefore)
+    closeVideo()
+    expect(document.activeElement).toBe(play.element)
+    expect(wrapper.find('[data-test="video-search"]').element.value).toBe('plat')
+    expect(wrapper.find('.options').exists()).toBe(true)
+  })
+
+  it('still chooses with a click on the option itself', async () => {
+    const wrapper = await mountWithCourse()
+    await wrapper.get('[data-test="video-option"]').trigger('click')
+    await flushPromises()
+    expect(harness.ed.course.nodes[0].videoId).toBe(1)
+    expect(player.current).toBeNull()
   })
 })

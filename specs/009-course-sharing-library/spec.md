@@ -469,6 +469,7 @@ staat hij er weer. Verwijderen: hij staat er niet meer in en is ook niet meer op
   tekst ("Alleen eigen organisatie", "Algemeen beschikbaar" of "Selectief beschikbaar").
 - Een gedeelde cursus geeft andere organisaties in deze feature nog geen toegang tot de
   videobestanden; video's afspelen in de browser blijft buiten scope (feature 002, FR-018).
+  *Gewijzigd in spec 019: video's kunnen nu in het CMS worden afgespeeld (specs/019-video-player-360).*
 - De bibliotheek wordt niet op de achtergrond ververst (geen polling, feature 001); wijzigingen
   verschijnen bij het volgende laden.
 - Buiten scope (deel 2, `docs/backlog.md`): een cursus overnemen als verwijzing, een eigen kopie

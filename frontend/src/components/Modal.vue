@@ -1,11 +1,12 @@
 <script setup>
 import { onMounted, onBeforeUnmount } from 'vue'
 import { ui } from '../lib/ui'
+import { isPlayerOpen } from '../lib/videoPlayer'
 import Icon from './Icon.vue'
 defineProps({ title: String, width: { type: String, default: '520px' } })
 const emit = defineEmits(['close'])
-// While a confirmation is open on top, Escape belongs to that confirmation.
-const onKey = (e) => e.key === 'Escape' && !ui.confirm && emit('close')
+// While a confirmation or the video player (specs/019 research R7) is open on top, Escape belongs to it.
+const onKey = (e) => e.key === 'Escape' && !ui.confirm && !isPlayerOpen() && emit('close')
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>

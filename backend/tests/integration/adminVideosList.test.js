@@ -47,6 +47,7 @@ describe('active videos (FR-002, FR-003)', () => {
       fileSizeBytes: 3221225472,
       uploadedAt: '2026-11-01T10:00:00.000Z',
       thumbnailUrl: `/api/admin/videos/${mid.id}/thumbnail`,
+      fileUrl: `/api/admin/videos/${mid.id}/file`,
       owner: { id: b.id, name: 'Zwembad B', deleted: false },
       visibility: 'private',
       accessOrganisations: [],

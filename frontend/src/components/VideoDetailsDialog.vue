@@ -10,6 +10,7 @@ import AvailabilityPicker, { isAvailabilityValid } from './AvailabilityPicker.vu
 import DescriptionField from './DescriptionField.vue'
 import Modal from './Modal.vue'
 import OwnerPill from './OwnerPill.vue'
+import PlayButton from './PlayButton.vue'
 import VideoModePill from './VideoModePill.vue'
 
 const props = defineProps({
@@ -138,7 +139,10 @@ async function remove() {
     <p v-if="loadError" class="error" role="alert" data-test="load-error">{{ loadError }}</p>
 
     <div v-else-if="video && !editing" class="view" data-test="view">
-      <img class="th" :src="video.thumbnailUrl" :alt="video.name" />
+      <div class="th-wrap">
+        <img class="th" :src="video.thumbnailUrl" :alt="video.name" />
+        <PlayButton :video="video" size="large" />
+      </div>
       <p class="owner"><OwnerPill :owner="video.owner" @filter="emit('filter-owner', $event)" /> <VideoModePill :mode="video.videoMode" /></p>
       <p v-if="video.description" class="description" data-test="description">{{ video.description }}</p>
       <dl class="facts">
@@ -185,6 +189,7 @@ async function remove() {
 
 <style scoped>
 .view, .edit { display: grid; gap: 8px; }
+.th-wrap { position: relative; line-height: 0; }
 .th { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: var(--r); background: var(--surface-2); }
 .owner { margin: 0; }
 /* Line breaks of the description are kept; it is never rendered as HTML. */

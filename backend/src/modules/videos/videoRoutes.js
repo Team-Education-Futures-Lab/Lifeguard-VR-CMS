@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { config } from '../../config/env.js'
 import { AppError } from '../../lib/errors.js'
-import { sendStoredFile } from '../../lib/sendStoredFile.js'
+import { sendStoredFile, VIDEO_FILE } from '../../lib/sendStoredFile.js'
 import { getOrganisationId } from '../../middleware/requireOrganisation.js'
 import { UPLOADS_PATH } from './tusServer.js'
 import * as service from './videoService.js'
@@ -54,6 +54,13 @@ videoRoutes.patch('/videos/:id', async (req, res) => {
 videoRoutes.get('/videos/:id/thumbnail', async (req, res) => {
   const key = await service.getThumbnailKey(videoId(req), getOrganisationId(req))
   await sendStoredFile(res, key, { contentType: 'image/jpeg', cacheControl: 'private, max-age=3600' })
+})
+
+// Access check only; nginx delivers the bytes and answers Range requests (constitution III,
+// specs/019 research R1). The browser asks again on every request, so revoked access works at once.
+videoRoutes.get('/videos/:id/file', async (req, res) => {
+  const key = await service.getFileKey(videoId(req), getOrganisationId(req))
+  await sendStoredFile(res, key, VIDEO_FILE)
 })
 
 // Soft delete by the owner: the video leaves every library, file and thumbnail stay on disk.

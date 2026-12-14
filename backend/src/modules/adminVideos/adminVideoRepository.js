@@ -16,6 +16,8 @@ const ADMIN_VIDEO_COLUMNS = [
   'v.videoMode',
   'v.ownerOrganisationId',
   'v.thumbnailStorageKey',
+  // Only for the file route (specs/019); toAdminVideoDto never puts it in a response.
+  'v.storageKey',
   'o.name as ownerName',
   'o.deletedAt as ownerDeletedAt',
 ]

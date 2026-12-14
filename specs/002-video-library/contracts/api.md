@@ -21,6 +21,8 @@ sessiecookie `sid`, CSRF-header `X-Requested-With: cms` op schrijvende verzoeken
         "thumbnailUrl": "/api/organisation/videos/17/thumbnail" } ] }
   ```
 
+  *Gewijzigd in spec 019: `fileUrl`, zie specs/019-video-player-360/contracts/api.md.*
+
 - Alleen video's van de eigen organisatie met `deletedAt IS NULL`, nieuwste eerst (FR-017).
   Geen paginering.
 

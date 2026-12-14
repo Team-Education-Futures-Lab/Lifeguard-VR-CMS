@@ -396,28 +396,38 @@ export async function libraryVideoIds(organisationId, videoIds, trx = db) {
 /**
  * The videos of the video steps of a draft, by step id. No filter on Video.deletedAt or on
  * visibility: a video used in an own course keeps showing there (specs/004 FR-016, research R5a).
- * Only the fields the course may show are read.
+ * Only the fields the course may show are read, with the owner for the player (specs/019 R9).
  */
 export async function stepVideos(versionId, trx = db) {
   const rows = await trx('CourseStep as s')
     .join('Video as v', 'v.id', 's.videoId')
+    .join('Organisation as o', 'o.id', 'v.ownerOrganisationId')
     .where('s.courseVersionId', versionId)
-    .select('s.id as stepId', 'v.id', 'v.name', 'v.durationSeconds', 'v.thumbnailStorageKey', 'v.videoMode')
+    .select(
+      's.id as stepId',
+      'v.id',
+      'v.name',
+      'v.durationSeconds',
+      'v.thumbnailStorageKey',
+      'v.videoMode',
+      'v.ownerOrganisationId',
+      'o.name as ownerName',
+    )
   return new Map(rows.map((row) => [row.stepId, row]))
 }
 
 /**
- * The thumbnail of the video in a video step of an own course's draft, or undefined. This is the
- * only place where a video outside the organisation's library is shown; the library rule itself
- * is not widened (specs/004 FR-016a, research R5a).
+ * The stored files { storageKey, thumbnailStorageKey } of the video in a video step of an own
+ * course's draft, or undefined. This is the only place where a video outside the organisation's
+ * library is shown or played; the library rule itself is not widened (specs/004 FR-016a, research
+ * R5a; specs/019 FR-021). The thumbnail and the file route share this query.
  */
-export async function findStepVideoThumbnailKey(courseId, stepId, videoId, organisationId) {
-  const row = await ownCoursesQuery(organisationId)
+export async function findStepVideoFiles(courseId, stepId, videoId, organisationId) {
+  return ownCoursesQuery(organisationId)
     .join('CourseStep as s', 's.courseVersionId', 'cv.id')
     .join('Video as v', 'v.id', 's.videoId')
     .where({ 'c.id': courseId, 's.id': stepId, 's.stepType': 'video', 's.videoId': videoId })
-    .first('v.thumbnailStorageKey')
-  return row?.thumbnailStorageKey ?? undefined
+    .first('v.storageKey', 'v.thumbnailStorageKey')
 }
 
 /**

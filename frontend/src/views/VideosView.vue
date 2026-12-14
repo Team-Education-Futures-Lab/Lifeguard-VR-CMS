@@ -10,6 +10,7 @@ import { DEFAULT_SORT, libraryView, OWNERSHIP_OPTIONS, SORT_OPTIONS, VIDEO_MODE_
 import { useUploads } from '../stores/uploads'
 import Icon from '../components/Icon.vue'
 import OwnerPill from '../components/OwnerPill.vue'
+import PlayButton from '../components/PlayButton.vue'
 import ResumeNotice from '../components/ResumeNotice.vue'
 import UploadDialog from '../components/UploadDialog.vue'
 import VideoDetailsDialog from '../components/VideoDetailsDialog.vue'
@@ -191,6 +192,8 @@ async function remove(video) {
           <img class="th" :src="video.thumbnailUrl" :alt="video.name" loading="lazy" />
           <span class="name">{{ video.name }}</span>
         </button>
+        <!-- Over the thumbnail, next to (not inside) the button that opens the window (specs/019 R8). -->
+        <span class="play-spot"><PlayButton :video="video" size="large" /></span>
         <span class="labels">
           <OwnerPill :owner="video.owner" @filter="filterOnOwner" />
           <VideoModePill :mode="video.videoMode" />
@@ -246,7 +249,10 @@ async function remove(video) {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 20px 16px;
 }
-.card { display: grid; gap: 2px; align-content: start; }
+.card { position: relative; display: grid; gap: 2px; align-content: start; }
+/* The area of the thumbnail (2:1, full width) on top of the card, for the play button. */
+.play-spot { position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 2 / 1; pointer-events: none; }
+.play-spot :deep(.play-button) { pointer-events: auto; }
 .open { display: grid; gap: 2px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
 .open:hover .name { text-decoration: underline; }
 .th {

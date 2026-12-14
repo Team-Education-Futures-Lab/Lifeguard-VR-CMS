@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getVideo, listOtherOrganisations, updateVideo } from '../src/api/videos'
 import { ApiError } from '../src/api/client'
 import { ui } from '../src/lib/ui'
+import { closeVideo, player } from '../src/lib/videoPlayer'
 import VideoDetailsDialog from '../src/components/VideoDetailsDialog.vue'
 
 vi.mock('../src/api/videos', async () => (await import('./tusMock')).videosModule())
@@ -17,6 +18,8 @@ const base = {
   id: 2, name: 'Zwembad overzicht', description: 'Regel 1\nRegel 2',
   durationSeconds: 95, fileSizeBytes: 3221225472, uploadedAt: '2026-10-22T09:14:03Z',
   thumbnailUrl: '/api/organisation/videos/2/thumbnail',
+  fileUrl: '/api/organisation/videos/2/file',
+  videoMode: '360',
 }
 const OTHERS_VIDEO = { ...base, owner: { id: 4, name: 'Brandweer Academie Noord', isOwn: false } }
 const OWN_PUBLIC = { ...base, owner: { id: 3, name: 'Zwembad A', isOwn: true }, visibility: 'public' }
@@ -198,5 +201,21 @@ describe('the origin icon in the owner pill (specs/018 US6, FR-024)', () => {
     expect(pill.get('[data-test="owner-icon"]').findComponent({ name: 'Icon' }).props('name')).toBe('globe')
     await pill.trigger('click')
     expect(wrapper.emitted('filter-owner')).toEqual([[OTHERS_VIDEO.owner]])
+  })
+})
+
+describe('play button (specs/019 FR-001)', () => {
+  it('has a play button on the thumbnail that opens the player', async () => {
+    closeVideo()
+    const wrapper = await mountDialog(OTHERS_VIDEO)
+    const play = wrapper.get('[data-test="play-video"]')
+    expect(play.attributes('aria-label')).toBe('Zwembad overzicht afspelen')
+    await play.trigger('click')
+    expect(player.current).toMatchObject({
+      name: 'Zwembad overzicht',
+      fileUrl: '/api/organisation/videos/2/file',
+      origin: { icon: 'globe', text: 'Brandweer Academie Noord' },
+    })
+    closeVideo()
   })
 })

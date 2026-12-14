@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { deleteAdminVideo, getAdminVideo, listActiveOrganisations, listAdminVideos } from '../src/api/adminVideos'
 import { ui } from '../src/lib/ui'
+import { closeVideo, player } from '../src/lib/videoPlayer'
 import AdminVideosView from '../src/views/admin/AdminVideosView.vue'
 
 // The administrator's video list (specs/014 contracts/ui.md § Lijst), with the buttons on the
@@ -18,7 +19,7 @@ vi.mock('../src/api/adminVideos', () => ({
 const OWNER = { id: 3, name: 'Zwembad A', deleted: false }
 const video = (id, name, extra = {}) => ({
   id, name, description: null, videoMode: '360', durationSeconds: 90, fileSizeBytes: 1000,
-  uploadedAt: '2026-11-01T10:00:00.000Z', deletedAt: null, thumbnailUrl: `/api/admin/videos/${id}/thumbnail`,
+  uploadedAt: '2026-11-01T10:00:00.000Z', deletedAt: null, thumbnailUrl: `/api/admin/videos/${id}/thumbnail`, fileUrl: `/api/admin/videos/${id}/file`,
   owner: OWNER, visibility: 'public', accessOrganisations: [], courseCount: 0, publishedCourseCount: 0, ...extra,
 })
 
@@ -83,5 +84,36 @@ describe('the cards', () => {
     expect(old.find('[data-test="row-edit"]').exists()).toBe(false)
     expect(old.find('[data-test="row-delete"]').exists()).toBe(false)
     expect(old.get('[data-test="usage"]').text()).toBe('In 1 cursus')
+  })
+})
+
+describe('play button (specs/019 US5)', () => {
+  it('is on every row, also a deleted one, next to the open button, and plays with the admin address and no icon', async () => {
+    closeVideo()
+    const wrapper = await mountView()
+    const expectPlayButtons = (count) => {
+      const rows = wrapper.findAll('[data-test="video"]')
+      expect(rows).toHaveLength(count)
+      for (const row of rows) {
+        expect(row.find('[data-test="play-video"]').exists()).toBe(true)
+        expect(row.get('button.open').find('[data-test="play-video"]').exists()).toBe(false)
+      }
+    }
+    expectPlayButtons(2)
+    await wrapper.get('[data-test="deleted-held"]').setValue(true)
+    expectPlayButtons(1)
+    await card(wrapper, 'Oud').get('[data-test="play-video"]').trigger('click')
+    expect(player.current).toEqual({ name: 'Oud', videoMode: '360', fileUrl: '/api/admin/videos/3/file', origin: { icon: null, text: 'Zwembad A' } })
+    expect(getAdminVideo).not.toHaveBeenCalled()
+    closeVideo()
+  })
+
+  it('still opens the window with the rest of the row', async () => {
+    closeVideo()
+    const wrapper = await mountView()
+    await card(wrapper, 'Redden').get('button.open').trigger('click')
+    await flushPromises()
+    expect(getAdminVideo).toHaveBeenCalledWith(1)
+    expect(player.current).toBeNull()
   })
 })

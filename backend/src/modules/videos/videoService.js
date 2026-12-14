@@ -38,6 +38,8 @@ export function toVideoDto(row, organisationId) {
     fileSizeBytes: Number(row.fileSizeBytes),
     uploadedAt: new Date(row.uploadedAt).toISOString(),
     thumbnailUrl: `/api/organisation/videos/${row.id}/thumbnail`,
+    // The video file for the player in the CMS (specs/019 contracts/api.md).
+    fileUrl: `/api/organisation/videos/${row.id}/file`,
     owner: { id: row.ownerOrganisationId, name: row.ownerName, isOwn },
   }
   if (isOwn) dto.visibility = row.visibility
@@ -174,11 +176,27 @@ export async function getVideoDetails(id, organisationId) {
   return dto
 }
 
+/**
+ * A video this organisation may see, else "not found". The thumbnail and the file route share it,
+ * so their rule can never drift apart (specs/019 research R1).
+ */
+async function findVisibleOrNotFound(id, organisationId) {
+  const row = await repo.findVisible(id, organisationId)
+  if (!row) throw notFound()
+  return row
+}
+
 /** Thumbnail key of a visible video; anything else is "not found" (FR-013). */
 export async function getThumbnailKey(id, organisationId) {
-  const row = await repo.findVisible(id, organisationId)
-  if (!row?.thumbnailStorageKey) throw notFound()
+  const row = await findVisibleOrNotFound(id, organisationId)
+  if (!row.thumbnailStorageKey) throw notFound()
   return row.thumbnailStorageKey
+}
+
+/** File key of a visible video, for the player (specs/019 FR-020); anything else is "not found". */
+export async function getFileKey(id, organisationId) {
+  const row = await findVisibleOrNotFound(id, organisationId)
+  return row.storageKey
 }
 
 /** A visible video owned by the organisation, else 404 (not visible) or 403 (someone else's). */

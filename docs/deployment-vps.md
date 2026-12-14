@@ -301,6 +301,24 @@ containers en blijven bewaard. Terug naar de vorige versie: zet `CMS_VERSION` te
   fouten geeft, zie het backlog-item "Webserver van de VPS: meer verbindingen voor klassikale lessen"
   in `docs/backlog.md`.
 
+## Video's afspelen in het CMS (spec 019)
+
+- De webserver van de VPS (LiteSpeed) moet de `Range`-header van de browser doorgeven naar de nginx
+  van het CMS, en het antwoord `206 Partial Content` ongewijzigd terugsturen. Dat is nodig voor het
+  hervatten van de Quest-download en voor de speler in het CMS (afspelen en spoelen zonder het hele
+  bestand eerst te downloaden). Er hoeft niets in de configuratie bij te komen zolang LiteSpeed dat
+  al doet.
+- Controle na het uitrollen, met de sessiecookie `sid` uit de browser (ontwikkelhulpmiddelen,
+  tabblad Application of Opslag) en het id van een eigen video:
+
+  ```powershell
+  curl.exe -s -o NUL -D - -H "Range: bytes=0-1023" -b "sid=<sessiecookie>" https://lifeguard.interactievetechnologie.nl/api/organisation/videos/<id>/file
+  ```
+
+  Verwacht: `HTTP/2 206`, `Content-Range: bytes 0-1023/…` en `Content-Type: video/mp4`. Komt er
+  `200` met het hele bestand, dan geeft LiteSpeed `Range` niet door: een instelling van de webserver,
+  niet van het CMS.
+
 ## Problemen oplossen
 
 | Wat je ziet | Waarschijnlijke oorzaak |

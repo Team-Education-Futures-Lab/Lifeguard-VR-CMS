@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { deleteVideo, getVideo, listVideos } from '../src/api/videos'
 import { ui } from '../src/lib/ui'
+import { closeVideo, player } from '../src/lib/videoPlayer'
 import { useUploads } from '../src/stores/uploads'
 import VideosView from '../src/views/VideosView.vue'
 
@@ -17,17 +18,17 @@ const VIDEOS = [
   {
     id: 2, name: 'Zwembad overzicht', description: 'Overzicht van het diepe bad.\nGeschikt als start.',
     durationSeconds: 95, fileSizeBytes: 3221225472, uploadedAt: '2026-10-22T09:14:03Z',
-    thumbnailUrl: '/api/organisation/videos/2/thumbnail', owner: OWN, visibility: 'public', videoMode: '360',
+    thumbnailUrl: '/api/organisation/videos/2/thumbnail', fileUrl: '/api/organisation/videos/2/file', owner: OWN, visibility: 'public', videoMode: '360',
   },
   {
     id: 1, name: 'Duikplank', description: null,
     durationSeconds: 3723, fileSizeBytes: 52428800, uploadedAt: '2026-10-20T08:00:00Z',
-    thumbnailUrl: '/api/organisation/videos/1/thumbnail', owner: OWN, visibility: 'private', videoMode: 'flat',
+    thumbnailUrl: '/api/organisation/videos/1/thumbnail', fileUrl: '/api/organisation/videos/1/file', owner: OWN, visibility: 'private', videoMode: 'flat',
   },
   {
     id: 7, name: 'Rookontwikkeling', description: 'Brand in de keuken',
     durationSeconds: 300, fileSizeBytes: 1048576000, uploadedAt: '2026-10-21T10:00:00Z',
-    thumbnailUrl: '/api/organisation/videos/7/thumbnail', owner: OTHER, videoMode: 'flat',
+    thumbnailUrl: '/api/organisation/videos/7/thumbnail', fileUrl: '/api/organisation/videos/7/file', owner: OTHER, videoMode: 'flat',
   },
 ]
 
@@ -40,6 +41,7 @@ beforeEach(() => {
   vi.mocked(getVideo).mockReset().mockImplementation(async (id) => VIDEOS.find((v) => v.id === id))
   ui.toasts.length = 0
   ui.confirm = null
+  closeVideo()
 })
 
 async function mountView() {
@@ -121,9 +123,28 @@ describe('video library view', () => {
     expect(listVideos).toHaveBeenCalledTimes(2)
   })
 
-  it('has no play button', async () => {
+  // Changed in spec 019: every card has a play button next to (not inside) the button that opens the window.
+  it('has a play button on every card, as sibling of the open button (specs/019 FR-001)', async () => {
     const wrapper = await mountView()
-    expect(wrapper.text()).not.toMatch(/afspelen/i)
+    for (const card of wrapper.findAll('[data-test="video"]')) {
+      const play = card.get('[data-test="play-video"]')
+      expect(play.attributes('aria-label')).toBe(`${card.find('.name').text()} afspelen`)
+      expect(card.get('button.open').find('[data-test="play-video"]').exists()).toBe(false)
+    }
+  })
+
+  it('opens the player and not the window with the play button, and the window with the name', async () => {
+    const wrapper = await mountView()
+    const card = cardOf(wrapper, 'Duikplank')
+    await card.get('[data-test="play-video"]').trigger('click')
+    await flushPromises()
+    expect(player.current).toMatchObject({ name: 'Duikplank', fileUrl: '/api/organisation/videos/1/file', videoMode: 'flat' })
+    expect(getVideo).not.toHaveBeenCalled()
+    closeVideo()
+    await card.get('button.open').trigger('click')
+    await flushPromises()
+    expect(getVideo).toHaveBeenCalledWith(1)
+    expect(player.current).toBeNull()
   })
 })
 

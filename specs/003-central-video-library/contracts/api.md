@@ -18,6 +18,8 @@ uit de sessie. `code` is Engels, `message` is Nederlands. De beheerder heeft gee
   "visibility": "selective" }
 ```
 
+*Gewijzigd in spec 019: `fileUrl`, zie specs/019-video-player-360/contracts/api.md.*
+
 - `description` is `null` als er geen beschrijving is.
 - `visibility` (`public` | `selective` | `private`) staat er **alleen bij eigen video's**; bij
   video's van anderen ontbreekt het veld (FR-006).

@@ -6,6 +6,7 @@ import { useEditor } from './context'
 import { incoming, nodeLabel } from '../lib/course'
 import { formatDuration } from '../lib/util'
 import Icon from '../components/Icon.vue'
+import PlayButton from '../components/PlayButton.vue'
 import StepBadges from './StepBadges.vue'
 
 const props = defineProps({ node: Object })
@@ -29,6 +30,8 @@ const tooltip = computed(() =>
     <Handle id="in" type="target" :position="Position.Top" :connectable-start="false" class="h-in" />
     <div class="thumb" :style="video?.thumbnailUrl ? { backgroundImage: `url(${video.thumbnailUrl})` } : null">
       <span v-if="!video" class="novideo">Geen video</span>
+      <!-- nodrag nopan and stopped pointer events: playing never selects or moves the block (specs/019). -->
+      <PlayButton v-if="video?.fileUrl" :video="video" size="small" class="nodrag nopan" />
     </div>
     <div class="body">
       <StepBadges :node="node" />
@@ -57,6 +60,7 @@ const tooltip = computed(() =>
 .vnode.focus-end { box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 35%, transparent), var(--shadow); }
 .vnode.dimmed { opacity: 0.45; }
 .thumb {
+  position: relative;
   aspect-ratio: 2 / 1;
   border-radius: 9px 9px 0 0;
   background: var(--surface-2) center / cover;

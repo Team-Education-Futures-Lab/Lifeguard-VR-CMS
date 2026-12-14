@@ -391,6 +391,7 @@ niet meer in de bibliotheek staat, terwijl het bestand en de gegevens nog bestaa
   nieuwste eerst, met per video: thumbnail, naam, duur (uu:mm:ss), bestandsgrootte (MB of GB,
   één decimaal) en uploaddatum.
 - **FR-018**: De video zelf MUST NOT in de browser afgespeeld kunnen worden binnen deze feature.
+  *Gewijzigd in spec 019: video's kunnen nu in het CMS worden afgespeeld (specs/019-video-player-360).*
 
 **Verwijderen**
 
@@ -478,3 +479,4 @@ niet meer in de bibliotheek staat, terwijl het bestand en de gegevens nog bestaa
 - Buiten scope: cursussen en scenario-onderdelen, delen met andere organisaties en de centrale
   videobibliotheek (FR-14), beschikbaarheidsopties, de Quest-app, afspelen in de browser,
   herstellen van verwijderde video's.
+  *Gewijzigd in spec 019: video's kunnen nu in het CMS worden afgespeeld (specs/019-video-player-360).*

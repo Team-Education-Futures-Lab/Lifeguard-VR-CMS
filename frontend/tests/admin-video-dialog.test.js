@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { deleteAdminVideo, getAdminVideo, listActiveOrganisations, updateAdminVideo } from '../src/api/adminVideos'
 import { ui } from '../src/lib/ui'
+import { closeVideo, player } from '../src/lib/videoPlayer'
 import AdminVideoDialog from '../src/components/AdminVideoDialog.vue'
 
 // The administrator's video window (specs/014 US1, US2, contracts/ui.md § Venster).
@@ -24,6 +25,7 @@ const video = (extra = {}) => ({
   uploadedAt: '2026-11-01T10:00:00.000Z',
   deletedAt: null,
   thumbnailUrl: '/api/admin/videos/7/thumbnail',
+  fileUrl: '/api/admin/videos/7/file',
   owner: OWNER,
   visibility: 'public',
   accessOrganisations: [],
@@ -173,5 +175,17 @@ describe('improvements after the manual test (2026-12-04)', () => {
     const [live, draft] = wrapper.findAll('[data-test="course"]')
     expect(live.find('[data-test="course-published"]').text()).toBe('Gepubliceerd')
     expect(draft.find('[data-test="course-concept"]').text()).toBe('Concept')
+  })
+})
+
+describe('play button (specs/019 US5)', () => {
+  it('plays the video from the window with the admin address and the organisation without icon', async () => {
+    closeVideo()
+    const wrapper = await mountDialog()
+    const play = wrapper.get('[data-test="play-video"]')
+    expect(play.classes()).toContain('large')
+    await play.trigger('click')
+    expect(player.current).toEqual({ name: 'Redden', videoMode: '360', fileUrl: '/api/admin/videos/7/file', origin: { icon: null, text: 'Zwembad A' } })
+    closeVideo()
   })
 })

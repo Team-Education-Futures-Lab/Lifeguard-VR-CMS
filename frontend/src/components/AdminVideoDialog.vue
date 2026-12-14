@@ -11,6 +11,7 @@ import { confirmationText, countLosingAccess } from '../lib/videoAccess'
 import AvailabilityPicker, { isAvailabilityValid } from './AvailabilityPicker.vue'
 import DescriptionField from './DescriptionField.vue'
 import Modal from './Modal.vue'
+import PlayButton from './PlayButton.vue'
 import VideoModePill from './VideoModePill.vue'
 
 const props = defineProps({
@@ -142,7 +143,10 @@ async function remove() {
     <p v-if="loadError" class="error" role="alert" data-test="load-error">{{ loadError }}</p>
 
     <div v-else-if="video && !editing" class="view" data-test="view">
-      <img class="th" :src="video.thumbnailUrl" :alt="video.name" />
+      <div class="th-wrap">
+        <img class="th" :src="video.thumbnailUrl" :alt="video.name" />
+        <PlayButton :video="video" size="large" admin />
+      </div>
       <p class="labels">
         <VideoModePill :mode="video.videoMode" />
         <span v-if="isDeleted" class="tag tag-deleted" data-test="deleted-label">Verwijderd op {{ formatDate(video.deletedAt) }}</span>
@@ -214,6 +218,7 @@ async function remove() {
 
 <style scoped>
 .view, .edit { display: grid; gap: 8px; }
+.th-wrap { position: relative; line-height: 0; }
 .th { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: var(--r); background: var(--surface-2); }
 .labels { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
 /* Line breaks of the description are kept; it is never rendered as HTML. */

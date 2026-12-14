@@ -42,6 +42,13 @@ const P = {
   skip: 'M5 5v14l9-7zM18 5v14',
   building: 'M4 21V4h11v17M15 9h5v12M8 8h3M8 12h3M8 16h3M3 21h18',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  // Video player (specs/019 research R8).
+  pause: 'M8 5v14M16 5v14',
+  volume: 'M4 9.5h4l5-4.5v14l-5-4.5H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12',
+  volumeoff: 'M4 9.5h4l5-4.5v14l-5-4.5H4zM16.5 9.5l5 5M21.5 9.5l-5 5',
+  fullscreen: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  fullscreenexit: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
+  compass: 'M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zM15.5 8.5l-2 5-5 2 2-5z',
 }
 </script>
 

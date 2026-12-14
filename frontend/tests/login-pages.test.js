@@ -40,6 +40,19 @@ describe('login pages', () => {
     expect(wrapper.get('[data-test="organisation-login-link"]').attributes('href')).toBe('/login')
   })
 
+  it('the eye button shows and hides the password', async () => {
+    const { wrapper } = await mountAt(LoginView, '/login')
+    const input = wrapper.get('#login-password')
+    const toggle = wrapper.get('[data-test="password-toggle"]')
+    expect(input.attributes('type')).toBe('password')
+    expect(toggle.attributes('aria-label')).toBe('Wachtwoord tonen')
+    await toggle.trigger('click')
+    expect(input.attributes('type')).toBe('text')
+    expect(toggle.attributes('aria-label')).toBe('Wachtwoord verbergen')
+    await toggle.trigger('click')
+    expect(input.attributes('type')).toBe('password')
+  })
+
   it('an organisation goes to the course library after logging in', async () => {
     const { wrapper, router } = await mountAt(LoginView, '/login')
     globalThis.fetch.mockImplementation(async (url) =>

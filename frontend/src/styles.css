@@ -168,6 +168,10 @@ textarea {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent);
 }
 .invalid { border-color: var(--err) !important; }
+/* Password input with a show/hide button inside it, on the right. */
+.password-field { position: relative; }
+.password-field .input { padding-right: 42px; }
+.password-field .password-toggle { position: absolute; top: 50%; right: 2px; transform: translateY(-50%); }
 .hint { font-size: 0.85rem; color: var(--muted); }
 .hint.err { color: var(--err); }
 

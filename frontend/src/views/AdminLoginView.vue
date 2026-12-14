@@ -5,6 +5,7 @@ import { defaultStyle } from '../config/defaultStyle'
 import { safeRedirect } from '../lib/redirect'
 import { useAuth } from '../stores/auth'
 import { useStyle } from '../stores/style'
+import Icon from '../components/Icon.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -14,6 +15,8 @@ const username = ref('')
 const password = ref('')
 const error = ref('')
 const busy = ref(false)
+
+const showPassword = ref(false)
 
 const NOTICES = { expired: 'Je sessie is verlopen. Log opnieuw in.', logout: 'Je bent uitgelogd.' }
 const notice = computed(() => NOTICES[route.query.reason] ?? '')
@@ -32,6 +35,9 @@ async function submit() {
     busy.value = false
   }
 }
+function togglePassword() {
+  showPassword.value = !showPassword.value
+}
 </script>
 
 <template>
@@ -47,7 +53,19 @@ async function submit() {
       </div>
       <div class="field">
         <label for="admin-password">Wachtwoord</label>
-        <input id="admin-password" v-model="password" type="password" class="input" autocomplete="current-password" required />
+        <div class="password-field">
+        <input id="admin-password" v-model="password" :type="showPassword ? 'text' : 'password'" class="input" autocomplete="current-password" required />
+        <button
+            type="button"
+            class="icon-btn password-toggle"
+            data-test="password-toggle"
+            :aria-label="showPassword ? 'Wachtwoord verbergen' : 'Wachtwoord tonen'"
+            :aria-pressed="showPassword"
+            @click="togglePassword"
+          >
+            <Icon :name="showPassword ? 'eyeoff' : 'eye'" :size="18" />
+          </button>
+          </div>
       </div>
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>

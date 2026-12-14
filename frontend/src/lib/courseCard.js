@@ -2,8 +2,10 @@
 // CourseCard.vue never has to tell an own course, an own copy and a taken-over course apart.
 import { defaultStyle } from '../config/defaultStyle'
 import { basedOnText } from './courseReference'
+import { ORIGIN_ICON } from './origin'
 
-export const ORIGIN_ICON = Object.freeze({ own: 'building', copy: 'copy', takenOver: 'link', shared: 'globe' })
+// The icons live in origin.js since specs/018; exported here too for the existing imports.
+export { ORIGIN_ICON }
 
 /** "1 video · 2 vragen", with a curly apostrophe in the plural like the rest of the app. */
 export function countsText(videoStepCount, questionStepCount) {

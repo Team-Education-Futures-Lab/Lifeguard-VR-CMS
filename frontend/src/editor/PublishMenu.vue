@@ -15,6 +15,7 @@ const open = ref(false)
 const root = ref(null)
 
 const live = computed(() => Boolean(ed.publication.publication))
+const LABELS = ['Publiceren', 'Wijzigingen publiceren', 'Bezig…']
 const label = computed(() => (live.value ? 'Wijzigingen publiceren' : 'Publiceren'))
 /** Why the action cannot be used now, or '' when it can. */
 const reason = computed(() => {
@@ -50,7 +51,11 @@ onBeforeUnmount(() => {
       :disabled="busy"
       @click="open = !open"
     >
-      {{ ed.publishing ? 'Bezig…' : label }}<Icon name="down" :size="14" />
+      <!-- Always as wide as the longest label, so "Bezig…" never moves the bar (specs/018 FR-006). -->
+      <span class="stack-labels">
+        <span>{{ ed.publishing ? 'Bezig…' : label }}</span>
+        <span v-for="l in LABELS" :key="l" class="stack-ghost" aria-hidden="true" :data-label="l"></span>
+      </span><Icon name="down" :size="14" />
     </button>
     <div v-if="open" class="pop" role="menu" data-test="publish-menu-list">
       <button

@@ -2,6 +2,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import CourseCard from '../src/components/CourseCard.vue'
+import Icon from '../src/components/Icon.vue'
+import { ORIGIN_ICON } from '../src/lib/origin'
 import { defaultStyle } from '../src/config/defaultStyle'
 import { countsText, fromLibraryCourse, fromOwnCourse, fromReference } from '../src/lib/courseCard'
 
@@ -203,5 +205,22 @@ describe('a shared course as a card (specs/016)', () => {
     const plain = await mountCard(fromLibraryCourse(SHARED))
     expect(plain.wrapper.find('.cc-origin-filter').exists()).toBe(false)
     plain.wrapper.unmount()
+  })
+})
+
+// The same origin icons everywhere, larger on the card (specs/018 US5, FR-020, FR-023).
+describe('the origin icon on the card', () => {
+  const LIBRARY = { ...REFERENCE, id: 40, owner: { id: 4, name: 'Brandweer Noord', logoUrl: null } }
+  it.each([
+    ['own', fromOwnCourse(OWN, { logoUrl: null, organisationName: 'Zwembad B' })],
+    ['copy', fromOwnCourse({ ...OWN, basedOn: { courseName: 'Stroming', ownerName: 'Brandweer Noord' } }, { logoUrl: null, organisationName: 'Zwembad B' })],
+    ['takenOver', fromReference(REFERENCE)],
+    ['shared', fromLibraryCourse(LIBRARY)],
+  ])('shows the %s icon at 18 px', async (kind, card) => {
+    const { wrapper } = await mountCard(card)
+    const icon = wrapper.get('.cc-origin').findComponent(Icon)
+    expect(icon.props('name')).toBe(ORIGIN_ICON[kind])
+    expect(icon.props('size')).toBe(18)
+    wrapper.unmount()
   })
 })

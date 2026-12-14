@@ -32,7 +32,7 @@ const tooltip = computed(() =>
     </div>
     <div class="body">
       <StepBadges :node="node" />
-      <strong class="t" :class="{ empty: !video }">{{ nodeLabel(node, ed.stepVideos) }}</strong>
+      <strong class="t truncate-2" :class="{ empty: !video }" :title="video ? nodeLabel(node, ed.stepVideos) : null">{{ nodeLabel(node, ed.stepVideos) }}</strong>
       <span v-if="video?.durationSeconds" class="muted small">{{ formatDuration(video.durationSeconds) }}</span>
       <span v-if="lostNotice" class="lost">Deze video is niet meer beschikbaar en kan niet worden teruggezet.</span>
     </div>
@@ -64,10 +64,10 @@ const tooltip = computed(() =>
   place-items: center;
 }
 .novideo { font-size: 0.8rem; color: var(--faint); }
-.body { padding: 8px 12px 26px; display: grid; gap: 4px; }
+.body { padding: 8px 12px 26px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .t { font-size: 0.9rem; font-weight: 500; line-height: 1.3; }
 .t.empty { color: var(--faint); font-weight: 400; }
-.lost { font-size: 0.8rem; color: var(--err); line-height: 1.3; }
+.lost { font-size: 0.8rem; color: var(--err); line-height: 1.3; overflow-wrap: anywhere; }
 
 /* Connection handles.
    Incoming: a thin strip along the top edge. While a connection is being dragged it covers the whole

@@ -70,7 +70,7 @@ onBeforeUnmount(() => {
           :class="{ on: c.id === current }"
           data-test="existing"
           @click="emit('choose', c.id)"
-        >{{ c.label }}</button>
+        ><span class="truncate" :title="c.label">{{ c.label }}</span></button>
         <p v-if="!filtered.length" class="muted small none">Geen onderdeel gevonden.</p>
       </div>
     </template>
@@ -91,6 +91,8 @@ onBeforeUnmount(() => {
   box-shadow: var(--shadow-lg);
   padding: 4px;
   display: grid;
+  /* A long name stays inside the menu (specs/018 US1). */
+  grid-template-columns: minmax(0, 1fr);
 }
 .menu button {
   display: flex;
@@ -107,7 +109,7 @@ onBeforeUnmount(() => {
 .menu button.on { background: var(--brand-soft); }
 .group { margin: 6px 12px 2px; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
 .search { margin: 2px 6px 4px; min-height: 30px; padding: 4px 8px; }
-.existing { max-height: 200px; overflow: auto; display: grid; }
+.existing { max-height: 200px; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); }
 .choice { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block !important; }
 .none { padding: 4px 12px; }
 .danger { color: var(--err); border-top: 1px solid var(--line) !important; border-radius: 0 0 5px 5px !important; }

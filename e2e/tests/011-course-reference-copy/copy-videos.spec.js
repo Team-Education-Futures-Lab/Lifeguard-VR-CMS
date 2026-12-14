@@ -25,7 +25,7 @@ test('US3: meegekregen video\'s blijven bruikbaar in de kopie', async ({ browser
   const copyId = await copyTakenOverCourse(page, shared.course.name);
 
   // In de editor (eerst helemaal geladen) geen melding "Video niet meer beschikbaar".
-  await expect(page.locator('[data-test="editor-based-on"]')).toBeVisible();
+  await expect(page.locator('[data-test="editor-origin"]')).toHaveAttribute('title', /^Gebaseerd op /);
   await expect(page.getByText('Video niet meer beschikbaar')).toHaveCount(0);
 
   // Onpubliceren, wijzigen en opnieuw publiceren lukt met de meegekregen video's.

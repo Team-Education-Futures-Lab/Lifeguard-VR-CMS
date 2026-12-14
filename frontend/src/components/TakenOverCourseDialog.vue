@@ -9,7 +9,9 @@ import { formatPublishedAt } from '../lib/publication'
 import { COPY_DONE, COPY_GONE, copyConfirmation, videoModeChangeText, withdrawnText } from '../lib/courseReference'
 import { confirmDialog, toast } from '../lib/ui'
 import { useCourseReferences } from '../stores/courseReferences'
+import { ORIGIN_ICON } from '../lib/origin'
 import Icon from './Icon.vue'
+import OriginIcon from './OriginIcon.vue'
 import Modal from './Modal.vue'
 import VideoModePill from './VideoModePill.vue'
 
@@ -105,7 +107,7 @@ async function remove() {
     <div class="view" data-test="taken-over-details">
       <img v-if="current.thumbnailUrl" class="th" :src="current.thumbnailUrl" :alt="current.name" />
       <div v-else class="th placeholder" aria-hidden="true" />
-      <p class="owner"><span class="pill" data-test="taken-over-pill">Overgenomen van {{ current.owner.name }}</span> <VideoModePill :mode="current.videoMode" /></p>
+      <p class="owner"><span class="pill" data-test="taken-over-pill"><OriginIcon :origin="{ icon: ORIGIN_ICON.takenOver, text: '' }" :size="18" decorative /><span class="truncate">Overgenomen van {{ current.owner.name }}</span></span> <VideoModePill :mode="current.videoMode" /></p>
       <p v-if="current.description" class="description">{{ current.description }}</p>
       <dl class="facts">
         <dt>Versie</dt>
@@ -151,6 +153,10 @@ async function remove() {
 .mode-change { margin: 0 0 8px; font-weight: 600; }
 .pill {
   display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  vertical-align: middle;
   padding: 2px 9px;
   border-radius: 999px;
   font-size: 0.78rem;

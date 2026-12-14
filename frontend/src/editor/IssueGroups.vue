@@ -51,7 +51,7 @@ function stepName(issue) {
           data-test="todo-item"
           @click="emit('pick', issue)"
         >
-          <span v-if="stepName(issue)" class="step">{{ stepName(issue) }}</span>
+          <span v-if="stepName(issue)" class="step truncate" :title="stepName(issue)">{{ stepName(issue) }}</span>
           <span class="msg">{{ issue.msg }}</span>
         </button>
       </div>
@@ -79,8 +79,10 @@ function stepName(issue) {
 .group-head:hover { background: var(--surface-2); }
 .group-label { flex: 1; }
 .count { font-size: 0.75rem; font-weight: 600; padding: 0 7px; border-radius: 999px; background: var(--todo-soft); color: var(--todo); }
-.rows { display: grid; gap: 1px; padding-left: 18px; }
+.rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; padding-left: 18px; }
 .pop-item {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   display: grid;
   text-align: left;
   border: 0;

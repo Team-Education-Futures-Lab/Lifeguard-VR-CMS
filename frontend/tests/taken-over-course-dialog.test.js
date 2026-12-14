@@ -1,6 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 import TakenOverCourseDialog from '../src/components/TakenOverCourseDialog.vue'
+import Icon from '../src/components/Icon.vue'
+import { ORIGIN_ICON } from '../src/lib/origin'
 import { ui } from '../src/lib/ui'
 import { useCourseReferences } from '../src/stores/courseReferences'
 import { jsonResponse } from './helpers'
@@ -196,5 +198,19 @@ describe('TakenOverCourseDialog', () => {
       expect(ui.toasts.map((t) => t.message)).toContain('Deze cursus staat niet meer bij jouw cursussen.')
       expect(wrapper.emitted('stale')).toEqual([[31]])
     })
+  })
+})
+
+describe('the origin in the window (specs/018 US5, FR-022)', () => {
+  it('shows the link icon with "Overgenomen van …" on the first line, before the type', async () => {
+    const wrapper = await mountDialog({ ...REFERENCE, videoMode: '360' })
+    const pill = wrapper.get('[data-test="taken-over-pill"]')
+    expect(pill.text()).toBe('Overgenomen van Brandweer Noord')
+    const icon = pill.findComponent(Icon)
+    expect(icon.props('name')).toBe(ORIGIN_ICON.takenOver)
+    expect(icon.props('size')).toBe(18)
+    const line = wrapper.get('p.owner').element
+    expect(line.firstElementChild).toBe(pill.element)
+    expect(line.querySelector('[data-test="video-mode"]')).not.toBe(null)
   })
 })

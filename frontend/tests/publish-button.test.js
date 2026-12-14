@@ -15,6 +15,9 @@ describe('the publish menu', () => {
   it('says "Publiceren" while the course is not live, and has no "Onpubliceren"', async () => {
     const { wrapper } = await mountCourseEditor(complete())
     expect(wrapper.get('[data-test="publish-menu"]').text()).toBe('Publiceren')
+    // Always as wide as the longest label, so "Bezig…" never moves the bar (specs/018 FR-006).
+    const ghosts = wrapper.get('[data-test="publish-menu"]').findAll('.stack-ghost')
+    expect(ghosts.map((g) => g.attributes('data-label'))).toEqual(['Publiceren', 'Wijzigingen publiceren', 'Bezig…'])
     await openMenu(wrapper)
     expect(publishItem(wrapper).text()).toBe('Publiceren')
     expect(publishItem(wrapper).attributes('disabled')).toBeUndefined()

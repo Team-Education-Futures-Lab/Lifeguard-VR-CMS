@@ -11,7 +11,8 @@ import { formatPublishedAt } from '../lib/publication'
 import { confirmDialog, toast } from '../lib/ui'
 import { useCourseReferences } from '../stores/courseReferences'
 import Modal from './Modal.vue'
-import OwnerPill from './OwnerPill.vue'
+import { ORIGIN_ICON } from '../lib/origin'
+import OriginIcon from './OriginIcon.vue'
 import VideoModePill from './VideoModePill.vue'
 
 const props = defineProps({ course: { type: Object, required: true } })
@@ -51,7 +52,21 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
     <div class="view" data-test="library-details">
       <img v-if="course.thumbnailUrl" class="th" :src="course.thumbnailUrl" :alt="course.name" />
       <div v-else class="th placeholder" aria-hidden="true" />
-      <p class="owner"><OwnerPill :owner="course.owner" subject="course" @filter="emit('filter-owner', $event)" /> <VideoModePill :mode="course.videoMode" /></p>
+      <!-- The origin at the same place as in the window of a taken-over course (specs/018 FR-022). -->
+      <p class="owner">
+        <span class="pill" data-test="library-origin">
+          <OriginIcon :origin="{ icon: ORIGIN_ICON.shared, text: '' }" :size="18" decorative />
+          <span class="truncate">Gedeeld door
+            <button
+              type="button"
+              class="org"
+              :title="`Toon alleen cursussen van ${course.owner.name}`"
+              data-test="owner"
+              @click.stop="emit('filter-owner', course.owner)"
+            >{{ course.owner.name }}</button></span>
+        </span>
+        <VideoModePill :mode="course.videoMode" />
+      </p>
       <p v-if="course.description" class="description" data-test="details-description">{{ course.description }}</p>
       <dl class="facts">
         <dt>Versie</dt>
@@ -86,6 +101,22 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
 .view { display: grid; gap: 8px; }
 .th { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: var(--r); background: var(--surface-2); }
 .owner { margin: 0; }
+/* Same look as the pill in the window of a taken-over course. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  vertical-align: middle;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+.org { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.org:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 /* Line breaks of the description are kept; it is never rendered as HTML. */
 .description { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 4px 0 0; font-size: 0.9rem; }

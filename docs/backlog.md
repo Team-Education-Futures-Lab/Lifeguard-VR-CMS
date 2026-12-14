@@ -66,7 +66,12 @@ cursussen" (alle eigen cursussen en kopieën, ook concepten en "Alleen eigen org
 tabblad. Nog open: of andere organisaties eigen cursussen ook zonder live versie moeten kunnen zien
 (nu niet).
 
-## Zoeken op "plat" of "360" in de video- en cursusbibliotheek
+## Zoeken op "plat" of "360" in de video- en cursusbibliotheek — gebouwd (spec 018)
+
+Gebouwd met spec 018 (`specs/018-editor-library-polish`): "plat", "platte", "360", "360°" en "360
+graden" (of een deel ervan) vinden het soort video in de videobibliotheek, de drie tabbladen van de
+cursusbibliotheek en de videokeuze van de editor; een cursus zonder video's telt als 360°, net als bij
+het filter.
 
 Uit de handmatige test van spec 012 (2026-11-30, stap 6). Het filter "Soort video" werkt, maar wie
 "plat" of "360" in het zoekveld typt, krijgt niets (zoeken kijkt alleen naar naam, beschrijving en
@@ -109,7 +114,11 @@ open: 10 (het venster van een cursus in de bibliotheek vóór toevoegen), 14 (Qu
 Ook nog open uit spec 009 (taak T058): de usability-omgeving heeft nog geen gedeelde cursus van een
 tweede organisatie, dus de cursusbibliotheek is daar leeg tot iemand zelf een cursus deelt.
 
-## Een cursus verwijderen vanuit de editor
+## Een cursus verwijderen vanuit de editor — gebouwd (spec 018)
+
+Gebouwd met spec 018 (`specs/018-editor-library-polish`): een rode prullenbak in de kop
+in de kop van de editor, met dezelfde bevestiging als het prullenbakje in "Mijn cursussen" (één keer
+gemaakt in `frontend/src/lib/courseDelete.js`); daarna terug naar "Mijn cursussen".
 
 Uit de handmatige test van spec 010 (2026-11-27, scenario 16). Een cursus verwijderen kan nu alleen
 met het prullenbakje in het cursusoverzicht (`frontend/src/views/CoursesView.vue`). Wens: ook in de
@@ -135,11 +144,18 @@ meenemen.
   `frontend/src/lib/courseReference.js`).
 - **Bevestiging "Cursus verwijderen?" bij een cursus met ontvangers** (handmatige test 010, scenario
   16): veel tekst. De zinnen over de VR-brillen, de cursusbibliotheek en de organisaties die de cursus
-  hebben overgenomen worden achter elkaar gezet (`remove` in `frontend/src/views/CoursesView.vue`,
+  hebben overgenomen worden achter elkaar gezet (`deleteConfirmation` in
+  `frontend/src/lib/courseDelete.js`, sinds spec 018 gedeeld door "Mijn cursussen" en de editor;
   `receiversSentence` in `frontend/src/lib/courseReference.js`). Hetzelfde geldt waarschijnlijk voor
   onpubliceren (`frontend/src/editor/UnpublishDialog.vue`).
 
-## Iconen voor eigen, overgenomen en aangepaste cursussen
+## Iconen voor eigen, overgenomen en aangepaste cursussen — gebouwd (spec 018)
+
+Gebouwd met spec 018 (`specs/018-editor-library-polish`): dezelfde iconen ook in de kop van de editor
+(gebouw of kopie voor de naam, de tekst als tooltip en in het menu bij de naam), bovenaan het venster
+van een gedeelde cursus ("Gedeeld door …", wereldbol) en van een overgenomen cursus (link); groter op
+de kaarten (18 px). Ook bij video's: gebouw = eigen, wereldbol = van een andere organisatie, in de
+videobibliotheek, het venster van een video en de videokeuze.
 
 Uit de handmatige test van spec 011 (2026-11-27, scenario 7). Of een cursus een eigen origineel is,
 een overgenomen cursus (spec 010) of een eigen kopie van een overgenomen cursus (spec 011), staat nu
@@ -181,15 +197,17 @@ een eigen huisstijl houden die. Tekst op een huisstijlkleur krijgt nu altijd de 
 Uit de handmatige tests van specs 009–011 (2026-11-27). Door de laatste features is de kop van de
 editor vol geraakt, en er komt steeds iets bij (spec 011: "Gebaseerd op …"). Bij een refactor eerst
 alles op een rij zetten wat er in de editor kan staan, en per onderdeel kiezen of het in de kop, een
-menu, een paneel of een venster hoort. Zie ook de bugs "lange videonaam duwt de cursus-editor naar
-rechts" en "bovenbalk van de cursus-editor verspringt bij opslaan".
+menu, een paneel of een venster hoort. De bugs "lange videonaam duwt de cursus-editor naar rechts" en
+"bovenbalk van de cursus-editor verspringt bij opslaan" zijn opgelost in spec 018.
 
 Wat er nu in de editor kan staan (`frontend/src/editor/`):
 
 - **Kop**
   - Terug naar cursussen.
-  - Naam van de cursus, die het venster "Naam en beschrijving" opent.
-  - "Gebaseerd op <cursus> van <organisatie>" bij een eigen kopie (spec 011).
+  - Menu bij de naam (spec 018): herkomsticoon (eigen of kopie, met "Gebaseerd op <cursus> van
+    <organisatie>" als tooltip en bovenaan het menu; niet meer als losse tekst),
+    en "Naam en beschrijving…".
+  - Rode prullenbak "Cursus verwijderen", tussen opnieuw en de controlestatus (spec 018).
   - Publicatiestatus: Concept, "Op de Quest: versie N · datum", of gepubliceerd met wijzigingen
     (spec 006).
   - Publicatiemenu (spec 006/009/010):
@@ -199,7 +217,8 @@ Wat er nu in de editor kan staan (`frontend/src/editor/`):
   - Weergave: Canvas, Canvas + paneel, Lijst.
   - Ongedaan maken en Opnieuw.
   - Controlestatus ("nog N punten" / klaar om te publiceren, met de lijst van punten).
-  - Melding "Concept opgeslagen" / "Opgeslagen, nog N punten open".
+  - Melding "Concept opgeslagen" / "Opgeslagen, nog N punten open" (sinds spec 018 onder de knop
+    Opslaan, buiten de rij).
   - Opslaan en "Canvas ordenen".
 - **Canvas en lijst**
   - Onderdelen (video en vraag) met badges: start, einde, problemen.
@@ -336,10 +355,6 @@ feedbacktekst per vraag in de download).
 - **Klassikale les (spec 017)**: de feedback die na het stemmen getoond wordt, wordt die van het
   gekozen antwoord.
 - **Ook in de Quest-app**: zie `docs/backlog-quest-app.md`, "Feedback per antwoord (eerst CMS)".
-
-## Vraag als eindpunt
-
-Een vraag moet ook als eindpunt van een cursus kunnen gelden.
 
 ## Cursussen en video's van verwijderde cursussen echt opruimen
 
@@ -518,16 +533,21 @@ e2e-tests nog lopen of zelfs falen. Oplossing: Release laten wachten op alle job
 `needs: [audit, e2e]` (e2e wacht al op Tests en Build). Opgelost op 2026-12-10 op die manier;
 `docs/ci.md` is bijgewerkt.
 
-## Bug: lange videonaam duwt de cursus-editor naar rechts
+## Bug: lange videonaam duwt de cursus-editor naar rechts — opgelost (spec 018)
 
 Gevonden op 2026-11-25. Is de naam van een video in de cursus-editor te lang, dan wordt alles rechts
-van het paneel te ver naar rechts geschoven. Een lange naam moet binnen het paneel blijven (afkappen
-of afbreken) zonder de rest van de layout te verschuiven.
+van het paneel te ver naar rechts geschoven. Een lange naam moet binnen het paneel blijven (afkappen of
+afbreken) zonder de rest van de layout te verschuiven. Opgelost met spec 018
+(`specs/018-editor-library-polish`): de naam wordt afgekapt met "…" en staat volledig in de tooltip, in
+het paneel, het blok op het canvas, het venster, de lijst en de videokeuze, bij 1024–1920 px.
 
-## Bug: bovenbalk van de cursus-editor verspringt bij opslaan
+## Bug: bovenbalk van de cursus-editor verspringt bij opslaan — opgelost (spec 018)
 
-Gevonden op 2026-11-25. Bij het opslaan in de cursus-editor verandert de hele layout van de
-bovenbalk. De bovenbalk moet tijdens en na het opslaan dezelfde indeling houden.
+Gevonden op 2026-11-25. Bij het opslaan in de cursus-editor verandert de hele layout van de bovenbalk.
+De bovenbalk moet tijdens en na het opslaan dezelfde indeling houden. Opgelost met spec 018
+(`specs/018-editor-library-polish`): de controlestatus en de knoppen Opslaan en Publiceren zijn altijd
+zo breed als hun langste tekst, de melding "Concept opgeslagen" staat onder de knop Opslaan, en de
+publicatiestatus heeft een vaste hoogte.
 
 ## Webserver van de VPS: meer verbindingen voor klassikale lessen (alleen als het nodig is)
 

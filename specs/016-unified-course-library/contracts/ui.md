@@ -2,6 +2,11 @@
 
 **Feature**: [../spec.md](../spec.md) | **Plan**: [../plan.md](../plan.md)
 
+> **Gewijzigd in spec 018** ([../../018-editor-library-polish/contracts/ui.md](../../018-editor-library-polish/contracts/ui.md)):
+> de bevestiging bij het prullenbakje in "Mijn cursussen" is dezelfde als bij de prullenbak in de kop van
+> de editor (`frontend/src/lib/courseDelete.js`, §3); het venster van een gedeelde cursus toont bovenaan
+> de wereldbol met "Gedeeld door <organisatie>" (§4); zoeken vindt ook het soort video (§5).
+
 Teksten Nederlands volgens de spec; code, routes, query-waarden en `data-test`-namen Engels.
 
 ## Menubalk (`OrganisationLayout.vue`)

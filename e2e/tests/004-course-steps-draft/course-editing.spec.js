@@ -119,7 +119,9 @@ test('scenario 17: twee tabbladen, de laatste opslag wint', async ({ browser }) 
   await openCourse(page2, course.id);
 
   for (const [page, name] of [[page1, name1], [page2, name2]]) {
-    await page.getByRole('button', { name: course.name }).click();
+    // Spec 018: the name opens a menu with "Naam en beschrijving…".
+    await page.locator('[data-test="course-menu"]').click();
+    await page.locator('[data-test="course-menu-settings"]').click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('textbox', { name: 'Naam' }).fill(name);
     await dialog.getByRole('button', { name: 'Klaar' }).click();

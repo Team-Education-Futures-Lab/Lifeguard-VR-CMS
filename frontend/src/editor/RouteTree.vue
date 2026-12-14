@@ -20,13 +20,13 @@ const problem = (n) => ed.issues.byNode[n.id]?.[0]
         <span v-if="it.node.type === 'video'" class="th" :style="thumb(it.node) ? { backgroundImage: `url(${thumb(it.node)})` } : null"></span>
         <span v-else class="qbox"><Icon name="question" :size="16" /></span>
         <span class="text">
-          <span class="lbl">{{ label(it.node) }}</span>
+          <span class="lbl" :title="label(it.node)">{{ label(it.node) }}</span>
           <span v-if="problem(it.node)" class="problem" :class="{ flagged: ed.isFlagged(problem(it.node)) }">{{ problem(it.node).msg }}</span>
         </span>
         <span v-if="ed.course.startId === it.node.id" class="tag tag-start">Start</span>
       </button>
       <span v-else-if="it.kind === 'end'" class="leaf"><span class="tag tag-end">Einde</span></span>
-      <button v-else-if="it.kind === 'ref'" class="leaf link" @click="ed.open(it.node.id)">Verder bij “{{ label(it.node) }}”</button>
+      <button v-else-if="it.kind === 'ref'" class="leaf link truncate" :title="`Verder bij “${label(it.node)}”`" @click="ed.open(it.node.id)">Verder bij “{{ label(it.node) }}”</button>
       <span v-else-if="it.kind === 'open'" class="leaf problem">Nog niet verbonden</span>
       <div v-else-if="it.kind === 'branch'" class="branches">
         <div v-for="b in it.branches" :key="b.answer.id" class="branch">
@@ -42,7 +42,7 @@ const problem = (n) => ed.issues.byNode[n.id]?.[0]
 </template>
 
 <style scoped>
-.route { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.route { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .step {
   display: flex;
   align-items: center;
@@ -74,7 +74,7 @@ const problem = (n) => ed.issues.byNode[n.id]?.[0]
 .problem { color: var(--todo); font-size: 0.85rem; }
 .problem.flagged { color: var(--err); }
 .leaf { display: block; padding: 4px 8px 4px 92px; font-size: 0.9rem; color: var(--muted); }
-.link { border: 0; background: transparent; cursor: pointer; text-align: left; }
+.link { border: 0; background: transparent; cursor: pointer; text-align: left; max-width: 100%; }
 .link:hover { color: var(--fg); text-decoration: underline; }
 .branches { display: grid; gap: 10px; margin: 4px 0 8px 44px; }
 .branch { border-left: 2px solid color-mix(in srgb, var(--brand) 35%, var(--line)); padding-left: 16px; display: grid; gap: 4px; }

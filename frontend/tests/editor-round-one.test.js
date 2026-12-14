@@ -60,6 +60,39 @@ describe('punt 1: feedback bij opslaan', () => {
     expect(wrapper.find('[data-test="saved-flash"]').text()).toBe('Opgeslagen, nog 1 punt open')
   })
 
+  it('keeps the message and the button the same size while saving (specs/018 US2)', async () => {
+    const v = docs.video({ isStart: true })
+    const wrapper = await mountCourseEditor(docs.doc(v))
+    const flashEl = wrapper.find('[data-test="saved-flash"]')
+    // The message always exists (also for screen readers) and is only visible with a text.
+    expect(flashEl.exists()).toBe(true)
+    expect(flashEl.attributes('role')).toBe('status')
+    expect(flashEl.classes()).not.toContain('on')
+    // The button holds a ghost of every label, so it is always as wide as the longest one; its text is
+    // only the active label.
+    const save = wrapper.find('[data-test="save"]')
+    expect(save.classes()).toContain('stack-labels')
+    expect(save.findAll('.stack-ghost').map((g) => g.attributes('data-label'))).toEqual(['Opslaan als concept', 'Opslaan…', 'Opgeslagen'])
+    expect(save.findAll('.stack-ghost').every((g) => g.attributes('aria-hidden') === 'true')).toBe(true)
+    expect(save.text()).toBe('Opgeslagen')
+
+    wrapper.vm.$.setupState.course.name = 'Nieuwe naam'
+    await settle()
+    expect(save.text()).toBe('Opslaan als concept')
+    await save.trigger('click')
+    await flushPromises()
+    expect(flashEl.classes()).toContain('on')
+  })
+
+  it('keeps the completeness status as wide as its widest state (specs/018 US2)', async () => {
+    const v = docs.video({ isStart: true, videoId: null, video: null })
+    const wrapper = await mountCourseEditor(docs.doc(v))
+    const status = wrapper.find('.completeness')
+    expect(status.classes()).toContain('stack-labels')
+    expect(status.findAll('.stack-ghost').map((g) => g.attributes('data-label'))).toEqual(['Cursus is compleet', '99 nog te doen'])
+    expect(wrapper.find('[data-test="todo"]').text()).toBe('1 nog te doen')
+  })
+
   it('shows nothing when saving fails', async () => {
     const v = docs.video({ isStart: true })
     const wrapper = await mountCourseEditor(docs.doc(v))

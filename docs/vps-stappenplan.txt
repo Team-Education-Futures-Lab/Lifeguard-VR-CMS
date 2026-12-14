@@ -1,5 +1,5 @@
-LifeGuard VR CMS - installatie op de VPS (yonder.lifeguardvr.nl)
-=================================================================
+LifeGuard VR CMS - installatie op de VPS (lifeguard.interactievetechnologie.nl)
+================================================================================
 
 1. Mappen
 ---------
@@ -68,7 +68,9 @@ docker compose -f docker-compose.prod.yml exec api node scripts/create-admin.js 
 
 7. Webserver (alleen voor deze site)
 ------------------------------------
-Stuur yonder.lifeguardvr.nl door naar http://127.0.0.1:8080, met:
+Stuur lifeguard.interactievetechnologie.nl door naar http://127.0.0.1:8080, met de limieten
+hieronder. De webserver van de VPS is LiteSpeed; de regels hieronder zijn in nginx-notatie, Geert-jan
+weet hoe ze in LiteSpeed heten:
 
 client_max_body_size 40m;
 proxy_read_timeout 300s;

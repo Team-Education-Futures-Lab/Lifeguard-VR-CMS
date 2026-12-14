@@ -38,7 +38,8 @@ test('US1: aanpassen maakt een eigen kopie van de gekozen versie', async ({ brow
   // Aanpassen: de editor opent met de kopie.
   const copyId = await copyTakenOverCourse(page, shared.course.name);
   expect(copyId).not.toBe(shared.course.id);
-  await expect(page.locator('[data-test="editor-based-on"]')).toHaveText(`Gebaseerd op ${shared.course.name} van ${shared.org.name}`);
+  // Spec 018: the origin is an icon with "Gebaseerd op …" as tooltip.
+  await expect(page.locator('[data-test="editor-origin"]')).toHaveAttribute('title', `Gebaseerd op ${shared.course.name} van ${shared.org.name}`);
   const doc = await (await api.get(`/api/organisation/courses/${copyId}`)).json();
   // De inhoud is die van versie 1 (de vraag van het origineel), niet die van versie 2.
   const original = shared.course.steps.find((s) => s.stepType === 'question').questionText;

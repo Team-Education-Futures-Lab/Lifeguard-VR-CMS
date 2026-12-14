@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterVideos, libraryView, normalizeForSearch, sortVideos } from '../src/lib/videoLibrary'
+import { filterVideos, libraryView, matchesVideoMode, normalizeForSearch, sortVideos } from '../src/lib/videoLibrary'
 
 const own = { id: 1, name: 'Zwembad A', isOwn: true }
 const other = { id: 2, name: 'Café de Kade', isOwn: false }
@@ -102,5 +102,47 @@ describe('filter on type (specs/012 FR-011)', () => {
     expect(ids(filterVideos(MIXED, { videoMode: 'flat' }))).toEqual([2, 3])
     expect(ids(filterVideos(MIXED, { videoMode: 'flat', ownership: 'own' }))).toEqual([3])
     expect(ids(libraryView(MIXED, { query: 'tele', ownership: 'all', videoMode: 'flat' }))).toEqual([2])
+  })
+})
+
+// Search also finds the type of video (specs/018 US3, FR-009 – FR-013, research R3).
+describe('search on the type of video', () => {
+  const TYPED = [
+    video(11, 'Redding bij de pier', { videoMode: 'flat' }),
+    video(12, 'Strand overzicht', { videoMode: '360' }),
+    video(13, 'Plattegrond zwembad', { videoMode: '360' }),
+    video(14, 'Duik 360', { videoMode: 'flat' }),
+  ]
+  const found = (query, filters = {}) => ids(filterVideos(TYPED, { query, ...filters }))
+
+  it('finds flat videos with "plat", "platte", "pla" and capitals; a name with "plat" too', () => {
+    expect(found('plat')).toEqual([11, 13, 14])
+    expect(found('platte')).toEqual([11, 13, 14]) // "Plattegrond" has "platte" in its name
+    expect(found('pla')).toEqual([11, 13, 14])
+    expect(found('PLAT')).toEqual([11, 13, 14])
+  })
+
+  it('finds 360° videos with "360", "360°", "360 °", "360 graden" and "graden"; a name with "360" too', () => {
+    expect(found('360')).toEqual([12, 13, 14])
+    // "Duik 360" has "360" in its name, not "360°".
+    expect(found('360°')).toEqual([12, 13])
+    expect(found('360 °')).toEqual([12, 13])
+    expect(found('360 graden')).toEqual([12, 13])
+    expect(found('graden')).toEqual([12, 13])
+  })
+
+  it('needs both the search term and the filter', () => {
+    expect(found('360', { videoMode: 'flat' })).toEqual([14])
+    expect(found('plat', { videoMode: '360' })).toEqual([13])
+  })
+
+  it('matchesVideoMode compares without spaces, case or accents', () => {
+    expect(matchesVideoMode('360', '360°')).toBe(true)
+    expect(matchesVideoMode('360', '360 GRADEN')).toBe(true)
+    expect(matchesVideoMode('flat', 'platte')).toBe(true)
+    expect(matchesVideoMode('flat', '360')).toBe(false)
+    expect(matchesVideoMode('360', 'plat')).toBe(false)
+    expect(matchesVideoMode('360', '')).toBe(false)
+    expect(matchesVideoMode(null, 'plat')).toBe(false)
   })
 })

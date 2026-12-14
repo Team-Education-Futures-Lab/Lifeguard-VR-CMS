@@ -153,7 +153,9 @@ function setAnswerText(answer, event) {
 </template>
 
 <style scoped>
-.form { display: grid; gap: 18px; }
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.form > * { min-width: 0; }
+.field { grid-template-columns: minmax(0, 1fr); }
 .answers { display: grid; gap: 12px; }
 .answer {
   display: grid;

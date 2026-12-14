@@ -69,7 +69,7 @@ test('scenario 9: twee video\'s die naar elkaar wijzen, één als start', async 
 
   await page.getByRole('button', { name: /nog te doen/ }).click();
   // Bij 5 of meer punten zijn de groepen dicht (scenario 20); de melding staat in de groep "Cursus".
-  await page.getByRole('button', { name: /^Cursus/ }).click();
+  await page.getByRole('button', { name: /^Cursus 1/ }).click();
   await expect(page.getByText('De route heeft geen einde')).toBeVisible();
   await page.keyboard.press('Escape');
 
@@ -146,7 +146,9 @@ test('scenario 20: de groepen in "n nog te doen"', async ({ browser }) => {
     video('v1', null, { positionY: 260 }),
     video('v2', null, { positionX: 300, positionY: 260 }),
   ]);
-  const header = (name) => page.getByRole('button', { name: new RegExp(`^${name}`) });
+  // Alleen de groepskoppen: sinds spec 018 begint ook de knop "Cursus verwijderen" met "Cursus".
+  const header = (name) =>
+    page.locator('[data-test="group-head"]').and(page.getByRole('button', { name: new RegExp(`^${name}`) }));
   const videoRows = page.getByRole('button', { name: /^Kies een video/ });
 
   await page.getByRole('button', { name: '4 nog te doen' }).click();

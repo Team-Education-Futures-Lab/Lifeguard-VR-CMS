@@ -10,8 +10,10 @@
 import { ref, computed, onMounted } from 'vue'
 import { listVideos } from '../api/videos'
 import { filterVideos } from '../lib/videoLibrary'
+import { videoOrigin } from '../lib/origin'
 import { formatDuration } from '../lib/util'
 import VideoModePill from '../components/VideoModePill.vue'
+import OriginIcon from '../components/OriginIcon.vue'
 import { useEditor } from './context'
 
 const props = defineProps({ node: Object, idBase: { type: String, default: 'vp' } })
@@ -63,7 +65,7 @@ function cancel() {
     <div v-if="current && !picking" class="current">
       <span class="th" :style="current.thumbnailUrl ? { backgroundImage: `url(${current.thumbnailUrl})` } : null"></span>
       <div class="info">
-        <span class="name">{{ current.name }}</span>
+        <span class="name truncate-2" :title="current.name">{{ current.name }}</span>
         <span class="muted small">{{ formatDuration(current.durationSeconds ?? 0) }}</span>
       </div>
       <button class="btn btn-sm" @click="picking = true">Wijzig</button>
@@ -95,12 +97,12 @@ function cancel() {
           <button class="opt" :class="{ on: v.id === node.videoId }" :title="v.name" data-test="video-option" @click="choose(v)">
             <span class="th" :style="{ backgroundImage: `url(${v.thumbnailUrl})` }"></span>
             <span class="info">
-              <span class="name">{{ v.name }}</span>
+              <span class="name truncate-2" :title="v.name">{{ v.name }}</span>
               <!-- Owner under the name, so the name gets the full width of the narrow panel. Same
                    label as the library (OwnerPill), as text: a button cannot sit inside this button. -->
               <span class="meta">
                 <span class="muted small">{{ formatDuration(v.durationSeconds ?? 0) }}</span>
-                <span class="owner" :class="{ own: v.owner.isOwn }" :title="v.owner.isOwn ? null : v.owner.name">{{ v.owner.isOwn ? 'Eigen' : v.owner.name }}</span>
+                <span class="owner" :class="{ own: v.owner.isOwn }" :title="v.owner.isOwn ? null : v.owner.name"><OriginIcon :origin="videoOrigin(v.owner)" :size="13" decorative data-test="owner-icon" /><span class="owner-text">{{ v.owner.isOwn ? 'Eigen' : v.owner.name }}</span></span>
                 <VideoModePill :mode="v.videoMode" />
               </span>
             </span>
@@ -118,7 +120,7 @@ function cancel() {
             >
               <span class="th" :style="{ backgroundImage: `url(${v.thumbnailUrl})` }"></span>
               <span class="info">
-                <span class="name">{{ v.name }}</span>
+                <span class="name truncate-2" :title="v.name">{{ v.name }}</span>
                 <span class="meta"><VideoModePill :mode="v.videoMode" /></span>
               </span>
             </button>
@@ -137,10 +139,11 @@ function cancel() {
 </template>
 
 <style scoped>
-.current { display: flex; gap: 12px; align-items: center; }
+.vp { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.current { display: flex; gap: 12px; align-items: center; min-width: 0; }
 .th { width: 88px; aspect-ratio: 2 / 1; border-radius: 4px; background: var(--surface-2) center / cover; flex-shrink: 0; }
-.info { display: grid; flex: 1; min-width: 0; }
-.name { font-size: 0.9rem; overflow-wrap: break-word; }
+.info { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-width: 0; }
+.name { font-size: 0.9rem; }
 .meta { display: flex; gap: 8px; align-items: center; min-width: 0; }
 .search { width: 100%; margin-bottom: 6px; }
 .options {
@@ -152,10 +155,12 @@ function cancel() {
   border: 1px solid var(--line-strong);
   border-radius: var(--r-sm);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
 }
 .opt {
   width: 100%;
+  min-width: 0;
   display: flex;
   gap: 10px;
   align-items: center;
@@ -174,9 +179,11 @@ function cancel() {
 .opt.off { cursor: not-allowed; opacity: 0.6; }
 .opt.off:hover { background: transparent; }
 .owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.75rem;
   font-weight: 600;
@@ -185,6 +192,7 @@ function cancel() {
   background: var(--brand-2-soft);
   color: var(--fg);
 }
+.owner-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .owner.own { background: var(--surface-2); color: var(--muted); font-weight: 500; }
 .cancel { margin-top: 6px; }
 </style>

@@ -113,9 +113,10 @@ describe('"Nog niet klaar om te publiceren" (US2, FR-007, verbeterronde V1)', ()
 describe('an own copy of a taken-over course (specs/011 FR-012, FR-013)', () => {
   const copy = () => ({ ...complete(), basedOn: { courseName: 'Redden', ownerName: 'Brandweer Noord' } })
 
-  it('shows "Gebaseerd op" in the header', async () => {
+  it('shows "Gebaseerd op" as the tooltip of the copy icon in the header (specs/018 FR-021)', async () => {
     const { wrapper } = await mountCourseEditor(copy())
-    expect(wrapper.get('[data-test="editor-based-on"]').text()).toBe('Gebaseerd op Redden van Brandweer Noord')
+    expect(wrapper.get('[data-test="editor-origin"]').attributes('title')).toBe('Gebaseerd op Redden van Brandweer Noord')
+    expect(wrapper.find('[data-test="editor-based-on"]').exists()).toBe(false)
   })
 
   it('has no availability choice and sends none', async () => {
@@ -137,9 +138,9 @@ describe('an own copy of a taken-over course (specs/011 FR-012, FR-013)', () => 
     expect(wrapper.find('[data-test="unpublish"]').exists()).toBe(true)
   })
 
-  it('a normal course keeps the choice and the header has no "Gebaseerd op"', async () => {
+  it('a normal course keeps the choice and the header says "Eigen"', async () => {
     const { wrapper } = await mountCourseEditor(withStatus(complete(), 'published', 1))
-    expect(wrapper.find('[data-test="editor-based-on"]').exists()).toBe(false)
+    expect(wrapper.get('[data-test="editor-origin"]').attributes('title')).toBe('Eigen')
     await wrapper.get('[data-test="publish-menu"]').trigger('click')
     expect(wrapper.find('[data-test="change-availability"]').exists()).toBe(true)
   })

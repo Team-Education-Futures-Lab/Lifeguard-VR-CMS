@@ -4,11 +4,11 @@
 // and "Publiceren" / "Onpubliceren" with the publication status (specs/006 contracts/ui.md), with
 // who sees the course in the course library (specs/009 contracts/ui.md).
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { changeCourseAvailability, publishCourse, saveCourse, unpublishCourse } from '../api/courses'
 import { listOtherOrganisations } from '../api/videos'
 import { toEditor } from '../lib/courseMapping'
-import { basedOnText } from '../lib/courseReference'
+import { confirmAndDeleteCourse } from '../lib/courseDelete'
 import { useCourseHistory } from '../lib/history'
 import { confirmDialog } from '../lib/ui'
 import { provideEditor } from './context'
@@ -21,6 +21,7 @@ import CompletenessStatus from './CompletenessStatus.vue'
 import PublicationStatus from '../components/PublicationStatus.vue'
 import PublishDialog from './PublishDialog.vue'
 import PublishMenu from './PublishMenu.vue'
+import CourseMenu from './CourseMenu.vue'
 import UnpublishDialog from './UnpublishDialog.vue'
 import CourseAvailabilityDialog from './CourseAvailabilityDialog.vue'
 import SharedVideosWarningDialog from '../components/SharedVideosWarningDialog.vue'
@@ -65,6 +66,9 @@ async function onSave() {
   flash(open === 0 ? 'Concept opgeslagen' : `Opgeslagen, nog ${open} ${open === 1 ? 'punt' : 'punten'} open`)
 }
 if (props.notice) flash(props.notice)
+
+const SAVE_LABELS = ['Opslaan als concept', 'Opslaan…', 'Opgeslagen']
+const saveLabel = computed(() => (ed.saving ? 'Opslaan…' : ed.dirty ? 'Opslaan als concept' : 'Opgeslagen'))
 
 // Publishing and unpublishing (specs/006 US1–US4, verbeterronde V2–V5), from the menu next to
 // the status. The confirmation comes first; with messages of the completeness check the
@@ -140,6 +144,23 @@ function openStep(nodeId) {
 // A colleague published meanwhile (research R14): only a reload helps. The page may be left
 // without the question about unsaved changes, those changes cannot be saved anyway.
 let reloading = false
+
+// Deleting from the menu at the name (specs/018 US4): the same confirmation as in "Mijn cursussen",
+// then back there. Unsaved changes go with the course, so no question about them (FR-017).
+const router = useRouter()
+let leaving = false
+async function onDelete() {
+  const deleted = await confirmAndDeleteCourse({
+    id: props.doc.id,
+    name: course.value.name,
+    status: ed.publication.status,
+    visibility: ed.availability.visibility,
+    receiverCount: ed.receivers.length,
+  })
+  if (!deleted) return
+  leaving = true
+  router.push({ path: '/course-library', query: { tab: 'mine' } })
+}
 function reload() {
   reloading = true
   window.location.reload()
@@ -161,7 +182,7 @@ function onKey(e) {
 }
 // Closing or reloading the page: the browser asks its own question.
 function onBeforeUnload(e) {
-  if (!ed.dirty || reloading) return
+  if (!ed.dirty || reloading || leaving) return
   e.preventDefault()
   e.returnValue = ''
 }
@@ -179,7 +200,7 @@ onBeforeUnmount(() => {
 // Leaving inside the app. A lost session sends the user to a login page: never block that.
 const LOGIN_PATHS = ['/login', '/admin/login']
 onBeforeRouteLeave((to) => {
-  if (!ed.dirty || LOGIN_PATHS.includes(to.path)) return true
+  if (!ed.dirty || leaving || LOGIN_PATHS.includes(to.path)) return true
   return confirmDialog({
     title: 'Wijzigingen niet opgeslagen',
     body: 'Je wijzigingen gaan verloren als je deze pagina verlaat.',
@@ -193,12 +214,9 @@ onBeforeRouteLeave((to) => {
   <div class="editor">
     <header class="bar">
       <RouterLink to="/course-library" class="icon-btn" title="Terug naar de cursusbibliotheek" aria-label="Terug naar de cursusbibliotheek"><Icon name="left" /></RouterLink>
-      <button class="title" title="Naam en beschrijving" @click="ed.showSettings = true">
-        <span class="name">{{ course.name || 'Naamloze cursus' }}</span>
-        <Icon name="down" :size="14" />
-      </button>
+      <!-- Origin icon, name and the menu with the origin and "Naam en beschrijving…" (specs/018). -->
+      <CourseMenu />
       <VideoModePill v-if="ed.videoMode === '360' || ed.videoMode === 'flat'" :mode="ed.videoMode" data-test="editor-video-mode" />
-      <span v-if="ed.basedOn" class="based-on" data-test="editor-based-on">{{ basedOnText(ed.basedOn) }}</span>
       <div class="publication-bar">
         <PublicationStatus
           :status="ed.publication.status"
@@ -225,16 +243,28 @@ onBeforeRouteLeave((to) => {
       <div class="right">
         <button class="icon-btn" :disabled="!history.canUndo.value" title="Ongedaan maken (Ctrl+Z)" @click="history.undo()"><Icon name="undo" /></button>
         <button class="icon-btn" :disabled="!history.canRedo.value" title="Opnieuw (Ctrl+Y)" @click="history.redo()"><Icon name="redo" /></button>
+        <!-- Deleting the course, with the same confirmation as in "Mijn cursussen" (specs/018 US4). -->
+        <button
+          class="icon-btn delete-course"
+          data-test="delete-course"
+          title="Cursus verwijderen"
+          aria-label="Cursus verwijderen"
+          :disabled="ed.saving || ed.publishing"
+          @click="onDelete"
+        ><Icon name="trash" /></button>
         <CompletenessStatus />
-        <span class="saved-flash" role="status" aria-live="polite" data-test="saved-flash">
-          <template v-if="savedFlash"><Icon name="check" :size="15" />{{ savedFlash }}</template>
-        </span>
         <button class="btn btn-tidy" data-test="tidy" title="Zet de blokken volgens de route" @click="ed.tidyCanvas()">
           <Icon name="layout" :size="16" />Canvas ordenen
         </button>
-        <button class="btn btn-primary save" :class="{ 'just-saved': savedFlash }" data-test="save" :disabled="!ed.dirty || ed.saving" @click="onSave">
-          {{ ed.saving ? 'Opslaan…' : ed.dirty ? 'Opslaan als concept' : 'Opgeslagen' }}
+        <!-- Always as wide as the longest label, so saving never moves the bar (specs/018 FR-005). -->
+        <button class="btn btn-primary save stack-labels" :class="{ 'just-saved': savedFlash }" data-test="save" :disabled="!ed.dirty || ed.saving" @click="onSave">
+          <span>{{ saveLabel }}</span>
+          <span v-for="l in SAVE_LABELS" :key="l" class="stack-ghost" aria-hidden="true" :data-label="l"></span>
         </button>
+        <!-- Under the save button, outside the row: appearing or going never moves the bar (specs/018 R2). -->
+        <span class="saved-flash" :class="{ on: savedFlash }" role="status" aria-live="polite" data-test="saved-flash">
+          <template v-if="savedFlash"><Icon name="check" :size="15" />{{ savedFlash }}</template>
+        </span>
       </div>
     </header>
 
@@ -338,33 +368,41 @@ onBeforeRouteLeave((to) => {
   position: relative;
   z-index: 20;
 }
-.title {
+.seg { margin-left: auto; }
+.right { display: flex; align-items: center; gap: 6px; position: relative; }
+.right > * { flex-shrink: 0; }
+.delete-course:not(:disabled) { color: var(--err); }
+/* The status in the bar can have two lines (published: "Versie N · datum"); the bar is always that
+   high, so publishing never makes it higher (specs/018 FR-006). */
+.publication-bar { min-height: 40px; }
+.saved-flash {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 0;
-  background: transparent;
-  padding: 4px 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
   border-radius: var(--r-sm);
-  cursor: pointer;
-  min-width: 0;
-  color: var(--muted);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ok);
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
 }
-.title:hover { background: var(--surface-2); }
-.based-on { font-size: 0.82rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
-.name { font-size: 1.05rem; font-weight: 600; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 340px; }
-.seg { margin-left: auto; }
-.right { display: flex; align-items: center; gap: 6px; }
-.saved-flash { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); font-size: 0.9rem; font-weight: 500; min-height: 1em; }
-.saved-flash:empty { display: none; }
+.saved-flash.on { visibility: visible; }
 .btn-tidy { gap: 6px; font-weight: 600; }
 .save { transition: background-color 0.3s, border-color 0.3s; }
 .save.just-saved { background: var(--ok); border-color: var(--ok); color: #fff; }
-.saved-flash { animation: flash-in 0.25s ease-out; }
+.saved-flash.on { animation: flash-in 0.25s ease-out; }
 @keyframes flash-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .save { transition: none; }
-  .saved-flash { animation: none; }
+  .saved-flash.on { animation: none; }
 }
 .settings { display: grid; gap: 16px; }
 .publication-bar { display: flex; align-items: center; gap: 10px; }

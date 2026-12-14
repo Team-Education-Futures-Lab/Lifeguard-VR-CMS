@@ -2,6 +2,10 @@
 
 **Feature**: [../spec.md](../spec.md) | **Plan**: [../plan.md](../plan.md)
 
+> **Gewijzigd in spec 018** ([../../018-editor-library-polish/contracts/ui.md](../../018-editor-library-polish/contracts/ui.md) §4):
+> het herkomsticoon op de kaart is 18 px (was 13 px); plek en tekst zijn gelijk gebleven. Dezelfde
+> iconen staan nu ook in de kop van de editor, de vensters van de cursusbibliotheek en bij video's.
+
 Teksten zijn Nederlands en volgen de spec; code en `data-test`-namen Engels.
 
 ## Pagina "Cursussen" (`/courses`, `CoursesView.vue`)

@@ -56,7 +56,7 @@ function onCardClick(event) {
       </span>
       <span class="cc-tags">
       <span class="cc-origin" :title="card.origin">
-        <Icon :name="card.icon" :size="13" aria-hidden="true" />
+        <Icon :name="card.icon" :size="18" aria-hidden="true" />
         <button
           v-if="canFilterOwner"
           type="button"
@@ -147,7 +147,7 @@ function onCardClick(event) {
 .cc-origin {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   justify-self: start;
   max-width: 100%;
   min-width: 0;

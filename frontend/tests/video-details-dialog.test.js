@@ -183,3 +183,20 @@ describe('editing an own video (FR-012a, FR-017a)', () => {
     expect(updateVideo).not.toHaveBeenCalled()
   })
 })
+
+describe('the origin icon in the owner pill (specs/018 US6, FR-024)', () => {
+  it('shows a building with "Eigen" for an own video', async () => {
+    const wrapper = await mountDialog(OWN_SELECTIVE)
+    const pill = wrapper.get('[data-test="owner"]')
+    expect(pill.text()).toBe('Eigen')
+    expect(pill.get('[data-test="owner-icon"]').findComponent({ name: 'Icon' }).props('name')).toBe('building')
+  })
+  it('shows a globe with the name for another organisation, and still filters', async () => {
+    const wrapper = await mountDialog(OTHERS_VIDEO)
+    const pill = wrapper.get('[data-test="owner"]')
+    expect(pill.text()).toBe('Brandweer Academie Noord')
+    expect(pill.get('[data-test="owner-icon"]').findComponent({ name: 'Icon' }).props('name')).toBe('globe')
+    await pill.trigger('click')
+    expect(wrapper.emitted('filter-owner')).toEqual([[OTHERS_VIDEO.owner]])
+  })
+})

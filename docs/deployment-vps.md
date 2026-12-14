@@ -7,21 +7,24 @@ https://github.com/Team-Education-Futures-Lab/Lifeguard-VR-CMS) bestaat uit een 
 Express-API. Die worden als twee Docker-images gebouwd en op GitHub Container Registry (GHCR)
 gezet. De VPS van Yonder haalt die images op en start ze; er wordt op de VPS niets gebouwd. De
 database (MariaDB) staat los van de images: die is op de VPS zelf geïnstalleerd. De bestaande
-webserver van de VPS regelt HTTPS en stuurt het verkeer voor `yonder.lifeguardvr.nl` door naar
-het CMS.
+webserver van de VPS (LiteSpeed) regelt HTTPS en stuurt het verkeer voor
+`lifeguard.interactievetechnologie.nl` door naar het CMS. Eerder stond hier `yonder.lifeguardvr.nl`;
+die naam bestaat niet meer (gecontroleerd op 2026-12-10).
 
 ## Architectuur
 
 ![Architectuur van het CMS op de VPS](images/architectuur-vps.png)
 
-- **Web server**: bestaat uit twee lagen. De webserver van de VPS (bestond al, hoort niet bij
-  dit project) doet HTTPS en stuurt alles door naar de nginx van het CMS (`web`-container,
+- **Web server**: bestaat uit twee lagen. De webserver van de VPS (LiteSpeed, bestond al, hoort
+  niet bij dit project) doet HTTPS en stuurt alles door naar de nginx van het CMS (`web`-container,
   `127.0.0.1:8080`). Die levert de Vue-app, stuurt `/api` door naar de API, levert logo's, en
   levert video's pas nadat de API de toegang heeft gecontroleerd (X-Accel-Redirect).
 - **API ExpressJS** (`api`-container): praat met MariaDB en schrijft logo's en video's in mappen
   op de VPS.
 - **MariaDB**: op de VPS zelf geïnstalleerd, buiten Docker.
-- **Unity**: de VR-app heeft nog geen endpoints in de API (zie open punten).
+- **Unity**: de VR-app op de Quest praat via de Quest-API (`/api/quest/v1`, specs/007) met het CMS,
+  via dezelfde webserver en nginx. Hij koppelt met de koppelcode van de organisatie; er is geen
+  extra instelling op de VPS voor nodig.
 
 ## Besluiten en waarom
 
@@ -213,9 +216,10 @@ docker compose -f docker-compose.prod.yml exec api npx knex migrate:latest
 docker compose -f docker-compose.prod.yml exec api node scripts/create-admin.js beheer
 ```
 
-Verwacht na de migraties: `Batch 1 run: 12 migrations`. Bij `create-admin` typ je twee keer
+Verwacht na de migraties: `Batch 1 run: 17 migrations` (het aantal bestanden in
+`backend/src/db/migrations/`, stand december 2026). Bij `create-admin` typ je twee keer
 het wachtwoord van de **beheerder** (minimaal 10 tekens; je ziet niets tijdens het typen). Dat is
-het account voor `https://yonder.lifeguardvr.nl/admin/login`, niet de MariaDB-gebruiker.
+het account voor `https://lifeguard.interactievetechnologie.nl/admin/login`, niet de MariaDB-gebruiker.
 
 Controle op de VPS zelf:
 
@@ -227,13 +231,15 @@ Verwacht: `{"error":{"code":"not_authenticated",...}}`. Dat betekent: nginx en d
 
 ### 8. De webserver van de VPS koppelen
 
-Door Geert-jan, in de bestaande configuratie voor `yonder.lifeguardvr.nl`. Voorbeeld voor nginx;
-de regels met het certificaat bestaan al.
+Door Geert-jan, in de bestaande configuratie voor `lifeguard.interactievetechnologie.nl`. Live is de
+webserver van de VPS **LiteSpeed**; hieronder staat een voorbeeld voor nginx, om te laten zien welke
+limieten nodig zijn (40 MB per verzoek, headers tot 32 KB, time-outs van 300 s, uploads niet
+bufferen). Hoe dat in LiteSpeed heet, weet Geert-jan; de regels met het certificaat bestaan al.
 
 ```nginx
 server {
     listen 443 ssl;
-    server_name yonder.lifeguardvr.nl;
+    server_name lifeguard.interactievetechnologie.nl;
     # ssl_certificate en ssl_certificate_key: zoals ze al staan
 
     # Alleen voor deze site:
@@ -263,7 +269,7 @@ ook in de standaardsite staan.
 
 ### 9. Controleren van buitenaf
 
-- [ ] `https://yonder.lifeguardvr.nl/admin/login` opent zonder certificaatwaarschuwing.
+- [ ] `https://lifeguard.interactievetechnologie.nl/admin/login` opent zonder certificaatwaarschuwing.
 - [ ] Inloggen als beheerder lukt; een organisatie aanmaken lukt.
 - [ ] Inloggen als die organisatie lukt; een logo uploaden lukt en het logo is te zien.
 - [ ] Een video uploaden lukt en de thumbnail verschijnt.
@@ -303,6 +309,7 @@ containers en blijven bewaard. Terug naar de vorige versie: zet `CMS_VERSION` te
 | `Access denied for user 'cms'@'172.…'` | De MariaDB-gebruiker is niet voor `'172.%'` aangemaakt, of het wachtwoord in `.env` klopt niet. |
 | `required variable … is missing a value` bij `docker compose` | Een verplichte regel in `.env` is leeg. |
 | `denied` of `unauthorized` bij `pull` | Niet ingelogd bij GHCR, of het token mist `read:packages` of SSO-autorisatie. |
+| 400 Bad Request (HTML-pagina van nginx) bij een knop, soms wel en soms niet | LiteSpeed geeft een lege HTTP/2-POST soms door met zowel `Content-Length: 0` als `Transfer-Encoding: chunked`, en de nginx van het CMS weigert dat. Daarom stuurt de frontend bij elke POST minstens `{}` mee (`frontend/src/api/client.js`); een nieuwe `fetch` met POST buiten `api()` moet dat ook doen. Gevonden op 2026-12-10 bij "Les starten", "Stemmen sluiten" en uitloggen. |
 | 502 Bad Gateway op de site | De containers draaien niet (`docker compose -f docker-compose.prod.yml ps`) of de poort in de webserver klopt niet met `CMS_HTTP_PORT`. |
 | 413 Request Entity Too Large bij uploaden | `client_max_body_size` in de webserver van de VPS is te klein (stap 8). |
 | Video-upload stopt aan het eind | `proxy_read_timeout` of `proxy_send_timeout` in de webserver van de VPS is te kort (stap 8). |
@@ -316,4 +323,3 @@ containers en blijven bewaard. Terug naar de vorige versie: zet `CMS_VERSION` te
 | Back-ups van de database en de mappen met logo's en video's | Nog niet besproken. Zonder back-up zijn bij een defecte schijf alle cursussen en video's weg. |
 | Automatisch uitrollen op de VPS na een release (via SSH vanuit CI) | Nog niet gebouwd: na een release zet iemand op de VPS `CMS_VERSION` en voert `pull` en `up -d` uit. |
 | Limieten in de webserver van de VPS alleen voor deze site | Navragen bij Geert-jan (stap 8). |
-| Verbindingen voor de Unity-app (Quest) | De API heeft nog geen endpoints voor de VR-app; staat los van deze installatie. |

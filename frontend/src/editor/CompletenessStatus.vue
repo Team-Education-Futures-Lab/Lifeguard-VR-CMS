@@ -28,18 +28,24 @@ onBeforeUnmount(() => window.removeEventListener('mousedown', close))
 </script>
 
 <template>
-  <span v-if="!issues.length" class="complete" data-test="complete"><Icon name="check" :size="15" />Cursus is compleet</span>
-  <div v-else ref="root" class="todo-anchor">
-    <button class="btn btn-ghost todo-btn" :class="{ flagged: anyFlagged }" data-test="todo" @click="open = !open">{{ label }}</button>
-    <div v-if="open" class="pop" data-test="todo-list">
-      <p class="muted small">Nog te doen voordat de cursus af is. Opslaan als concept kan altijd.</p>
-      <IssueGroups :issues="issues" @pick="pick" />
+  <!-- Always as wide and high as the widest state, so a change never moves the bar (specs/018 FR-006). -->
+  <div class="completeness stack-labels">
+    <span v-if="!issues.length" class="complete" data-test="complete"><Icon name="check" :size="15" />Cursus is compleet</span>
+    <div v-else ref="root" class="todo-anchor">
+      <button class="btn btn-ghost todo-btn" :class="{ flagged: anyFlagged }" data-test="todo" @click="open = !open">{{ label }}</button>
+      <div v-if="open" class="pop" data-test="todo-list">
+        <p class="muted small">Nog te doen voordat de cursus af is. Opslaan als concept kan altijd.</p>
+        <IssueGroups :issues="issues" @pick="pick" />
+      </div>
     </div>
+    <span class="complete stack-ghost" aria-hidden="true" data-label="Cursus is compleet"><Icon name="check" :size="15" /></span>
+    <span class="btn btn-ghost todo-btn stack-ghost" aria-hidden="true" data-label="99 nog te doen"></span>
   </div>
 </template>
 
 <style scoped>
-.complete { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); font-size: 0.9rem; font-weight: 500; padding: 0 6px; }
+.completeness { justify-items: end; }
+.complete { display: inline-flex; align-items: center; gap: 6px; height: 36px; color: var(--ok); font-size: 0.9rem; font-weight: 500; padding: 0 6px; }
 .todo-anchor { position: relative; }
 .todo-btn { color: var(--todo); }
 .todo-btn.flagged { color: var(--err); }

@@ -1,6 +1,7 @@
 // Search, filter and sort of the course library, in the browser on the full list (specs/009
 // FR-019, research R7), like the video library. Pure functions, so they are easy to test.
-import { normalizeForSearch } from './videoLibrary'
+import { matchesVideoMode, normalizeForSearch } from './videoLibrary'
+import { effectiveVideoMode } from './videoMode'
 
 // Filter on type, as in the video library (specs/012 FR-013).
 export { VIDEO_MODE_OPTIONS } from './videoLibrary'
@@ -38,13 +39,15 @@ export const DEFAULT_SORT = 'newest'
 export function filterCourses(courses, { query = '', ownerId = null, videoMode = 'all', status = 'all' } = {}, { searchOwner = true } = {}) {
   const needle = normalizeForSearch(query.trim())
   return courses.filter((course) => {
-    if (videoMode !== 'all' && (course.videoMode ?? '360') !== videoMode) return false
+    const mode = effectiveVideoMode(course.videoMode)
+    if (videoMode !== 'all' && mode !== videoMode) return false
     if (status !== 'all' && statusKey(course) !== status) return false
     if (ownerId !== null && course.owner?.id !== ownerId) return false
     if (!needle) return true
     const texts = [course.name, course.description]
     if (searchOwner && course.owner) texts.push(course.owner.name)
-    return texts.some((text) => normalizeForSearch(text).includes(needle))
+    // The type too, with the same rule as the filter (specs/018 FR-012).
+    return texts.some((text) => normalizeForSearch(text).includes(needle)) || matchesVideoMode(mode, query)
   })
 }
 

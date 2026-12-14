@@ -9,8 +9,16 @@ in: dat staat apart aan via de standaardinstelling van GitHub.
 
 ## De jobs
 
-De jobs draaien na elkaar. Een job start alleen als de vorige is geslaagd; faalt er een, dan
-worden de volgende overgeslagen.
+Een job start pas als de jobs waar hij op wacht (`needs` in `ci.yml`) geslaagd zijn; faalt er een,
+dan worden de jobs die erop wachten overgeslagen. De volgorde (stand 2026-12-10):
+
+```text
+Lint ─┬─ Audit ──────────────────────────────┬─ Release (alleen main)
+      └─ Build ── Tests ── End-to-end tests ─┘
+```
+
+Audit en Build draaien dus naast elkaar zodra Lint geslaagd is. Release wacht op Audit én op de
+End-to-end tests (`needs: [audit, e2e]`), en daarmee op alle andere jobs.
 
 | # | Job | Wat hij doet | Faalt als |
 | --- | --- | --- | --- |
@@ -36,7 +44,7 @@ worden de volgende overgeslagen.
 ## Releases
 
 Elke push naar `main` waarbij jobs 1 t/m 5 slagen (in de praktijk: elke gemergde pull request)
-wordt een nieuwe versie `vA.B.C`:
+wordt een nieuwe versie `vA.B.C`.
 
 - **A (major):** grote of brekende wijziging;
 - **B (minor):** nieuwe functie;

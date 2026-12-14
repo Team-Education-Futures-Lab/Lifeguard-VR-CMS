@@ -66,7 +66,12 @@ cursussen" (alle eigen cursussen en kopieën, ook concepten en "Alleen eigen org
 tabblad. Nog open: of andere organisaties eigen cursussen ook zonder live versie moeten kunnen zien
 (nu niet).
 
-## Zoeken op "plat" of "360" in de video- en cursusbibliotheek
+## Zoeken op "plat" of "360" in de video- en cursusbibliotheek — gebouwd (spec 018)
+
+Gebouwd met spec 018 (`specs/018-editor-library-polish`): "plat", "platte", "360", "360°" en "360
+graden" (of een deel ervan) vinden het soort video in de videobibliotheek, de drie tabbladen van de
+cursusbibliotheek en de videokeuze van de editor; een cursus zonder video's telt als 360°, net als bij
+het filter.
 
 Uit de handmatige test van spec 012 (2026-11-30, stap 6). Het filter "Soort video" werkt, maar wie
 "plat" of "360" in het zoekveld typt, krijgt niets (zoeken kijkt alleen naar naam, beschrijving en
@@ -109,7 +114,11 @@ open: 10 (het venster van een cursus in de bibliotheek vóór toevoegen), 14 (Qu
 Ook nog open uit spec 009 (taak T058): de usability-omgeving heeft nog geen gedeelde cursus van een
 tweede organisatie, dus de cursusbibliotheek is daar leeg tot iemand zelf een cursus deelt.
 
-## Een cursus verwijderen vanuit de editor
+## Een cursus verwijderen vanuit de editor — gebouwd (spec 018)
+
+Gebouwd met spec 018 (`specs/018-editor-library-polish`): een rode prullenbak in de kop
+in de kop van de editor, met dezelfde bevestiging als het prullenbakje in "Mijn cursussen" (één keer
+gemaakt in `frontend/src/lib/courseDelete.js`); daarna terug naar "Mijn cursussen".
 
 Uit de handmatige test van spec 010 (2026-11-27, scenario 16). Een cursus verwijderen kan nu alleen
 met het prullenbakje in het cursusoverzicht (`frontend/src/views/CoursesView.vue`). Wens: ook in de
@@ -135,11 +144,18 @@ meenemen.
   `frontend/src/lib/courseReference.js`).
 - **Bevestiging "Cursus verwijderen?" bij een cursus met ontvangers** (handmatige test 010, scenario
   16): veel tekst. De zinnen over de VR-brillen, de cursusbibliotheek en de organisaties die de cursus
-  hebben overgenomen worden achter elkaar gezet (`remove` in `frontend/src/views/CoursesView.vue`,
+  hebben overgenomen worden achter elkaar gezet (`deleteConfirmation` in
+  `frontend/src/lib/courseDelete.js`, sinds spec 018 gedeeld door "Mijn cursussen" en de editor;
   `receiversSentence` in `frontend/src/lib/courseReference.js`). Hetzelfde geldt waarschijnlijk voor
   onpubliceren (`frontend/src/editor/UnpublishDialog.vue`).
 
-## Iconen voor eigen, overgenomen en aangepaste cursussen
+## Iconen voor eigen, overgenomen en aangepaste cursussen — gebouwd (spec 018)
+
+Gebouwd met spec 018 (`specs/018-editor-library-polish`): dezelfde iconen ook in de kop van de editor
+(gebouw of kopie voor de naam, de tekst als tooltip en in het menu bij de naam), bovenaan het venster
+van een gedeelde cursus ("Gedeeld door …", wereldbol) en van een overgenomen cursus (link); groter op
+de kaarten (18 px). Ook bij video's: gebouw = eigen, wereldbol = van een andere organisatie, in de
+videobibliotheek, het venster van een video en de videokeuze.
 
 Uit de handmatige test van spec 011 (2026-11-27, scenario 7). Of een cursus een eigen origineel is,
 een overgenomen cursus (spec 010) of een eigen kopie van een overgenomen cursus (spec 011), staat nu
@@ -181,15 +197,17 @@ een eigen huisstijl houden die. Tekst op een huisstijlkleur krijgt nu altijd de 
 Uit de handmatige tests van specs 009–011 (2026-11-27). Door de laatste features is de kop van de
 editor vol geraakt, en er komt steeds iets bij (spec 011: "Gebaseerd op …"). Bij een refactor eerst
 alles op een rij zetten wat er in de editor kan staan, en per onderdeel kiezen of het in de kop, een
-menu, een paneel of een venster hoort. Zie ook de bugs "lange videonaam duwt de cursus-editor naar
-rechts" en "bovenbalk van de cursus-editor verspringt bij opslaan".
+menu, een paneel of een venster hoort. De bugs "lange videonaam duwt de cursus-editor naar rechts" en
+"bovenbalk van de cursus-editor verspringt bij opslaan" zijn opgelost in spec 018.
 
 Wat er nu in de editor kan staan (`frontend/src/editor/`):
 
 - **Kop**
   - Terug naar cursussen.
-  - Naam van de cursus, die het venster "Naam en beschrijving" opent.
-  - "Gebaseerd op <cursus> van <organisatie>" bij een eigen kopie (spec 011).
+  - Menu bij de naam (spec 018): herkomsticoon (eigen of kopie, met "Gebaseerd op <cursus> van
+    <organisatie>" als tooltip en bovenaan het menu; niet meer als losse tekst),
+    en "Naam en beschrijving…".
+  - Rode prullenbak "Cursus verwijderen", tussen opnieuw en de controlestatus (spec 018).
   - Publicatiestatus: Concept, "Op de Quest: versie N · datum", of gepubliceerd met wijzigingen
     (spec 006).
   - Publicatiemenu (spec 006/009/010):
@@ -199,7 +217,8 @@ Wat er nu in de editor kan staan (`frontend/src/editor/`):
   - Weergave: Canvas, Canvas + paneel, Lijst.
   - Ongedaan maken en Opnieuw.
   - Controlestatus ("nog N punten" / klaar om te publiceren, met de lijst van punten).
-  - Melding "Concept opgeslagen" / "Opgeslagen, nog N punten open".
+  - Melding "Concept opgeslagen" / "Opgeslagen, nog N punten open" (sinds spec 018 onder de knop
+    Opslaan, buiten de rij).
   - Opslaan en "Canvas ordenen".
 - **Canvas en lijst**
   - Onderdelen (video en vraag) met badges: start, einde, problemen.
@@ -286,6 +305,17 @@ Het theorieboek moet in de applicatie komen, met standaardvragen die je in de ap
 gebruiken (bijvoorbeeld als vraag in een cursus). Zo sluit de vraagstijl aan bij bijvoorbeeld het
 examen. De stakeholder kijkt hier nog naar.
 
+Aangescherpt op 2026-12-10: de vragen worden afgeleid van het theorieboek, en per hoofdstuk staan er
+standaardvragen klaar die cursusmakers in hun cursus kunnen gebruiken, in plaats van zelf vragen te
+verzinnen. Zo kan de kwaliteit van de NRZ gewaarborgd worden.
+
+- **Wie maakt en beheert de standaardvragen**: de NRZ of de beheerder, niet de organisaties zelf.
+  Uitzoeken of een organisatie een standaardvraag mag aanpassen (en of het dan nog een NRZ-vraag
+  heet), en wat er gebeurt met cursussen die een standaardvraag gebruiken als die vraag later wijzigt
+  (vergelijk de versies bij overnemen, FR-12).
+- **Zelf vragen maken blijft (waarschijnlijk) kunnen**: uitzoeken met de stakeholder of eigen vragen
+  naast de standaardvragen toegestaan blijven, en of ze dan zichtbaar anders zijn.
+
 - **Eerst onderzoek**: hoe het theorieboek erin komt (welke inhoud, welke vorm, rechten van de NRZ),
   en hoe de standaardvragen in een cursus gebruikt worden.
 - **Vast onderdeel: een sjabloon voor vraag en antwoord**: elke standaardvraag volgt hetzelfde
@@ -296,9 +326,35 @@ examen. De stakeholder kijkt hier nog naar.
   zodat je ook in de videobibliotheek op hoofdstuk kunt filteren. Hangt samen met "Tags en groepen
   voor video's".
 
-## Vraag als eindpunt
+## Video's afspelen in het CMS
 
-Een vraag moet ook als eindpunt van een cursus kunnen gelden.
+Wens van 2026-12-10: cursusmakers moeten een video in het CMS kunnen afspelen, zodat ze precies weten
+wat erin zit voordat ze hem in een cursus gebruiken. Dit draait een eerder besluit om: specs 002
+(FR-018), 003, 009 en 014 sloten afspelen in de browser uit; nu is er alleen de thumbnail.
+
+- **Waar**: in de videobibliotheek, de cursusbibliotheek (bij een gedeelde cursus) en de videokeuze
+  van de cursus-editor.
+- **360° en plat**: een platte video kan in een gewone videospeler; een 360°-video vraagt een speler
+  waarin je kunt rondkijken (of eerst de platte, vervormde weergave).
+- **Toegang**: alleen video's die de organisatie mag gebruiken (eigen, algemeen beschikbaar, gedeeld);
+  het videobestand via nginx zoals in de constitution, met dezelfde toegangscontrole. Grote bestanden:
+  streamen met `Range`, niet eerst helemaal downloaden.
+
+## Feedback per antwoord in plaats van per vraag
+
+Wens van 2026-12-10: elk antwoord krijgt een eigen feedbackregel, in plaats van één feedbacktekst per
+vraag. Dit draait besluiten om in spec 004 (FR-017, feedback per vraag) en spec 007 (clarify: één
+feedbacktekst per vraag in de download).
+
+- **Cursus-editor**: bij elk antwoord een feedbackveld. Uitzoeken of elk antwoord feedback moet hebben
+  (verplicht bij publiceren) of dat het optioneel blijft, en wat er gebeurt met bestaande vragen die
+  nu één feedbacktekst hebben (bijvoorbeeld overnemen bij elk antwoord).
+- **Quest-API**: `answers[].feedback` in het contract (spec 007), met de Quest-app samen afspreken
+  (constitution: het contract wordt niet eenzijdig gewijzigd). Oudere Quest-apps moeten blijven werken,
+  dus de feedback per vraag misschien nog een tijd meesturen.
+- **Klassikale les (spec 017)**: de feedback die na het stemmen getoond wordt, wordt die van het
+  gekozen antwoord.
+- **Ook in de Quest-app**: zie `docs/backlog-quest-app.md`, "Feedback per antwoord (eerst CMS)".
 
 ## Cursussen en video's van verwijderde cursussen echt opruimen
 
@@ -436,12 +492,14 @@ Uit de lokale beveiligingstest van 2026-12-04 (`docs/security-test-2026-12-04.md
 e2e-omgeving). De applicatielogica (inloggen, scheiding tussen organisaties en beheerder, injectie)
 is goed; wat overblijft is hardening en controles op de live VPS:
 
-- **F1 (middel) — beveiligingsheaders**: geen `X-Frame-Options`, `Content-Security-Policy`,
-  `X-Content-Type-Options` en `Referrer-Policy`. Toevoegen in het nginx-`server`-blok (of op de
+- **F1 (middel) — beveiligingsheaders** — gedaan op 2026-12-10: `X-Frame-Options`,
+  `X-Content-Type-Options`, `Referrer-Policy` en een CSP in het `server`-blok van
+  `nginx/default.conf` en `nginx/default.prod.conf`. Oorspronkelijk: geen `X-Frame-Options`,
+  `Content-Security-Policy`, `X-Content-Type-Options` en `Referrer-Policy`. Toevoegen in het nginx-`server`-blok (of op de
   buitenste VPS-webserver): minimaal `X-Frame-Options: DENY` (of CSP `frame-ancestors 'none'`),
   `X-Content-Type-Options: nosniff` en een CSP. Na toevoegen de CSP testen tegen de frontend
   (thumbnails, logo's, uploads) en de e2e-tests draaien.
-- **F4 (info) — nginx-versie**: `server_tokens off;` in de nginx-config.
+- **F4 (info) — nginx-versie** — gedaan op 2026-12-10: `server_tokens off;` in `nginx/nginx.conf`.
 - **F2 (laag) — limiet op inlogpogingen**: bewust niet in FR-018. Op de live site een
   snelheidslimiet per IP op `/api/auth/*` (bijv. op de buitenste webserver) of een oplopende
   vertraging. Afstemmen met Geert-jan (eigenaar VPS).
@@ -451,8 +509,8 @@ is goed; wat overblijft is hardening en controles op de live VPS:
 - **F5 (info) — koppelcode is een geheim**: een nieuwe koppelcode aanmaken kan al (FR-01-VR); alleen
   in de uitleg duidelijk maken dat de code geheim moet blijven.
 
-F1 en F4 zijn kleine aanpassingen in de nginx-config van deze repo; F2 en F3 vragen een afspraak over
-de live VPS. Hoort bij hetzelfde rijtje als "Fingerprint-controle bij de deploy weer aanzetten".
+F1 en F4 zijn gedaan (2026-12-10); F2 en F3 vragen een afspraak over de live VPS. Hoort bij hetzelfde
+rijtje als "Fingerprint-controle bij de deploy weer aanzetten".
 
 ## Fingerprint-controle bij de deploy weer aanzetten (deze week)
 
@@ -466,16 +524,30 @@ server bij het verbinden gebruikt, meestal ed25519), bijvoorbeeld op de VPS met
 `ssh-keygen -l -f /etc/ssh/ssh_host_ed25519_key.pub | cut -d ' ' -f2`. Die waarde opslaan als secret
 `VPS_HOST_FINGERPRINT`, de regel weer aanzetten en een deploy draaien om te controleren.
 
-## Bug: lange videonaam duwt de cursus-editor naar rechts
+## Bug: CI maakt een release zonder op de tests te wachten — opgelost
+
+Gevonden op 2026-12-10. In `.github/workflows/ci.yml` wacht de job **Release** alleen op **Audit**
+(`needs: audit`), en Audit alleen op Lint. Sinds Lint naar voren is gezet (commit 8e5de2d) kan een
+push naar `main` dus een nieuwe versie met images op GHCR zetten terwijl Build, Tests en de
+e2e-tests nog lopen of zelfs falen. Oplossing: Release laten wachten op alle jobs, bijvoorbeeld
+`needs: [audit, e2e]` (e2e wacht al op Tests en Build). Opgelost op 2026-12-10 op die manier;
+`docs/ci.md` is bijgewerkt.
+
+## Bug: lange videonaam duwt de cursus-editor naar rechts — opgelost (spec 018)
 
 Gevonden op 2026-11-25. Is de naam van een video in de cursus-editor te lang, dan wordt alles rechts
-van het paneel te ver naar rechts geschoven. Een lange naam moet binnen het paneel blijven (afkappen
-of afbreken) zonder de rest van de layout te verschuiven.
+van het paneel te ver naar rechts geschoven. Een lange naam moet binnen het paneel blijven (afkappen of
+afbreken) zonder de rest van de layout te verschuiven. Opgelost met spec 018
+(`specs/018-editor-library-polish`): de naam wordt afgekapt met "…" en staat volledig in de tooltip, in
+het paneel, het blok op het canvas, het venster, de lijst en de videokeuze, bij 1024–1920 px.
 
-## Bug: bovenbalk van de cursus-editor verspringt bij opslaan
+## Bug: bovenbalk van de cursus-editor verspringt bij opslaan — opgelost (spec 018)
 
-Gevonden op 2026-11-25. Bij het opslaan in de cursus-editor verandert de hele layout van de
-bovenbalk. De bovenbalk moet tijdens en na het opslaan dezelfde indeling houden.
+Gevonden op 2026-11-25. Bij het opslaan in de cursus-editor verandert de hele layout van de bovenbalk.
+De bovenbalk moet tijdens en na het opslaan dezelfde indeling houden. Opgelost met spec 018
+(`specs/018-editor-library-polish`): de controlestatus en de knoppen Opslaan en Publiceren zijn altijd
+zo breed als hun langste tekst, de melding "Concept opgeslagen" staat onder de knop Opslaan, en de
+publicatiestatus heeft een vaste hoogte.
 
 ## Webserver van de VPS: meer verbindingen voor klassikale lessen (alleen als het nodig is)
 
@@ -488,6 +560,7 @@ weinig verbindingen toestaan: elke open verbinding van een telefoon of schoolsch
 klas van ongeveer 40 past ruim binnen de standaard.
 
 Pas oppakken als de belastingtest in productie (`specs/017-classroom-session/quickstart.md`,
-"Belasting") fouten of trage telefoons geeft. Dan aan Geert-jan vragen om `worker_connections`
-(in `/etc/nginx/nginx.conf`, blok `events`) op minstens 2500 te zetten, en het in
-`docs/deployment-vps.md` (stap 8) noteren.
+"Belasting") fouten of trage telefoons geeft. Dan aan Geert-jan vragen om de verbindingslimiet van
+de webserver van de VPS op minstens 2500 te zetten, en het in `docs/deployment-vps.md` (stap 8)
+noteren. Live is die webserver LiteSpeed (gecontroleerd op 2026-12-10), geen nginx; hoe de limiet
+daar heet, weet Geert-jan.

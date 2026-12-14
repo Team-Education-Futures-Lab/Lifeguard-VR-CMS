@@ -38,9 +38,12 @@ export async function api(path, { method = 'GET', body, formData } = {}) {
   let payload
   if (formData) {
     payload = formData
-  } else if (body !== undefined) {
+  } else if (body !== undefined || method === 'POST') {
+    // A POST always carries a body, at least {}. The webserver in front of the live CMS (LiteSpeed)
+    // sometimes passes an empty HTTP/2 POST on with both Content-Length: 0 and Transfer-Encoding:
+    // chunked, and our nginx refuses that with a 400 before the API sees it.
     headers['Content-Type'] = 'application/json'
-    payload = JSON.stringify(body)
+    payload = JSON.stringify(body ?? {})
   }
 
   const res = await fetch(path, { method, headers, body: payload, credentials: 'same-origin' })

@@ -168,6 +168,10 @@ textarea {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent);
 }
 .invalid { border-color: var(--err) !important; }
+/* Password input with a show/hide button inside it, on the right. */
+.password-field { position: relative; }
+.password-field .input { padding-right: 42px; }
+.password-field .password-toggle { position: absolute; top: 50%; right: 2px; transform: translateY(-50%); }
 .hint { font-size: 0.85rem; color: var(--muted); }
 .hint.err { color: var(--err); }
 
@@ -251,7 +255,8 @@ textarea {
   padding: 16px 20px 0;
 }
 .modal-head h2 { flex: 1; min-width: 0; }
-.modal-body { padding: 16px 20px 20px; overflow: auto; display: grid; gap: 16px; }
+/* minmax(0, 1fr): long text never makes the body wider than the dialog (specs/018 US1). */
+.modal-body { padding: 16px 20px 20px; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .modal-foot {
   display: flex;
   gap: 8px;
@@ -437,3 +442,25 @@ html { scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* specs/018 research R1: a long name stays inside its box, cut off with "…" on one line. Give the
+   element a title with the full name; the full text stays in the DOM for screen readers. */
+.truncate { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The same on at most two lines, also for a name without spaces. */
+.truncate-2 {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+/* specs/018 research R2: an element that is always as wide (and high) as its widest label. The
+   visible label and invisible "ghost" labels share one grid cell; a ghost shows its label from
+   data-label with CSS, so it is not in the text of the element and screen readers skip it. Use:
+   <x class="stack-labels"><span>{{ label }}</span><span class="stack-ghost" aria-hidden="true" data-label="…"></span></x> */
+.stack-labels { display: inline-grid; grid-template-areas: 'l'; place-items: center; }
+.stack-labels > * { grid-area: l; }
+.stack-ghost { visibility: hidden; pointer-events: none; }
+.stack-ghost::after { content: attr(data-label); }

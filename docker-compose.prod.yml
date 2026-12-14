@@ -1,11 +1,11 @@
-# Production on the VPS (yonder.lifeguardvr.nl). Builds nothing: it runs the images from GHCR.
+# Production on the VPS (lifeguard.interactievetechnologie.nl). Builds nothing: it runs the images from GHCR.
 # Needs only this file and a filled-in .env (copy of .env.prod.example) in the same folder:
 #
 #   docker compose -f docker-compose.prod.yml pull
 #   docker compose -f docker-compose.prod.yml up -d
 #   docker compose -f docker-compose.prod.yml exec api npx knex migrate:latest   # after every new version
 #
-# The webserver of the VPS handles HTTPS and passes everything for the domain on to
+# The webserver of the VPS (LiteSpeed) handles HTTPS and passes everything for the domain on to
 # 127.0.0.1:${CMS_HTTP_PORT}. MariaDB is installed on the VPS itself, outside Docker.
 name: lifeguard-cms
 

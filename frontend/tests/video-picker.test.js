@@ -143,3 +143,12 @@ describe('video picker: 360° and flat videos', () => {
     expect(wrapper.find('[data-test="video-option-off"]').exists()).toBe(false)
   })
 })
+
+describe('the origin icon of each choice (specs/018 US6, FR-024)', () => {
+  it('shows a building with "Eigen" or a globe with the name of the organisation', async () => {
+    const wrapper = await mountPicker()
+    const owners = wrapper.findAll('.opt .owner')
+    expect(owners.map((o) => o.text())).toEqual(['Eigen', 'Yonder sport en beweging', 'Zwembad veenendaal'])
+    expect(owners.map((o) => o.get('[data-test="owner-icon"]').findComponent({ name: 'Icon' }).props('name'))).toEqual(['building', 'globe', 'globe'])
+  })
+})

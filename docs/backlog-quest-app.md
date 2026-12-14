@@ -164,6 +164,17 @@ cursus altijd op het stopscherm. Vraagt eerst een CMS-spec en een uitbreiding va
 Het prototype had per scenario een open reflectievraag aan het eind. Het CMS kent die niet. Ook hier eerst
 een CMS-spec en een contractuitbreiding; de app toont hem daarna op het stopscherm.
 
+## Feedback per antwoord (eerst CMS)
+
+Wens van 2026-12-10: elk antwoord krijgt een eigen feedbackregel, in plaats van één feedbacktekst per vraag
+(zie de CMS-backlog, "Feedback per antwoord in plaats van per vraag"). Eerst een CMS-spec en een uitbreiding
+van het API-contract (`answers[].feedback`); constitutie II: het contract wordt niet eenzijdig gewijzigd.
+
+- **In de app**: het feedbackpaneel (spec 009, oude en nieuwe UI) toont de feedback van het gekozen antwoord;
+  heeft dat antwoord geen feedback, dan de feedback van de vraag (oudere cursussen) of niets.
+- **Score**: "Wat je fout had" kan per fout de feedback van het gekozen antwoord tonen.
+- **Klassikale les (spec 011)**: na het stemmen de feedback van het antwoord dat de speler kiest.
+
 ## Tekstonderdeel: uitleg met "Door" (eerst CMS)
 
 Wens van 2026-12-02: naast video- en vraagonderdelen een derde soort onderdeel, een tekstblok. Geen vraag, alleen

@@ -35,9 +35,25 @@ export function normalizeForSearch(text) {
     .toLowerCase()
 }
 
+// The words that find a type of video in a search field (specs/018 FR-010). Also used by the
+// course library (lib/courseLibrary.js).
+const MODE_SEARCH_WORDS = { 360: ['360°', '360 graden'], flat: ['plat', 'platte'] }
+const withoutSpaces = (text) => normalizeForSearch(text).replace(/\s+/g, '')
+
 /**
- * Videos whose name, description or owner contains the query, and that match the ownership
- * filter, the type filter (specs/012 FR-011) and, when given, the owning organisation (FR-025b).
+ * True when the query is (part of) a search word of this type: "pla", "platte", "360", "360 °",
+ * "graden". Without case, accents or spaces (FR-011).
+ */
+export function matchesVideoMode(mode, query) {
+  const needle = withoutSpaces(query)
+  if (!needle) return false
+  return (MODE_SEARCH_WORDS[mode] ?? []).some((word) => withoutSpaces(word).includes(needle))
+}
+
+/**
+ * Videos whose name, description, owner or type (specs/018 FR-009) contains the query, and that
+ * match the ownership filter, the type filter (specs/012 FR-011) and, when given, the owning
+ * organisation (FR-025b).
  */
 export function filterVideos(videos, { query = '', ownership = 'all', ownerId = null, videoMode = 'all' } = {}) {
   const needle = normalizeForSearch(query.trim())
@@ -47,7 +63,7 @@ export function filterVideos(videos, { query = '', ownership = 'all', ownerId = 
     if (ownership === 'others' && video.owner.isOwn) return false
     if (ownerId !== null && video.owner.id !== ownerId) return false
     if (!needle) return true
-    return [video.name, video.description, video.owner.name].some((text) => normalizeForSearch(text).includes(needle))
+    return [video.name, video.description, video.owner.name].some((text) => normalizeForSearch(text).includes(needle)) || matchesVideoMode(video.videoMode, query)
   })
 }
 

@@ -3,11 +3,9 @@
 // own copies, as on the former page "Cursussen" (specs/004, 006, 009, 015), with search, filters
 // and who took a course over (FR-031). The list comes from the page; deleting is done here.
 import { computed } from 'vue'
-import { deleteCourse } from '../api/courses'
 import { timeAgo } from '../lib/util'
-import { confirmDialog, toast } from '../lib/ui'
+import { confirmAndDeleteCourse } from '../lib/courseDelete'
 import { AVAILABILITY_LABEL } from '../lib/publication'
-import { receiversSentence } from '../lib/courseReference'
 import { fromOwnCourse } from '../lib/courseCard'
 import { filterCourses } from '../lib/courseLibrary'
 import { useAuth } from '../stores/auth'
@@ -45,29 +43,9 @@ function clearFilters() {
   emit('update:filters', { ...props.filters, query: '', videoMode: 'all', status: 'all' })
 }
 
+// The same confirmation as in the editor (specs/018 FR-015, lib/courseDelete.js).
 async function remove(c) {
-  const ok = await confirmDialog({
-    title: 'Cursus verwijderen?',
-    // A published course also goes off the VR headsets (specs/006 FR-021).
-    // A shared course also leaves the course library (specs/009 FR-025).
-    body:
-      (c.status && c.status !== 'draft'
-        ? `“${c.name}” wordt verwijderd. Deze cursus is gepubliceerd. Na verwijderen is hij niet meer te downloaden op de VR-brillen.`
-        : `“${c.name}” wordt verwijderd.`) +
-      (c.visibility && c.visibility !== 'private' ? ' Andere organisaties zien hem dan ook niet meer in de cursusbibliotheek.' : '') +
-      // Organisations that took it over keep their version (specs/010 FR-019).
-      (c.receiverCount ? ` ${receiversSentence(c.receiverCount)}` : ''),
-    confirmLabel: 'Verwijderen',
-    danger: true,
-  })
-  if (!ok) return
-  try {
-    await deleteCourse(c.id)
-    emit('removed', c.id)
-    toast('Cursus verwijderd')
-  } catch (error) {
-    toast(error.message)
-  }
+  if (await confirmAndDeleteCourse(c)) emit('removed', c.id)
 }
 </script>
 

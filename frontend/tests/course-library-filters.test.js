@@ -59,3 +59,26 @@ describe('statusKey and isFiltering', () => {
     expect(isFiltering({ videoMode: 'flat' })).toBe(true)
   })
 })
+
+// Search also finds the type of video, with the same rule as the filter (specs/018 US3, FR-012).
+describe('filterCourses: search on the type of video', () => {
+  const courses = [
+    { id: 1, name: 'Redding bij de pier', description: null, videoMode: 'flat', owner: { id: 4, name: 'Noord' } },
+    { id: 2, name: 'Strand overzicht', description: null, videoMode: '360', owner: { id: 4, name: 'Noord' } },
+    { id: 3, name: 'Alleen vragen', description: null, videoMode: null, owner: { id: 4, name: 'Noord' } },
+    { id: 4, name: 'Duik 360', description: null, videoMode: 'flat', owner: { id: 5, name: 'Zuid' } },
+  ]
+  it('finds flat courses with "plat" and "platte", also in "Mijn cursussen"', () => {
+    expect(ids(filterCourses(courses, { query: 'plat' }))).toEqual([1, 4])
+    expect(ids(filterCourses(courses, { query: 'platte' }, { searchOwner: false }))).toEqual([1, 4])
+  })
+  it('finds 360° courses with "360", "360°" and "360 graden"; a course without videos counts as 360°', () => {
+    expect(ids(filterCourses(courses, { query: '360' }))).toEqual([2, 3, 4])
+    expect(ids(filterCourses(courses, { query: '360°' }))).toEqual([2, 3])
+    expect(ids(filterCourses(courses, { query: '360 graden' }))).toEqual([2, 3])
+    expect(ids(filterCourses(courses, { videoMode: '360' }))).toEqual([2, 3])
+  })
+  it('needs both the search term and the filter', () => {
+    expect(ids(filterCourses(courses, { query: '360', videoMode: 'flat' }))).toEqual([4])
+  })
+})

@@ -43,7 +43,7 @@ Voorbereiding:
    - **B**: video's A2 en B1 (360°), zodat A2 gedeeld is.
    - **C**: één kleine video (360°), voor het wisselen naar plat.
 4. Op de bril (of in de editor) A, B en C downloaden. Noteer met *LifeGuard → Open data folder* (editor)
-   of `adb shell ls -lR /storage/emulated/0/Android/data/com.Futureslab.LifeGuardVRDEV/files` (Quest) welke
+   of `adb shell ls -lR /storage/emulated/0/Android/data/com.NRZ.LifeGuardVRDEV/files` (Quest) welke
    video's er staan.
 
 
@@ -64,25 +64,27 @@ met nadruk op U5–U7 (verbinding wegvallen, spelen tijdens bijwerken) en U10.
 
 ## Projectnaam van Yonder naar NRZ
 
-Afgesproken 2026-12-21: de app heet niet meer "Yonder Futureslab VR Lifeguard" maar krijgt een NRZ-naam (de precieze
-naam nog vaststellen met het team). Nieuwe documentatie en code gebruiken vanaf nu de NRZ-naam, niet "Yonder" of
-"Futureslab". Wat er nog op de oude naam staat:
+Afgesproken 2026-12-21: de app heet niet meer "Yonder Futureslab VR Lifeguard" maar "NRZ Lifeguard vr" (bedrijf
+"Nationale raad zwemveiligheid"). Nieuwe documentatie en code gebruiken de NRZ-naam, niet "Yonder" of "Futureslab".
 
-- **Naam op de Quest**: Product Name (en Company Name `Futureslab`) in Player Settings. Let op: het build-profiel
-  `Assets/Settings/Build Profiles/Meta Quest.asset` heeft eigen Player Settings met dezelfde namen (`productName`,
-  `metroPackageName`, `projectName`); daar ook aanpassen, anders blijft op de bril de oude naam staan. Alleen de naam
-  wijzigen is veilig (zelfde app, koppeling en cursussen blijven); in de editor verhuist de datamap
-  (`AppData\LocalLow\<Company>\<Product>`), dus daar opnieuw koppelen en downloaden.
-- **App-ID** `com.Futureslab.LifeGuardVRDEV` en het Java-pakket `com.futureslab.lifeguard` (`HeadsetQrCamera.java`,
-  `AndroidHeadsetCamera.JavaClass`): alleen samen met het team wijzigen. Een ander app-ID is een nieuwe app op de bril
-  (koppeling en gedownloade cursussen weg), en `adb shell pm clear …` in CLAUDE.md, AGENTS.md, `ForgetQuestLinkMenu` en
-  `docs/quest-testsessie.md` moet mee.
+Gedaan op 2026-12-21 (nog niet gecommit):
+- Product Name en Company Name in Player Settings; app-ID `com.NRZ.LifeGuardVRDEV` (daarvoor `com.Futureslab.LifeGuardVRDEV`).
+- Twee build-profielen: *Meta Quest DEV* (`com.NRZ.LifeGuardVRDEV`, Development Build) en *Meta Quest Stable*
+  (`com.NRZ.LifeGuardVR`, release). Elk heeft eigen Player Settings: wijzigingen daar in beide doen.
+- Java-pakket `com.nrz.lifeguard` (`HeadsetQrCamera.java`, `AndroidHeadsetCamera.JavaClass`).
+- `adb`-commando's in CLAUDE.md, AGENTS.md, `ForgetQuestLinkMenu`, `docs/quest-testsessie.md` en deze backlog.
+
+Nog te doen:
+- **Testen** (Unity gesloten): alle EditMode-tests. Op de Quest 3 met beide profielen: de naam in de app-lijst, de
+  QR-camera (test het nieuwe Java-pakket), koppelen en downloaden. Daarna de oude app (`com.Futureslab.LifeGuardVRDEV`)
+  van de bril halen; die heeft eigen koppeling en cursussen.
 - **Serveradres** `yonder.lifeguardvr.nl` (`ServerSettings`, tests, docs): is van het CMS en de VPS; alleen wijzigen als
   het CMS-team het domein verhuist (dan ook de QR-codes en de klassikale join-URL).
 - **Repo en map** "Yonder Futureslab VR Lifeguard" (GitHub, Unity-projectnaam, pad in CLAUDE.md): later, met het team;
-  een andere map betekent ook nieuwe paden in CLAUDE.md van beide repo's.
-- **Documentatie**: CLAUDE.md, AGENTS.md, `docs/` en de nog open specs nalopen; afgeronde specs (001–014) mogen de oude
-  naam houden als geschiedenis.
+  een andere map betekent ook nieuwe paden in CLAUDE.md van beide repo's. Ook `metroPackageName`/`projectName` in
+  Player Settings (alleen Windows Store, niet voor de Quest).
+- **Documentatie**: `docs/` en de nog open specs nalopen op "Yonder"/"Futureslab"; afgeronde specs (001–014) houden de
+  oude naam als geschiedenis.
 
 ## Platte video's zien er korrelig uit
 

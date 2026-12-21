@@ -25,6 +25,8 @@ in de `tasks.md` van de spec en haal de regel hier weg.
 | 008 QR-koppelen | T028, T032, T035, T037 | Quickstart §3 met *LifeGuard → Simulate QR scan…* (geldige code, URL, `LIFEGUARDVR:ABC`, lege tekst 20 s → tip, server uit, onbekende code, "Terug", "Code intypen"); knop uit + uitleg zonder ontwikkelhulp | editor |
 | 008 QR-koppelen | T052 | **Gepland 2026-12-03 (Guus)**: na de feedback van de eerste Quest-test. Volledige EditMode-run in Unity; op de Quest 3: tijdens het scannen alleen passthrough, zoeker en vak (geen vloer, geen panelen), het voelt niet meer te snel (1,5 s wachten, "QR-code gevonden" ± 1 s), "Terug" zet alles terug; afstand en grootte van de zoeker afstellen | editor en Quest 3 |
 | 008 QR-koppelen | T029, T032, T035, T037, T042 | Quickstart §4 Q1–Q15: knop, toestemming weigeren/geven, koppelen met de CMS-QR-code, URL-QR-code, tip, bril afzetten, geen wifi, oude code, relink; SC-001 10× op 30/45/60 cm (ook gedimd scherm), APK-grootte; plek van het scanvenster afstellen | Quest 3 (+ Quest 2: knop uit) |
+| 012 NRZ-huisstijl | T001, T018, T021, T029, T033, T036, T037 | Quickstart §2 E1–E15 en "Knoppen" in de editor, met beide speler-UI's (*LifeGuard → Player UI*); Quickstart Q1–Q6 op de Quest, ook of het VR-opstartbeeld verschijnt (Q1) | editor en Quest 3 |
+| 013 menu en cursussenscherm | T021, T029, T037, T047, T054, T055 | Quickstart §2 E1–E21 in de editor (hoofdmenu, pictogramknoppen, instellingen, bladeren, kaartknoppen, spelen, bijwerken, offline); Quickstart §3 Q1–Q8 op de Quest met straal én hand (SC-003: elke pictogram-, kaart- en bladerknop 9 van 10 keer raak) | editor en Quest 3 |
 
 ### Quickstart spec 007 (bijwerken naar een nieuwe versie)
 

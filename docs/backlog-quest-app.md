@@ -67,17 +67,11 @@ met nadruk op U5–U7 (verbinding wegvallen, spelen tijdens bijwerken) en U10.
 Afgesproken 2026-12-21: de app heet niet meer "Yonder Futureslab VR Lifeguard" maar "NRZ Lifeguard vr" (bedrijf
 "Nationale raad zwemveiligheid"). Nieuwe documentatie en code gebruiken de NRZ-naam, niet "Yonder" of "Futureslab".
 
-Gedaan op 2026-12-21 (nog niet gecommit):
-- Product Name en Company Name in Player Settings; app-ID `com.NRZ.LifeGuardVRDEV` (daarvoor `com.Futureslab.LifeGuardVRDEV`).
-- Twee build-profielen: *Meta Quest DEV* (`com.NRZ.LifeGuardVRDEV`, Development Build) en *Meta Quest Stable*
-  (`com.NRZ.LifeGuardVR`, release). Elk heeft eigen Player Settings: wijzigingen daar in beide doen.
-- Java-pakket `com.nrz.lifeguard` (`HeadsetQrCamera.java`, `AndroidHeadsetCamera.JavaClass`).
-- `adb`-commando's in CLAUDE.md, AGENTS.md, `ForgetQuestLinkMenu`, `docs/quest-testsessie.md` en deze backlog.
-
-Nog te doen:
-- **Testen** (Unity gesloten): alle EditMode-tests. Op de Quest 3 met beide profielen: de naam in de app-lijst, de
-  QR-camera (test het nieuwe Java-pakket), koppelen en downloaden. Daarna de oude app (`com.Futureslab.LifeGuardVRDEV`)
-  van de bril halen; die heeft eigen koppeling en cursussen.
+Naam, app-ID's (`com.NRZ.LifeGuardVRDEV` en `com.NRZ.LifeGuardVR`) en Java-pakket zijn doorgevoerd; de EditMode-tests
+zijn groen (2026-12-21). Nog te doen:
+- **Testen op de Quest 3** met beide profielen: de naam in de app-lijst, de QR-camera (test het nieuwe Java-pakket),
+  koppelen en downloaden. Daarna de oude app (`com.Futureslab.LifeGuardVRDEV`) van de bril halen; die heeft eigen
+  koppeling en cursussen.
 - **Serveradres** `yonder.lifeguardvr.nl` (`ServerSettings`, tests, docs): is van het CMS en de VPS; alleen wijzigen als
   het CMS-team het domein verhuist (dan ook de QR-codes en de klassikale join-URL).
 - **Repo en map** "Yonder Futureslab VR Lifeguard" (GitHub, Unity-projectnaam, pad in CLAUDE.md): later, met het team;
@@ -124,42 +118,21 @@ grootte, de kopie is bijna gelijk maar versie 1. Niet te zien wat het verschil i
 "gebaseerd op", geen aanduiding dat de oude niet meer in het CMS staat die opvalt. Wens: per cursus de
 eigenaar (of "eigen"/"overgenomen"/"aangepast") tonen en de oude duidelijk als vervangen markeren.
 
-## Koppelen met een QR-code (passthrough)
+## Koppelen met een QR-code: wat nog open staat
 
-**Gebouwd in spec 008 (2026-12-02)**, `specs/008-quest-link-qr-scan/`. Op het koppelscherm staat de knop
-**QR-code scannen**: toestemming voor de camera van de bril, passthrough aan, een scanvenster laag in beeld, en
-bij een geldige QR-code "QR-code gevonden" en koppelen via `POST /link`. Zonder Meta XR SDK: de camera via
-Android Camera2 (`HeadsetQrCamera.java`), QR lezen met ZXing.Net. Op een Quest 2 (of te oude Horizon OS) staat
-de knop uit met uitleg; intypen blijft altijd werken. De proef op een Quest 3 (2026-12-02) las de CMS-QR-code
-binnen een halve seconde.
+Gebouwd in spec 008 (2026-12-02); de tests staan in de tabel hierboven. Nog open:
 
-Eerste Quest-test (2026-12-02): koppelen werkt. Feedback verwerkt (spec 008, Phase 9): tijdens het scannen
-alleen passthrough met een zoeker in het midden (hoeken, scanlijn, groen vinkje) en een klein vak met "Terug";
-vloer en panelen verborgen; QR-codes pas na 1,5 s; "QR-code gevonden" minstens 1 s. Guus test dit op
-2026-12-03 (T052). Daarna nog open: de overige tests met de hand (tabel hierboven) en de meting SC-001.
-
-Afgesproken met het CMS (CMS spec 013, 2026-12-02; zie in de CMS-repo
-`specs/013-quest-link-qr-code/contracts/qr-content.md`):
-- De QR-code bevat precies `LIFEGUARDVR:` + de koppelcode van 8 tekens (bijv. `LIFEGUARDVR:QZ7K2M9X`). De
-  app accepteert alleen dit formaat, negeert andere QR-codes en stuurt de 8 tekens naar `POST /link`.
-- De knop heet **QR-code scannen**; zo staat hij in de uitleg in het CMS.
-- Het CMS zegt niets over cameratoestemming: de app vraagt erom en legt zelf uit wat te doen als de
-  gebruiker weigert.
-- Het CMS toont de QR-code al (geen schakelaar). Als deze app-versie kan scannen, testen we samen of een
-  Quest 3 hem van een laptopscherm op 30, 45 en 60 cm leest (CMS spec 013, SC-002).
-
-Voor het CMS-team: CMS spec 013 gaat er in zijn aannames van uit dat een Quest die niet kan scannen "de knop
-niet ziet". De app toont hem op zo'n bril wel, maar uitgeschakeld met de uitleg "Scannen kan alleen op een
-Quest 3 of 3S. Heb je een Quest 3 of 3S? Werk de bril dan eerst bij." (spec 008, FR-002).
-
-Bekend: ZXing.Net leest een QR-code betrouwbaar vanaf ongeveer 80 grijswaarden contrast; bij een sterk
-gedimd scherm (± 50) vaak niet. Meten bij SC-001 (gedimd scherm); haalt het de eis niet, dan ZXingCpp
-voorstellen aan het team.
+- Met het CMS samen testen of een Quest 3 de QR-code van een laptopscherm op 30, 45 en 60 cm leest (CMS spec 013,
+  SC-002).
+- Voor het CMS-team: CMS spec 013 gaat ervan uit dat een Quest die niet kan scannen "de knop niet ziet". De app
+  toont hem op zo'n bril wel, uitgeschakeld met uitleg (spec 008, FR-002).
+- ZXing.Net leest een QR-code betrouwbaar vanaf ongeveer 80 grijswaarden contrast; bij een sterk gedimd scherm
+  (± 50) vaak niet. Meten bij SC-001; haalt het de eis niet, dan ZXingCpp voorstellen aan het team.
 
 ## Melding als een download klaar is
 
-Een download loopt door als je het cursussenscherm sluit of een cursus speelt, en de cursus verschijnt
-vanzelf onder "Mijn cursussen", maar er komt geen melding als hij klaar is. Wens: een pop-up of een regel in
+Een download loopt door als je het cursussenscherm sluit of een cursus speelt, maar er komt geen melding als hij
+klaar is. Wens: een pop-up of een regel in
 het menu ("Cursus X is gedownload"), ook als het cursussenscherm dicht is.
 
 ## Requirements-document bijwerken met alle features
@@ -171,10 +144,6 @@ met "Bijwerken" en de offline-melding (spec 007) en koppelen met een QR-code (sp
 specs na 007 (bijv. thumbnails, QR-code bij "Quest koppelen"). Per feature: ID, korte beschrijving, MoSCoW, en
 naar welke spec hij verwijst. Wie het document beheert en in welk formaat het blijft (docx), afstemmen met het
 team.
-
-## Commandline-build en CI
-
-Een build vanaf de commandline voor de Quest, en de EditMode-tests in GitHub Actions (zoals bij het CMS).
 
 ## Cursussen aan elkaar koppelen (eerst CMS)
 
@@ -215,59 +184,18 @@ is (`nextStepId: null`). Zo kan een cursus bijvoorbeeld beginnen met uitleg of t
 - **In de app**: tekst tonen op het vragenpaneel (ook in een platte cursus voor het scherm, spec 006), knop "Door"
   of "Einde"; achtergrond zoals bij een vraag. Hergebruik de bestaande UI-prefabs.
 
-## Redesign: alle schermen in één stijl
+## Redesign afmaken
 
-Besluit bij `/speckit-clarify` van spec 009 (2026-12-03): spec 009 doet alleen de flow en werking van de speler
-(feedback op antwoorden, robuustere speler). Het visuele deel, voorheen User Story 3 van spec 009, komt later in
-een eigen spec, op basis van de schetsen van Guus:
+Kleuren en logo (spec 012), het menu (spec 013), het pauzemenu en grotere knoppen (spec 010) en het rustig
+meebewegen van de panelen (spec 014) zijn gebouwd. Nog open:
 
-- **Eén stijl** voor alle schermen (koppelen, QR-scannen, hoofdmenu, Mijn cursussen, cursussenscherm, vraag,
-  feedback, foutmelding, stopvraag, stopscherm): dezelfde kleuren per betekenis, lettergroottes per soort tekst,
-  knopvorm en ruimtes, via de bestaande prefabs.
-- **Stijlgids** in `docs/`, zodat nieuwe schermen dezelfde stijl krijgen.
+- **Stijlgids** in `docs/`: lettergroottes per soort tekst, knopvorm en ruimtes, zodat nieuwe schermen dezelfde
+  stijl krijgen.
 - **Knoppen die reageren**: oplichten onder straal of hand, klikgeluid en lichte trilling; uitgeschakelde knoppen
   duidelijk anders en zonder reactie.
 - **Leesbaarheid**: kleinste lettergrootte en afstand van de schermen vastleggen; tekst valt nooit buiten het
   scherm.
-- De losse punten hieronder: "UI verbeteren", "Plek van de knop Ontkoppelen", "Koppelen voelt traag" en "UI volgt
-  het hoofd te snel".
-
-Spec 009 bouwt de panelen van vraag, feedback, foutmelding en stopscherm al in de opbouw van de schetsen
-(`specs/009-course-player-polish/sketches/`), met voorlopige kleuren, en een instelling om tussen oude en nieuwe UI
-te wisselen. De redesign maakt die af en haalt daarna de oude UI en de schakelaar weg.
-
-## Pauzemenu tijdens een cursus
-
-Besluit bij de schetsen van spec 009 (2026-12-03; schets 4 in `specs/009-course-player-polish/sketches/`): stoppen
-midden in een cursus hoort in een pauzemenu dat nog niet bestaat. Daarom uit spec 009 gehaald (voorheen FR-013 en
-FR-014):
-
-- Een knop (of controllerknop) die de cursus pauzeert en het pauzemenu opent: titel "Pauze", knoppen "Doorgaan" en
-  "Stoppen".
-- "Stoppen" vraagt bevestiging en gaat dan naar het hoofdmenu; de gedownloade cursus blijft staan.
-- Video pauzeert zolang het menu open is; "Doorgaan" gaat verder waar de cursist was.
-- Aandachtspunt: wat er gebeurt met een video die afloopt of stukgaat terwijl het menu open is (de speler in
-  `Domain/Playing` van spec 009 kent dat al: zo'n gebeurtenis wordt toegepast na "Doorgaan").
-
-## UI verbeteren
-
-De UI is in spec 001 hergebruikt van het prototype en werkt, maar moet nog verbeterd worden. Nieuwe prefabs
-alleen met toestemming van het team.
-
-- **Menu**: de cursuslijst ("Mijn cursussen", `AnswerButton`-knoppen op de plek van de oude startknop) en
-  het serverlabel.
-- **Cursussenscherm** (spec 003, E8): de kaart met voortgangsbalk en de knoppen "Pauzeren"/"Annuleren"
-  werkt, maar de opmaak moet beter (`CourseCard.prefab`).
-- **Stopscherm**: de oude reflectietekst is verborgen.
-- **Vraag- en feedbackschermen**: de timer in `QuestionUI` wordt niet gebruikt.
-
-## Plek van de knop "Ontkoppelen"
-
-Quest-test spec 005 (2026-11-30): de knop "Ontkoppelen" staat op een slechte plek. Hij wordt in code onderaan
-het hoofdmenu gezet (`MainMenuController.CreateUnlinkButton`, uit het `AnswerButton`-prefab), zonder scène- of
-prefabwijziging. Een betere plek kiezen, bijvoorbeeld bij het serverlabel of de organisatienaam, of als vaste
-plek in `MainMenu.unity`; samen met het team bepalen. Hetzelfde geldt voor het venster van spec 005
-(`ConfirmDialogView`) als dat ook niet goed oogt.
+- **Oude UI weghalen**: daarna de oude speler-UI (prefabs, *Player UI → Old*) en de schakelaar weghalen.
 
 ## Koppelen voelt traag
 
@@ -276,54 +204,22 @@ voordat het menu verschijnt. Dat voelt te lang. Het wachten is `linkedMessageSec
 (2 seconden, ook zo ingesteld in `LinkCodePanel.prefab`). Korter maken (bijv. 0,5 s) of meteen naar het menu
 gaan en de organisatienaam daar laten zien (die staat er al, spec 002 FR-007).
 
-## Knop "Verder" te klein (spec 009)
-
-Test 2026-12-03: de knop "Verder" in het feedbackpaneel (nieuwe UI, `SketchPlayerUi`) is te klein; een gebruiker
-dacht dat hij niet werkte. Groter maken (breedte, hoogte, grotere tekst) en duidelijk laten reageren op straal en
-klik. Geldt ook voor de andere knoppen onderin de panelen ("Overslaan", "Terug naar menu"). De maten staan in
-`SketchPlayerUi.PlaceBottomButton`. Hoort bij de redesign, maar kan eerder als kleine fix.
-
 ## Alle teksten in VR nalopen
 
 Editortest spec 003 (E20): de meldingen staan nu goed en leesbaar, maar de woorden zelf moeten nog eens
 worden nagelopen. Alle teksten in `MenuTexts` (sinds spec 004 ook die van de speler) samen met het team
 checken op eenvoudig Nederlands, toon en lengte.
 
-## Klassikale les (FR-11-VR)
+## Klassikale les: wat nog open staat (spec 011)
 
-Het CMS kan een klassikale les hosten (spec 017 van het CMS): één leerling speelt in de bril, de klas
-stemt met de telefoon mee. De endpoints staan als **voorstel** in
-`specs/017-classroom-session/contracts/quest-api-classroom.md` van het CMS; ze komen pas in
-`specs/007-quest-api/contracts/quest-api.md` als de app ze bevestigt. Gedrag van de app:
+Gebouwd 2026-12-09 (spec 011, met CMS spec 017), ook de QR-code om mee te doen rechtsonder in VR. Nog open:
 
-1. "Klassikaal spelen" → `POST /class-sessions` → sessiecode tonen in VR, long-pollen tot `started`.
-2. Bij een vraag: `POST .../questions`, antwoordknoppen uit, long-pollen tot `phase` = `closed`,
-   percentages tonen, antwoordknoppen aan.
-3. Keuze → `POST .../player-answer`, cursus volgt de keuze.
-4. Einde of stoppen → `DELETE`.
-5. Bij `410`, netwerkfout of time-out (> 5 s zonder antwoord op een niet-long-poll-verzoek): stoppen
-   met klassikaal en gewoon verder spelen.
-
-## QR-code om mee te doen ook in VR (klassikale les, spec 011)
-
-**Gebouwd 2026-12-09** (Quest-app spec 011, nog niet gecommit): kleine QR-code rechtsonder in beeld, vast aan de
-camera, met het adres dat de app zelf opbouwt. Nog te doen: testen op de Quest (ook via casten) en het adres
-afstemmen met het CMS (`specs/011-classroom-session/cms-afstemming.md` in de Quest-app-repo).
-
-Wens van het team (2026-12-09). Een klas heeft meestal maar één scherm. Wordt de bril daarop gecast, dan
-ziet de klas het schoolscherm met de QR-code niet meer. En zodra de les begint, toont het schoolscherm de
-vragen in plaats van de QR-code. Wie te laat is, kan dan niet meer meedoen.
-
-Wens: de bril toont ook de QR-code om mee te doen (`https://<host>/join/<code>`, zoals op het schoolscherm,
-CMS spec 017 `contracts/ui.md`), met de sessiecode en het webadres eronder:
-
-- in de wachtruimte, naast of onder de sessiecode (die staat er nu alleen als tekst);
-- tijdens de les klein in een hoek, of even tussen twee vragen, zodat laatkomers via het gecaste beeld
-  kunnen instappen.
-
-Eerst afstemmen met het CMS: de Quest-API geeft nu alleen `code`, geen `joinUrl` (die staat alleen in de
-docenten-API). Of het contract krijgt `joinUrl`, of het contract legt vast dat de app hem zelf opbouwt uit
-het serveradres en de code. Voor het tekenen van de QR-code zit ZXing.Net al in de app (spec 008).
+- **Contract**: de klassikale endpoints (`specs/017-classroom-session/contracts/quest-api-classroom.md` in de
+  CMS-repo) staan nog niet in `quest-api.md`. Tot dan geen release-build met klassikaal spelen
+  (`specs/011-classroom-session/cms-afstemming.md`).
+- **Join-adres**: de Quest-API geeft alleen `code`; de app bouwt `https://<host>/join/<code>` zelf op. Afspreken met
+  het CMS: `joinUrl` in het contract, of vastleggen dat de app het zelf opbouwt.
+- **Testen**: editor-handtests, Quest-test (ook via casten) en de gebruikerstest.
 
 ## Automatisch bouwen en uploaden naar Meta (CI/CD)
 
@@ -338,6 +234,8 @@ Wens: een GitHub Actions-workflow (handmatig starten, of bij een tag `v*` op `ma
 3. bouwt met het profiel *Meta Quest Stable* en ondertekent met de release-keystore uit GitHub-secrets;
 4. uploadt naar ALPHA met `tools/upload-to-meta.ps1` (`META_APP_ID`/`META_APP_SECRET` als secrets);
 5. de APK als artifact bewaart.
+
+Ook de EditMode-tests bij elke push in GitHub Actions (zoals bij het CMS).
 
 Open keuze: een self-hosted runner op een team-pc (Unity 6000.5.10f1 en de licentie staan er al; voorkeur) of een
 GitHub-runner met GameCI (Unity-licentie in CI, controleren of er een image voor 6000.5.10f1 is).

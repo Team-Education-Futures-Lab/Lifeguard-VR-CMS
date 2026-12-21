@@ -324,3 +324,20 @@ CMS spec 017 `contracts/ui.md`), met de sessiecode en het webadres eronder:
 Eerst afstemmen met het CMS: de Quest-API geeft nu alleen `code`, geen `joinUrl` (die staat alleen in de
 docenten-API). Of het contract krijgt `joinUrl`, of het contract legt vast dat de app hem zelf opbouwt uit
 het serveradres en de code. Voor het tekenen van de QR-code zit ZXing.Net al in de app (spec 008).
+
+## Automatisch bouwen en uploaden naar Meta (CI/CD)
+
+Stand 2026-12-21: de Stable-build gaat met de hand naar het kanaal ALPHA in het Meta Horizon-dashboard. Upload met
+`tools/upload-to-meta.ps1`; het team staat in ALPHA en de app staat via de bibliotheek op de Quest. Stappenplan in
+`docs/meta-uitrol.md` (Quest-app-repo), fase 3.
+
+Wens: een GitHub Actions-workflow (handmatig starten, of bij een tag `v*` op `main`) die:
+
+1. de EditMode-tests draait (rood = geen upload);
+2. de Bundle Version Code zelf ophoogt (`run_number` + vaste offset);
+3. bouwt met het profiel *Meta Quest Stable* en ondertekent met de release-keystore uit GitHub-secrets;
+4. uploadt naar ALPHA met `tools/upload-to-meta.ps1` (`META_APP_ID`/`META_APP_SECRET` als secrets);
+5. de APK als artifact bewaart.
+
+Open keuze: een self-hosted runner op een team-pc (Unity 6000.5.10f1 en de licentie staan er al; voorkeur) of een
+GitHub-runner met GameCI (Unity-licentie in CI, controleren of er een image voor 6000.5.10f1 is).

@@ -27,6 +27,7 @@ in de `tasks.md` van de spec en haal de regel hier weg.
 | 008 QR-koppelen | T029, T032, T035, T037, T042 | Quickstart §4 Q1–Q15: knop, toestemming weigeren/geven, koppelen met de CMS-QR-code, URL-QR-code, tip, bril afzetten, geen wifi, oude code, relink; SC-001 10× op 30/45/60 cm (ook gedimd scherm), APK-grootte; plek van het scanvenster afstellen | Quest 3 (+ Quest 2: knop uit) |
 | 012 NRZ-huisstijl | T001, T018, T021, T029, T033, T036, T037 | Quickstart §2 E1–E15 en "Knoppen" in de editor, met beide speler-UI's (*LifeGuard → Player UI*); Quickstart Q1–Q6 op de Quest, ook of het VR-opstartbeeld verschijnt (Q1) | editor en Quest 3 |
 | 013 menu en cursussenscherm | T021, T029, T037, T047, T054, T055 | Quickstart §2 E1–E21 in de editor (hoofdmenu, pictogramknoppen, instellingen, bladeren, kaartknoppen, spelen, bijwerken, offline); Quickstart §3 Q1–Q8 op de Quest met straal én hand (SC-003: elke pictogram-, kaart- en bladerknop 9 van 10 keer raak) | editor en Quest 3 |
+| 014 panelen volgen | T020, T033, T036, T043 | Quickstart §2 E1–E19 in de editor (eerst E14: schalen met twee handen bij "Volgen"); Quickstart §3 Q1–Q10 op de Quest 3 (rondkijken zonder beweging, omdraaien en rustig terug tot het midden, omhoog/omlaag zonder kantelen, Vast/Volgen wisselen, opnieuw centreren, platte video, klassikale wachtruimte) en de waarden afstellen in `PanelFollowTuning` (§4) | editor en Quest 3 |
 
 ### Quickstart spec 007 (bijwerken naar een nieuwe versie)
 
@@ -253,15 +254,6 @@ Quest-test spec 005 (2026-11-30): na een gelukte koppeling staat "Gekoppeld aan 
 voordat het menu verschijnt. Dat voelt te lang. Het wachten is `linkedMessageSeconds` in `LinkPanelController`
 (2 seconden, ook zo ingesteld in `LinkCodePanel.prefab`). Korter maken (bijv. 0,5 s) of meteen naar het menu
 gaan en de organisatienaam daar laten zien (die staat er al, spec 002 FR-007).
-
-## UI volgt het hoofd te snel
-
-De schermen in `MainMenu` en `CoursePlayer` volgen de blik van de gebruiker met het XRI-component
-`LazyFollow`. Dat werkt nu niet goed: de UI beweegt te snel mee, wat onrustig is. Uitzoeken welke
-instellingen (vertraging, drempel voor afstand en hoek, snelheid) prettig zijn, of dat de UI pas meebeweegt
-als hij buiten beeld raakt. Testen op een echte Quest; in de editor met simulatie voelt het anders.
-
-Test 2026-12-03 (spec 009): in het hoofdmenu is het volgen nog steeds niet prettig.
 
 ## Knop "Verder" te klein (spec 009)
 

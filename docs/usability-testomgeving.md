@@ -138,7 +138,7 @@ Per tester:
 
 1. `reset-test.bat start /y`.
 2. Browser opschonen (zie hieronder) en het inlogscherm `https://localhost:8443/login` klaarzetten.
-3. Quest: `adb shell pm clear com.Futureslab.LifeGuardVRDEV` (koppeling en downloads weg), en met
+3. Quest: `adb shell pm clear com.NRZ.LifeGuardVRDEV` (koppeling en downloads weg), en met
    `adb reverse --list` controleren dat `tcp:8443 tcp:8443` er nog staat.
 
 Midden in een test vastgelopen bij taak 1.2–1.4: `reset-test.bat reserve /y`, de tester logt
@@ -160,7 +160,7 @@ het commando opnieuw uitvoeren.
   profiel, zodat de tester die niet ziet.
 - **De bestanden op het bureaublad** die de tester zelf uploadt (die staan buiten de app).
 - **De Quest.** Koppeling en gedownloade cursussen blijven op de bril staan; wis ze met
-  `adb shell pm clear com.Futureslab.LifeGuardVRDEV`.
+  `adb shell pm clear com.NRZ.LifeGuardVRDEV`.
 - **De app-code.** Als je na het maken van een snapshot nieuwe code met een databasemigratie
   in de testomgeving zet, past de oude snapshot daar niet meer bij. Maak dan een nieuwe
   snapshot.

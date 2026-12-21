@@ -62,6 +62,28 @@ Voorbereiding:
 In de editor: U6–U11b en U13 (U12 als er een tweede organisatie in het lokale CMS is). Op de Quest: alles,
 met nadruk op U5–U7 (verbinding wegvallen, spelen tijdens bijwerken) en U10.
 
+## Projectnaam van Yonder naar NRZ
+
+Afgesproken 2026-12-21: de app heet niet meer "Yonder Futureslab VR Lifeguard" maar krijgt een NRZ-naam (de precieze
+naam nog vaststellen met het team). Nieuwe documentatie en code gebruiken vanaf nu de NRZ-naam, niet "Yonder" of
+"Futureslab". Wat er nog op de oude naam staat:
+
+- **Naam op de Quest**: Product Name (en Company Name `Futureslab`) in Player Settings. Let op: het build-profiel
+  `Assets/Settings/Build Profiles/Meta Quest.asset` heeft eigen Player Settings met dezelfde namen (`productName`,
+  `metroPackageName`, `projectName`); daar ook aanpassen, anders blijft op de bril de oude naam staan. Alleen de naam
+  wijzigen is veilig (zelfde app, koppeling en cursussen blijven); in de editor verhuist de datamap
+  (`AppData\LocalLow\<Company>\<Product>`), dus daar opnieuw koppelen en downloaden.
+- **App-ID** `com.Futureslab.LifeGuardVRDEV` en het Java-pakket `com.futureslab.lifeguard` (`HeadsetQrCamera.java`,
+  `AndroidHeadsetCamera.JavaClass`): alleen samen met het team wijzigen. Een ander app-ID is een nieuwe app op de bril
+  (koppeling en gedownloade cursussen weg), en `adb shell pm clear …` in CLAUDE.md, AGENTS.md, `ForgetQuestLinkMenu` en
+  `docs/quest-testsessie.md` moet mee.
+- **Serveradres** `yonder.lifeguardvr.nl` (`ServerSettings`, tests, docs): is van het CMS en de VPS; alleen wijzigen als
+  het CMS-team het domein verhuist (dan ook de QR-codes en de klassikale join-URL).
+- **Repo en map** "Yonder Futureslab VR Lifeguard" (GitHub, Unity-projectnaam, pad in CLAUDE.md): later, met het team;
+  een andere map betekent ook nieuwe paden in CLAUDE.md van beide repo's.
+- **Documentatie**: CLAUDE.md, AGENTS.md, `docs/` en de nog open specs nalopen; afgeronde specs (001–014) mogen de oude
+  naam houden als geschiedenis.
+
 ## Platte video's zien er korrelig uit
 
 Handmatige test spec 006 (2026-12-01): met de telefoon opgenomen 4K-video's zien er op de bril "crunchy" uit.

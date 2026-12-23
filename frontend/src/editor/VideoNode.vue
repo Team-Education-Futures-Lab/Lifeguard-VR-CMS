@@ -40,7 +40,7 @@ const tooltip = computed(() =>
       <span v-if="video?.durationSeconds" class="muted small">{{ formatDuration(video.durationSeconds) }}</span>
       <span v-if="lostNotice" class="lost">Deze video is niet meer beschikbaar en kan niet worden teruggezet.</span>
     </div>
-    <Handle id="next" type="source" :position="Position.Bottom" class="h-out" title="Klik of sleep om te verbinden">
+    <Handle id="next" type="source" :position="Position.Bottom" class="h-out" :class="{ open: !node.next }" title="Klik of sleep om te verbinden">
       <!-- Only without a next block; the edge itself stays a connection point (specs/022 FR-029). -->
       <span v-if="!node.next" class="plus" data-test="plus"><Icon name="plus" :size="14" /></span>
     </Handle>
@@ -112,7 +112,8 @@ const tooltip = computed(() =>
   box-shadow: inset 0 4px 0 var(--brand);
 }
 /* The handle ends at the edge of the block, because that is where its line starts. The + sticks out
-   below it and, as part of the handle, reacts the same way. */
+   below it; ::after makes that part react too. It cannot be the + itself: Vue Flow only starts a
+   connection when the pointer is on the handle element. */
 .h-out.vue-flow__handle {
   top: auto;
   bottom: 0;
@@ -137,6 +138,16 @@ const tooltip = computed(() =>
   border-radius: 0 0 10px 10px;
   transition: background 0.12s, box-shadow 0.12s;
 }
+.h-out.open::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 9px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
 .h-out.vue-flow__handle:hover::before {
   background: color-mix(in srgb, var(--brand) 14%, transparent);
   box-shadow: inset 0 -4px 0 var(--brand);
@@ -154,6 +165,7 @@ const tooltip = computed(() =>
   display: grid;
   place-items: center;
   transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 .h-out.vue-flow__handle:hover .plus { background: var(--brand); color: var(--brand-ink); }
 </style>

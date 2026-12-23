@@ -27,22 +27,29 @@ npm test
 npm run lint
 ```
 
-## Weergaven in de editor
+## De editor
 
-Bovenin de editor wissel je tussen drie weergaven:
+De editor heeft één weergave: het canvas, met rechts een sidebar voor het gekozen blok. Er zijn videoblokken en
+vraagblokken; naam, kleur en icoon per type staan in `src/lib/blockTypes.js`.
 
-- **Canvas**: alleen het canvas. Klik op een blok om het in een venster te bewerken.
-- **Canvas + paneel**: klik op een blok en rechts verschijnt een paneel om het te bewerken.
-- **Lijst**: een leesbaar overzicht van de route. Klik op een onderdeel om het op het canvas te openen.
+Verbinden: sleep vanaf de onderrand van een videoblok, of vanaf een letter onder een vraagblok, naar een ander blok
+(het hele blok is dan een doel; de bovenrand licht op). Laat je los op een lege plek, dan maak je een nieuw videoblok of
+vraagblok. In de sidebar kan het ook, met "Daarna" en "Gaat naar"; dat werkt ook met het toetsenbord.
 
-Verbinden: sleep vanaf de onderrand van een video-blok, of vanaf een letter onder een vraag, naar een ander blok
-(het hele blok is dan een doel; de bovenrand licht op). Laat je los op een lege plek, dan kies je een nieuw onderdeel.
+## Video's toevoegen en aanpassen
+
+Er is één manier om te uploaden, voor de videobibliotheek en de cursuseditor. `src/components/VideoUploader.vue` staat in
+`OrganisationLayout.vue` en heeft de bestandskiezer en het venster "Video toevoegen"; een knop of sleepvlak roept alleen
+`chooseFiles()` of `offerFiles()` van de store `src/stores/uploads.js` aan. De voortgang staat in `UploadIndicator.vue`.
+
+Op de card van een video pas je de teksten aan met `InlineTextField.vue` en de beschikbaarheid met `AvailabilityMenu.vue` en
+`AvailabilityDialog.vue`. Die drie weten niets van video's, zodat de cursuscard ze later ook kan gebruiken.
 
 ## Datamodel van het prototype (`src/lib/course.js`)
 
 - **Cursus**: naam, beschrijving, organisatie, startpunt, onderdelen, publicatiestatus.
-- **Video-onderdeel**: één 360°-video, optionele titel, en het volgende onderdeel. Zonder vervolg is het een einde.
-- **Vraag**: vraagtekst, 2 tot 4 antwoorden, precies één goed, en per antwoord een vervolgstap.
+- **Videoblok**: één 360°-video, optionele titel, en het volgende onderdeel. Zonder vervolg is het een einde.
+- **Vraagblok**: vraagtekst, 2 tot 4 antwoorden, precies één goed, en per antwoord een vervolgstap.
 
 Publiceren kan pas als alles compleet is (`src/lib/validate.js`).
 

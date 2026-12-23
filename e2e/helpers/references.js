@@ -43,13 +43,13 @@ export const takenOverRow = (page, name) => page.locator('[data-test="taken-over
 
 /**
  * "Aanpassen" (spec 011): opent in het cursusoverzicht de overgenomen cursus met deze naam, kiest
- * "Aanpassen", bevestigt en wacht tot de editor van de kopie open is. Geeft het id van de kopie.
+ * "Aanpassen", dan "Kopie maken", en wacht tot de editor van de kopie open is. Geeft het id van de kopie.
  */
 export async function copyTakenOverCourse(page, name) {
   await openTakenOver(page);
   await takenOverRow(page, name).locator('button.cc-main').click();
   await page.locator('[data-test="copy-reference"]').click();
-  await page.locator('.confirm-backdrop').getByRole('button', { name: 'Aanpassen', exact: true }).click();
+  await page.locator('.confirm-backdrop').getByRole('button', { name: 'Kopie maken', exact: true }).click();
   await page.waitForURL(/\/courses\/\d+$/);
   return Number(new URL(page.url()).pathname.split('/').pop());
 }

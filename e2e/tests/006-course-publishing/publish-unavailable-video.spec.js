@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
 import { card, openLibraryAs, uploadVideos } from '../../helpers/video-upload.js';
-import { createCompleteCourse, draftSteps, openCourse, publishCourse, saveCourse } from '../../helpers/course.js';
+import { createCompleteCourse, draftSteps, expectPublishState, openCourse, openUnpublish, publishCourse, saveCourse } from '../../helpers/course.js';
 
 // Scenario 12, 13 en 14: de eigenaar verwijdert een video die in de live versie van een cursus zit.
 // Elke test zet die situatie zelf klaar (setupDeletedVideo), zodat hij los kan draaien.
@@ -34,12 +34,12 @@ async function setupDeletedVideo(browser, tag) {
   await pageB.getByRole('alertdialog').getByRole('button', { name: 'Verwijderen' }).click();
   await expect(card(pageB, videoName)).toHaveCount(0);
 
-  await openCourse(a.page, doc.id, { view: 'Canvas + paneel' });
+  await openCourse(a.page, doc.id);
   return { ...a, doc, videoName };
 }
 
 test('scenario 12: wijzigen en publiceren lukt, zonder melding over de verwijderde video', async ({ browser }) => {
-  // A. Na setupDeletedVideo: A wijzigt de cursus (vraagtekst), slaat op en publiceert: "Gepubliceerd als versie 2";
+  // A. Na setupDeletedVideo: A wijzigt de cursus (vraagtekst), slaat op en werkt bij: "Bijgewerkt naar versie 2";
   // in "nog te doen" geen melding over die video ("Cursus is compleet").
   test.setTimeout(120_000);
   const { page, doc } = await setupDeletedVideo(browser, '12');
@@ -50,28 +50,24 @@ test('scenario 12: wijzigen en publiceren lukt, zonder melding over de verwijder
   await page.getByRole('complementary').locator('[data-test="question"]').fill('Wat doe je nu?');
   await save.click();
   await expect(save).toHaveText('Opgeslagen');
-  await expect(page.getByText('Cursus is compleet')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Cursus is compleet' })).toBeVisible();
   await expect(page.getByText(LOST)).toHaveCount(0);
 
-  await page.locator('[data-test="publish-menu"]').click();
   await page.locator('[data-test="publish"]').click();
-  await page.getByRole('alertdialog', { name: 'Wijzigingen publiceren?' }).getByRole('button', { name: 'Wijzigingen publiceren' }).click();
-  await expect(page.getByText('Gepubliceerd als versie 2')).toBeVisible();
+  await expect(page.getByText('Bijgewerkt naar versie 2')).toBeVisible();
 });
 
-test('scenario 13: bij onpubliceren noemt de bevestiging de onbeschikbare video', async ({ browser }) => {
+test('scenario 13: bij van de bril halen noemt de bevestiging de onbeschikbare video', async ({ browser }) => {
   // A. Na setupDeletedVideo: [data-test="unpublish"]: de bevestiging bevat "Let op: een video in deze cursus is niet
-  // meer beschikbaar."; na bevestigen "Concept".
+  // meer beschikbaar."; na bevestigen "Niet gepubliceerd".
   test.setTimeout(120_000);
   const { page } = await setupDeletedVideo(browser, '13');
 
-  await page.locator('[data-test="publish-menu"]').click();
-  await page.locator('[data-test="unpublish"]').click();
-  const confirm = page.getByRole('alertdialog', { name: 'Cursus onpubliceren?' });
+  const confirm = await openUnpublish(page);
   await expect(confirm).toContainText('Let op: een video in deze cursus is niet meer beschikbaar.');
-  await confirm.getByRole('button', { name: 'Onpubliceren' }).click();
+  await confirm.getByRole('button', { name: 'Van bril halen' }).click();
 
-  await expect(page.locator('[data-test="publication-status"]')).toHaveText('Concept');
+  await expectPublishState(page, 'off');
 });
 
 test('scenario 14: opnieuw publiceren vraagt om een andere video', async ({ browser }) => {
@@ -81,9 +77,8 @@ test('scenario 14: opnieuw publiceren vraagt om een andere video', async ({ brow
   const { api, page, doc } = await setupDeletedVideo(browser, '14');
   const res = await api.post(`/api/organisation/courses/${doc.id}/unpublish`);
   expect(res.status()).toBe(200);
-  await openCourse(page, doc.id, { view: 'Canvas + paneel' });
+  await openCourse(page, doc.id);
 
-  await page.locator('[data-test="publish-menu"]').click();
   await page.locator('[data-test="publish"]').click();
   const dialog = page.getByRole('alertdialog', { name: 'Nog niet klaar om te publiceren' });
   await expect(dialog).toContainText(LOST);

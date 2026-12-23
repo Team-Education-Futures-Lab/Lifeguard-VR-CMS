@@ -80,9 +80,10 @@ jobs:
       - name: Build api and web images
         run: docker compose build api web
 
-  tests:
-    name: Tests (backend in Docker, frontend Vitest)
-    needs: build
+  # Order: lint, then audit and build, then all tests next to each other (each on its own runner).
+  test-backend:
+    name: Backend tests (MariaDB in Docker)
+    needs: [audit, build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -107,10 +108,6 @@ jobs:
           EOF
       - name: Backend tests (MariaDB test database in Docker)
         run: docker compose --profile test run --rm --build api-test
-      # Also when the backend tests failed, so one run shows every failing test.
-      - name: Frontend tests (Vitest)
-        if: ${{ !cancelled() }}
-        run: docker compose run --rm web-build npm test
       - name: Show container status and logs
         if: failure()
         run: |
@@ -120,10 +117,22 @@ jobs:
         if: always()
         run: docker compose --profile test down --volumes --remove-orphans
 
-  # Playwright (end-to-end tests in a browser) comes later: its job goes here, after tests.
+  test-frontend:
+    name: Frontend tests (Vitest)
+    needs: [audit, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # docker-compose.yml reads .env; dummy values are enough, no database is used here.
+      - name: Create .env with dummy values
+        run: cp .env.example .env
+      - name: Frontend tests (Vitest)
+        run: docker compose run --rm web-build npm test
+
+  # Playwright: end-to-end tests in a browser, against the running app.
   e2e:
     name: End-to-end tests (Playwright)
-    needs: tests
+    needs: [audit, build]
     runs-on: ubuntu-latest
     env:  
       # Alleen voor de wegwerp-omgeving in deze job; geen geheimen. Het wachtwoord van de admin is
@@ -131,9 +140,11 @@ jobs:
       E2E_ADMIN_LOGIN: testadmin
       E2E_ADMIN_PASSWORD: ci-e2e-admin-password
       E2E_PASSWORD: ci-e2e-org-password
-      # In CI is de app zelf de wegwerpomgeving (poort 443); lokaal draaien de tests op een aparte
-      # omgeving op poort 9443 (e2e/scripts/run-local.mjs, e2e/helpers/base-url.js).
-      E2E_BASE_URL: https://localhost
+      # Net als lokaal op poort 9443 (docker-compose.e2e.yml). Niet op 443: op sommige runners is die
+      # poort al bezet, en dan start de web-container niet ("address already in use", sinds het
+      # runner-image van 2026-12-14). COMPOSE_FILE geldt voor elke "docker compose" in deze job.
+      COMPOSE_FILE: docker-compose.yml:docker-compose.e2e.yml
+      E2E_BASE_URL: https://localhost:9443
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -163,7 +174,7 @@ jobs:
       - name: Start the app
         run: docker compose up -d --build api web
       - name: Wait until the API answers
-        run: curl -ksf --retry 30 --retry-delay 2 --retry-all-errors https://localhost/api/health
+        run: curl -ksf --retry 30 --retry-delay 2 --retry-all-errors "$E2E_BASE_URL/api/health"
       - name: Migrate the database
         run: docker compose exec -T api npx knex migrate:latest
       - name: Create the test administrator
@@ -174,8 +185,9 @@ jobs:
         run: npm ci
       # De browser downloaden duurt meestal 15–35 s, maar soms minuten (210 s op 2026-11-23). Daarom
       # wordt hij bewaard tussen runs, per Playwright-versie. Alleen de headless shell: de tests
-      # draaien headless. De systeembibliotheken (apt) staan niet in de cache en worden elke run
-      # geïnstalleerd.
+      # draaien headless. Komt hij uit de cache, dan slaan we de systeembibliotheken (apt) over: die staan
+      # al op de runner, en install-deps voegde in 106 s alleen lettertypen en pango-updates toe (2026-12-23). Start
+      # Chromium niet door een ontbrekende bibliotheek, zet dan "npx playwright install-deps chromium" terug.
       - name: Playwright – read the version
         id: playwright
         working-directory: e2e
@@ -190,10 +202,6 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         working-directory: e2e
         run: npx playwright install --with-deps --only-shell chromium
-      - name: Playwright – system libraries for Chromium
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        working-directory: e2e
-        run: npx playwright install-deps chromium
       - name: Run the e2e tests
         working-directory: e2e
         run: npx playwright test
@@ -221,8 +229,8 @@ jobs:
   # pull request merged since the last tag raises B or A. Explained in docs/ci.md.
   release:
     name: Release (version tag and images on GHCR)
-    # Only after every other job passed: audit (after lint) and e2e (after build and tests).
-    needs: [audit, e2e]
+    # Only after every other job passed. The jobs run in parallel, so all of them are listed.
+    needs: [audit, build, test-backend, test-frontend, e2e]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

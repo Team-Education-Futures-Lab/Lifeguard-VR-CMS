@@ -6,6 +6,7 @@
 import { computed, ref } from 'vue'
 import { useEditor } from './context'
 import { findNode, nodeLabel } from '../lib/course'
+import { blockName } from '../lib/blockTypes'
 import { groupIssues } from '../lib/completeness'
 import Icon from '../components/Icon.vue'
 
@@ -30,7 +31,7 @@ function toggle(key) {
 function stepName(issue) {
   const node = issue.nodeId && findNode(ed.course, issue.nodeId)
   if (!node) return ''
-  return (node.type === 'question' ? 'Vraag: ' : '') + nodeLabel(node, ed.stepVideos)
+  return node.type === 'question' ? blockName(node) : nodeLabel(node, ed.stepVideos)
 }
 </script>
 

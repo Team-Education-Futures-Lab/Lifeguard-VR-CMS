@@ -67,7 +67,7 @@ test('US3: zoeken op "plat" en "360" op alle plekken', async ({ browser }) => {
   await expect(mine(flatCourse.name)).toHaveCount(0);
 
   // Videokeuze in de editor (een cursus zonder video's: beide soorten te kiezen).
-  await openCourse(page, empty.id, { view: 'Canvas + paneel' });
+  await openCourse(page, empty.id);
   await page.locator('[data-test="block"]').filter({ hasText: 'Geen video' }).first().click();
   const panel = page.locator('aside.panel');
   const option = (name) => panel.locator('[data-test="video-option"]').filter({ hasText: name });

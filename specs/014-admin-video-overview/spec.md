@@ -216,9 +216,9 @@ vrije ruimte op de server; upload een video en controleer dat "vrij" na herladen
 
 **Wijzigen en verwijderen**
 
-- **FR-009**: De beheerder MUST bij elke video de naam en de beschrijving kunnen wijzigen met
+- **FR-009** *(gewijzigd door spec 026: wijzigen gaat op de kaart, net als in de videobibliotheek, zie spec 026 FR-053)*: De beheerder MUST bij elke video de naam en de beschrijving kunnen wijzigen met
   precies dezelfde regels en meldingen als de eigenaar (spec 003, FR-015, FR-016, FR-020, FR-021).
-- **FR-009a**: De beheerder MUST bij elke video de beschikbaarheid kunnen wijzigen met precies
+- **FR-009a** *(gewijzigd door spec 026: dezelfde nieuwe regel voor de bevestiging als de eigenaar, zie spec 003 FR-017a)*: De beheerder MUST bij elke video de beschikbaarheid kunnen wijzigen met precies
   dezelfde keuzes, regels, meldingen en bevestiging als de eigenaar (spec 003, FR-001, FR-004,
   FR-007, FR-017, FR-017a). "Alleen eigen organisatie" betekent daarbij de eigenaar, niet de
   beheerder. *(Moet nog met de stakeholder besproken worden; zie Clarifications.)*

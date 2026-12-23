@@ -90,8 +90,9 @@ Body (alle velden optioneel, minstens één): `{ "name", "description", "visibil
 - `404 not_found` ("Niet gevonden."): video bestaat niet of is verwijderd (FR-014).
 - Bij succes met een echte verandering: één `AdminActionLog`-regel `videoUpdate` in dezelfde
   transactie (FR-013, data-model.md).
-- De bevestiging bij beperken (spec 003 FR-017a) gebeurt in de browser, zoals bij de eigenaar; de
-  server vraagt niets extra.
+- `409 video_in_use_warning` met `organisationCount`, en `acknowledgedOrganisationCount` in het
+  verzoek: zoals bij de eigenaar (gewijzigd door spec 026, zie
+  [../../026-manual-check-improvements/contracts/api.md](../../026-manual-check-improvements/contracts/api.md)).
 
 ## `DELETE /api/admin/videos/:id`
 

@@ -65,11 +65,13 @@ Antwoorden, in deze volgorde gecontroleerd. Bij elke fout verandert er niets.
 Wijzigt de beschikbaarheid van een cursus met een live versie zonder opnieuw te publiceren
 (FR-006). Body: zoals bij publish, maar `visibility` is verplicht.
 
+> Sinds [specs/020](../../020-editor-topbar/contracts/api.md) kan dit ook zonder live versie. `409 course_not_live`
+> bestaat niet meer; de waarschuwing over beperkte video's komt dan bij het publiceren.
+
 | Status | `code` | Wanneer |
 | --- | --- | --- |
 | 404 | `not_found` | Zoals bij publish. |
 | 400 | `validation_failed` | Zoals bij publish. |
-| 409 | `course_not_live` | "Publiceer de cursus eerst." De cursus heeft geen live versie. |
 | 409 | `shared_videos_warning` | Zoals bij publish, berekend op de live versie. |
 | 200 | – | Het conceptdocument. `status`, `publication` en `updatedAt` zijn ongewijzigd. |
 

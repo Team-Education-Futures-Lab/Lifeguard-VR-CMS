@@ -7,7 +7,7 @@ import { addReference, copyTakenOverCourse, questVersions, takenOverRow, openTak
 
 // De beheerder verwijdert de eigenaar van een gedeelde cursus (e2e-plan-spec-010 scenario 18, ook spec 009
 // quickstart 15 en spec 011 US4): de cursus verdwijnt uit de bibliotheek, B houdt haar overgenomen versie met de
-// uitleg, en de eigen kopie van C werkt door met "Gebaseerd op …".
+// uitleg, en de eigen kopie van C werkt door, met haar herkomst.
 
 const t = createTracker();
 test.afterEach(() => t.cleanup());
@@ -37,14 +37,14 @@ test('de eigenaar wordt verwijderd: bibliotheek, overgenomen cursus en kopie', a
   // Spec 010, scenario 18: B houdt versie 1 met de uitleg; de Quest van B heeft de cursus nog.
   await openTakenOver(pageB);
   await expect(takenOverRow(pageB, name).locator('[data-test="withdrawn"]')).toHaveText(
-    'De eigenaar van deze cursus bestaat niet meer. Jullie houden versie 1.',
+    'De eigenaar van deze cursus bestaat niet meer. Jullie houden de huidige versie.',
   );
-  await expect(takenOverRow(pageB, name).locator('[data-test="taken-over-pill"]')).toHaveText(`Overgenomen van ${shared.org.name}`);
+  await expect(takenOverRow(pageB, name).locator('[data-test="taken-over-pill"]')).toHaveText(shared.org.name);
   expect((await questVersions(t, b.questLinkCode)).get(shared.course.id)).toBe(1);
 
   // Spec 011: de kopie van C werkt door en toont nog waar hij op gebaseerd is.
   await pageC.goto('/courses');
-  await expect(pageC.locator('[data-test="based-on"]')).toHaveText(`Gebaseerd op ${name} van ${shared.org.name}`);
+  await expect(pageC.locator('[data-test="based-on"]')).toHaveText(shared.org.name);
   expect((await questVersions(t, c.questLinkCode)).get(copyId)).toBe(1);
   const doc = await (await apiC.get(`/api/organisation/courses/${copyId}`)).json();
   expect(doc.status).toBe('published');

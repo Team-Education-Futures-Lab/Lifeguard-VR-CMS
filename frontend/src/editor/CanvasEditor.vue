@@ -1,5 +1,5 @@
 <script setup>
-// Canvas editor for the variants "Canvas" (popover) and "Canvas + paneel" (inspector), with the
+// The canvas with the panel of the selected step (one view since specs/020 FR-028), with the
 // connections of the prototype (specs/005 FR-019, FR-020, research R6): arrows, connection points,
 // and a menu at a connection point that opens with one click or after dragging to an empty spot.
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
@@ -8,6 +8,8 @@ import { Background } from '@vue-flow/background'
 import { MiniMap } from '@vue-flow/minimap'
 import { useEditor } from './context'
 import { findNode, outgoing, positionBelow, NODE_W } from '../lib/course'
+import { BLOCK_TYPES, blockName } from '../lib/blockTypes'
+import { modalOpen } from '../lib/dialogFocus'
 import { LETTERS } from '../lib/util'
 import { edgeColour, laneOffsets } from './edgeStyle'
 import { lastCanvasView } from './lastView'
@@ -16,17 +18,18 @@ import VideoNode from './VideoNode.vue'
 import QuestionNode from './QuestionNode.vue'
 import CourseEdge from './CourseEdge.vue'
 import ConnectMenu from './ConnectMenu.vue'
-import NodeModal from './NodeModal.vue'
 import Inspector from './Inspector.vue'
 
-const props = defineProps({ mode: { type: String, default: 'inspector' } })
 const ed = useEditor()
 const flowId = 'course-flow-' + ed.course.id
-const { screenToFlowCoordinate, setCenter, fitView, zoomIn, zoomOut, onInit, getViewport, setViewport } = useVueFlow(flowId)
+const { screenToFlowCoordinate, setCenter, fitView, zoomIn, zoomOut, onInit, getViewport, setViewport, viewport } = useVueFlow(flowId)
 const wrap = ref(null)
+// A mouse movement up to this many pixels on the screen is still a click (specs/022 FR-006). Vue Flow
+// measures in the scale of the canvas, so the zoom is taken out.
+const CLICK_MARGIN = 5
 
 const nodes = computed(() =>
-  ed.course.nodes.map((n) => ({ id: n.id, type: n.type, position: { x: n.x, y: n.y }, data: { node: n }, selected: ed.selectedId === n.id })),
+  ed.course.nodes.map((n) => ({ id: n.id, type: n.type, position: { x: n.x, y: n.y }, data: { node: n }, selected: ed.selectedId === n.id, ariaLabel: blockName(n, ed.stepVideos) })),
 )
 // Connections into the same step get their own lane, so they do not overlap (punt 4).
 const edges = computed(() => {
@@ -86,8 +89,14 @@ watch(() => ed.focusRequest, (r) => {
 
 function onNodeClick({ node, event }) {
   if (event?.target?.closest?.('.vue-flow__handle')) return
-  if (props.mode === 'popover') ed.open(node.id)
-  else ed.select(node.id)
+  ed.select(node.id)
+}
+// Enter or space on a block with the focus opens its panel. Vue Flow's own keys are off: they would
+// move a block without the course knowing, with English instructions (specs/022 research R8).
+function onBlockKey(e) {
+  if (!e.target.classList?.contains('vue-flow__node')) return
+  e.preventDefault()
+  ed.select(e.target.dataset.id)
 }
 function onDragStop(e) {
   for (const fn of e.nodes ?? [e.node]) {
@@ -134,12 +143,7 @@ function onConnectEnd(event) {
 function createFromMenu(type) {
   const m = menu.value
   menu.value = null
-  afterCreate(ed.addLinked(m.source, m.handle, type, m.pos))
-}
-function chooseFromMenu(targetId) {
-  const m = menu.value
-  menu.value = null
-  ed.connect(m.source, m.handle, targetId)
+  ed.select(ed.addLinked(m.source, m.handle, type, m.pos).id)
 }
 function removeFromMenu() {
   const m = menu.value
@@ -154,18 +158,17 @@ function onPaneClick() {
 // A video cannot be connected to itself (FR-003).
 const isValidConnection = (c) => !(findNode(ed.course, c.source)?.type === 'video' && c.source === c.target)
 
-function afterCreate(n) {
-  props.mode === 'popover' ? ed.open(n.id) : ed.select(n.id)
-}
 function addAtCenter(type) {
   const box = wrap.value.getBoundingClientRect()
   const p = screenToFlowCoordinate({ x: box.left + box.width / 2, y: box.top + box.height / 2 })
-  afterCreate(ed.addNode(type, { x: Math.round(p.x - 110), y: Math.round(p.y - 90) }))
+  ed.select(ed.addNode(type, { x: Math.round(p.x - 110), y: Math.round(p.y - 90) }).id)
 }
 
 function onKey(e) {
-  if (e.target.closest('input, textarea, select, [contenteditable]') || ed.modalId || menu.value) return
+  if (e.target.closest('input, textarea, select, [contenteditable]') || menu.value || modalOpen()) return
   if (e.key === 'Delete' || e.key === 'Backspace') {
+    // On a button in the panel these keys are not about the block (specs/022 research R7).
+    if (e.target.closest('aside.panel')) return
     if (ed.selectedId) ed.removeNode(ed.selectedId)
     else if (ed.selectedEdge) {
       const [source, handle] = ed.selectedEdge.split('__')
@@ -186,8 +189,8 @@ const selectedNode = computed(() => (ed.selectedId ? findNode(ed.course, ed.sele
 </script>
 
 <template>
-  <div class="layout" :class="[mode, { 'has-panel': mode === 'inspector' && selectedNode }]">
-    <div ref="wrap" class="canvas" :class="{ 'is-connecting': connecting }">
+  <div class="layout" :class="{ 'has-panel': selectedNode }">
+    <div ref="wrap" class="canvas" :class="{ 'is-connecting': connecting }" @keydown.enter="onBlockKey" @keydown.space="onBlockKey">
       <VueFlow
         :id="flowId"
         :nodes="nodes"
@@ -197,6 +200,9 @@ const selectedNode = computed(() => (ed.selectedId ? findNode(ed.course, ed.sele
         :delete-key-code="null"
         :connect-on-click="false"
         :connection-radius="40"
+        :node-drag-threshold="CLICK_MARGIN / viewport.zoom"
+        disable-keyboard-a11y
+        :edges-focusable="false"
         connection-mode="strict"
         :is-valid-connection="isValidConnection"
         :zoom-on-double-click="false"
@@ -217,14 +223,27 @@ const selectedNode = computed(() => (ed.selectedId ? findNode(ed.course, ed.sele
         <MiniMap v-if="ed.course.nodes.length > 6" pannable zoomable node-color="#c9cdd2" mask-color="rgba(240,241,243,.7)" />
       </VueFlow>
 
+      <!-- How to start, as long as the course has no blocks. The buttons do the same as those at the
+           bottom left (specs/025 FR-013). -->
+      <p v-if="!ed.course.nodes.length" class="canvas-hint" data-test="canvas-hint">
+        <span>
+          Begin met
+          <button class="btn" data-test="hint-add-video" @click="addAtCenter('video')">+ {{ BLOCK_TYPES.video.label }}</button>
+          of
+          <button class="btn" data-test="hint-add-question" @click="addAtCenter('question')">+ {{ BLOCK_TYPES.question.label }}</button>
+        </span>
+      </p>
+
       <div class="tools left">
-        <button class="btn" @click="addAtCenter('video')"><Icon name="plus" :size="15" />Video</button>
-        <button class="btn" @click="addAtCenter('question')"><Icon name="plus" :size="15" />Vraag</button>
+        <button class="btn" data-test="add-video" @click="addAtCenter('video')"><Icon name="plus" :size="15" />{{ BLOCK_TYPES.video.label }}</button>
+        <button class="btn" data-test="add-question" @click="addAtCenter('question')"><Icon name="plus" :size="15" />{{ BLOCK_TYPES.question.label }}</button>
       </div>
       <div class="tools right">
-        <button class="icon-btn" title="Inzoomen" @click="zoomIn({ duration: 150 })"><Icon name="zoomin" /></button>
-        <button class="icon-btn" title="Uitzoomen" @click="zoomOut({ duration: 150 })"><Icon name="zoomout" /></button>
-        <button class="icon-btn" title="Alles in beeld" @click="fitView({ padding: 0.2, duration: 300, maxZoom: 1 })"><Icon name="fit" /></button>
+        <button class="icon-btn" title="Inzoomen" aria-label="Inzoomen" @click="zoomIn({ duration: 150 })"><Icon name="zoomin" /></button>
+        <button class="icon-btn" title="Uitzoomen" aria-label="Uitzoomen" @click="zoomOut({ duration: 150 })"><Icon name="zoomout" /></button>
+        <button class="icon-btn" title="Alles in beeld" aria-label="Alles in beeld" @click="fitView({ padding: 0.2, duration: 300, maxZoom: 1 })"><Icon name="fit" /></button>
+        <!-- Along the route; in the bar until specs/020 FR-027. -->
+        <button class="icon-btn" data-test="tidy" title="Canvas ordenen" aria-label="Canvas ordenen" @click="ed.tidyCanvas()"><Icon name="layout" /></button>
       </div>
 
       <ConnectMenu
@@ -234,14 +253,12 @@ const selectedNode = computed(() => (ed.selectedId ? findNode(ed.course, ed.sele
         :x="menu.x"
         :y="menu.y"
         @create="createFromMenu"
-        @choose="chooseFromMenu"
         @remove="removeFromMenu"
         @close="menu = null"
       />
     </div>
 
-    <Inspector v-if="mode === 'inspector' && selectedNode" class="side" :node="selectedNode" />
-    <NodeModal v-if="mode === 'popover' && ed.modalId" :node-id="ed.modalId" @close="ed.modalId = null" />
+    <Inspector v-if="selectedNode" class="side" :node="selectedNode" />
   </div>
 </template>
 
@@ -250,6 +267,10 @@ const selectedNode = computed(() => (ed.selectedId ? findNode(ed.course, ed.sele
 .layout.has-panel { grid-template-columns: minmax(0, 1fr) 360px; }
 .canvas { position: relative; min-height: 0; height: 100%; background: var(--bg); }
 .side { min-height: 0; overflow: auto; }
+/* Lets every click and drag beside its buttons through to the canvas, and stays clear of the buttons at the bottom. */
+.canvas-hint { position: absolute; inset: 0 16px 68px; z-index: 4; display: grid; place-items: center; pointer-events: none; text-align: center; color: var(--muted); font-size: 1.05rem; }
+.canvas-hint span { line-height: 2.6; }
+.canvas-hint .btn { margin: 0 4px; pointer-events: auto; }
 .tools { position: absolute; bottom: 16px; display: flex; gap: 6px; z-index: 5; }
 .tools.left { left: 16px; }
 .tools.left .btn { box-shadow: var(--shadow); }

@@ -95,7 +95,8 @@ Publiceren controleert video's met de bibliotheek, de live versie én de meegekr
 ```
 
 `hasCopy`: de organisatie heeft een niet-verwijderde kopie van deze cursus (research R8). `false`
-bij een eigen cursus. De lijst `GET /course-library` verandert niet. `POST /course-references`
+bij een eigen cursus. De lijst `GET /course-library` verandert niet (gewijzigd door spec 027: `hasCopy`
+staat daar ook in de lijst, en ontbreekt bij een eigen cursus). `POST /course-references`
 (toevoegen) blijft toegestaan als `hasCopy = true`.
 
 ## Ongewijzigd: Quest-API

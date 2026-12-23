@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { uniqueName } from '../../helpers/admin.js';
 import { createTracker, BASE } from '../../helpers/org-api.js';
-import { videoFixture } from '../../helpers/video-upload.js';
+import { videoFixture, uploadSteps } from '../../helpers/video-upload.js';
 
 // Scenario 21 t/m 25: verwijderen en afscherming tussen organisaties. Scenario 22 en 23 hebben twee eigen organisaties nodig.
 // Bron: docs/e2e-plan-spec-002.md.
@@ -25,7 +25,7 @@ test('scenario 21: een video verwijderen en annuleren', async ({ browser }) => {
     videoFixture('valid-512x256.mp4'),
     videoFixture('valid-silent-1024x512.mp4'),
   ]);
-  await page.getByRole('dialog').getByRole('button', { name: 'Uploaden' }).click();
+  await uploadSteps(page, [{}, {}]);
   await expect(main.getByText('valid-512x256', { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(main.getByText('valid-silent-1024x512', { exact: true })).toBeVisible({ timeout: 30_000 });
 
@@ -71,7 +71,7 @@ test('scenario 23: B kan de miniatuur van A niet openen', async ({ browser }) =>
   await pageA.goto('/videos');
   await pageA.locator('[data-test="file-input"]').setInputFiles([videoFixture('valid-512x256.mp4')]);
   await pageA.getByRole('dialog').getByRole('button', { name: 'Uploaden' }).click();
-  const thumbnail = pageA.getByRole('main').getByRole('img', { name: 'valid-512x256' });
+  const thumbnail = pageA.locator('[data-test="video"]').filter({ hasText: 'valid-512x256' }).locator('img');
   await expect(thumbnail).toBeVisible({ timeout: 30_000 });
   const thumbnailUrl = await thumbnail.getAttribute('src');
 
@@ -88,7 +88,7 @@ test('scenario 24: A kan de eigen miniatuur wel openen', async ({ browser }) => 
   await page.goto('/videos');
   await page.locator('[data-test="file-input"]').setInputFiles([videoFixture('valid-512x256.mp4')]);
   await page.getByRole('dialog').getByRole('button', { name: 'Uploaden' }).click();
-  const thumbnail = page.getByRole('main').getByRole('img', { name: 'valid-512x256' });
+  const thumbnail = page.locator('[data-test="video"]').filter({ hasText: 'valid-512x256' }).locator('img');
   await expect(thumbnail).toBeVisible({ timeout: 30_000 });
   const thumbnailUrl = await thumbnail.getAttribute('src');
 

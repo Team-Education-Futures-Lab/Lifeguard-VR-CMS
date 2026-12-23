@@ -3,6 +3,92 @@
 Uitgestelde wensen voor het CMS. Een item hier is nog geen afspraak; het gaat via de Spec Kit-flow
 zodra het wordt opgepakt.
 
+## Handmatige controles van de UI-specs 021 tot en met 025
+
+Deel 1 tot en met 6 van [handmatige-controle-ui-specs.md](handmatige-controle-ui-specs.md) zijn doorlopen (stand 2026-12-23). De nummers
+hieronder (zoals 5.21) verwijzen daarnaar; `021-16` is controle 16 uit de quickstart van spec 021. Wat niet klopte, is opgelost in
+spec 026 en spec 027; spec 026 moet nog bekeken worden. De controles met alleen het toetsenbord en op andere schermbreedtes zijn niet met de hand gedaan.
+
+- [ ] **Spec 021, publiceerknop, titelmenu en terugknop** ([quickstart](../specs/021-publish-title-menu/quickstart.md))
+  - Gedaan: alles uit deel 5 en 6; 5.21, 5.25 en 6.10 na aanpassing met spec 027.
+  - Niet gedaan: alleen het toetsenbord (`021-17`) en een korte en een lange titel op 1024 en 1920 px (`021-16`).
+- [ ] **Spec 022, sidebar en blokken van de editor** ([quickstart](../specs/022-editor-sidebar-blocks/quickstart.md))
+  - Gedaan: alles uit deel 5.
+  - Open: 9.5, oude feedback in de klassikale les (`022-4`).
+  - Niet gedaan: alleen het toetsenbord (`022-17`), een rode en een groene huisstijl (`022-18`) en 1024 px met een lopende upload
+    (`022-19`). Alleen automatisch getest: een upload die de server weigert (`022-12`).
+- [ ] **Spec 023, videobibliotheek** ([quickstart](../specs/023-video-library-cards/quickstart.md))
+  - Gedaan: alles uit deel 4 en 5, behalve wat hieronder staat.
+  - Wacht op goedkeuring van spec 026: 4.8, 4.10, 4.11, 4.13, 4.15, 4.16 en 6.18, en de gewijzigde tekst van 4.17.
+  - Open: 9.2, schermlezer (`023-24`), en 9.4, slepen in Firefox en Edge.
+  - Niet gedaan: alleen het toetsenbord (`023-23`) en 1024 en 800 px (`023-25`). Alleen automatisch getest: `023-9` en `023-10`.
+- [ ] **Spec 024, cursusbibliotheek** ([quickstart](../specs/024-course-library-cards/quickstart.md))
+  - Gedaan: alles uit deel 6; 6.11 na aanpassing met spec 027.
+  - Open: 9.3, schermlezer (`024-18`).
+  - Niet gedaan: alleen het toetsenbord (`024-17`) en 1280, 901 en 375 px (`024-19`).
+- [ ] **Spec 025, kleine verbeteringen en de bovenbalk** ([quickstart](../specs/025-usability-improvements/quickstart.md))
+  - Gedaan: alles uit deel 1, 2, 3 en 5, ook het wachtwoordveld met alleen het toetsenbord (2.3).
+  - Vervallen: 3.7. Niet van toepassing: 5.4. Nog te bevestigen: de gewijzigde tekst van 2.5 en 6.15 (spec 026).
+  - Open: 9.1, de QR-code scannen met een echte Quest 3 (`025-7`).
+- [ ] **Spec 026, verbeteringen na de handmatige controle, deel 1** ([quickstart](../specs/026-manual-check-improvements/quickstart.md))
+  - Niet gedaan: de hele tabel uit stap 2, 17 controles. Vink daarna de controles af die hierboven op spec 026 wachten.
+- [x] **Spec 027, verbeteringen na de handmatige controle, deel 2** ([quickstart](../specs/027-editor-library-improvements/quickstart.md))
+  - Gedaan: de hele tabel uit stap 2 (2026-12-23). De volledige beschikbaarheidsknop in de videobibliotheek kwam daar als wens uit en is
+    daarna gebouwd.
+- [ ] **Deel 9, met extra spullen**: 9.1 (Quest 3), 9.2 en 9.3 (schermlezer), 9.4 (Firefox en Edge) en 9.5 (oude cursus met
+  feedback).
+
+## Verbeteringen na de handmatige controle, deel 1 — in opbouw (spec 026)
+
+In opbouw met spec 026 (`specs/026-manual-check-improvements`): inlogschermen die stilstaan, vaste herstelknoppen bij "Huisstijl", een
+uploadgeschiedenis, een fout bestand overslaan, teksten op de kaart zonder potlood, alleen nog een waarschuwing als een ander de
+video of cursus echt gebruikt, en video's wijzigen op de kaart bij de beheerder. Eerste feedbackronde verwerkt. Wacht op de
+quickstart door de gebruiker, zie "Handmatige controles" hierboven.
+
+## Verbeteringen na de handmatige controle, deel 2 — gebouwd (spec 027)
+
+Gebouwd met spec 027 (`specs/027-editor-library-improvements`): een takenlijst in de zijbalk die stilstaat, een blok verplaatsen zonder
+te hoeven bijwerken, het eigen blok onderaan "Gaat naar", een titelmenu zonder potlood en beschikbaarheid, als herkomst alleen het icoon
+en de organisatie, een snelle uitleg bij een kopie op Privé, een duidelijk label en een melding als je al een eigen kopie hebt, en in
+de videobibliotheek de beschikbaarheid als volledige knop.
+
+## Organisatiecode en wachtwoord meteen naar de organisatie mailen (misschien)
+
+Idee van 2026-12-23. Nu geeft de beheerder de organisatiecode en het wachtwoord zelf door. Eerst uit te zoeken:
+
+- Er is geen e-mailadres per organisatie, en het CMS kan geen mail versturen.
+- Een link om zelf een wachtwoord in te stellen is veiliger dan een wachtwoord in een mail.
+
+## Kleine verbeteringen na de gebruikerstest — gebouwd (spec 025)
+
+Gebouwd met spec 025 (`specs/025-usability-improvements`): "Quest koppelen" met de QR-code eerst en alles in één oogopslag, een
+nieuwe cursus die leeg begint met een hint, duidelijke knoppen tussen de twee inlogschermen, een bovenbalk met
+schuine vlakken in beide huisstijlkleuren, en bij organisaties een oogje bij
+het wachtwoord en een waarschuwing om de gegevens zelf door te geven. Nog open:
+
+- **Nieuwe gebruikerstest** voor SC-002, SC-004, SC-006 en SC-007 van de spec.
+
+## Cursusbibliotheek: duidelijk overnemen en beschikbaarheid op de card — gebouwd (spec 024)
+
+Gebouwd met spec 024 (`specs/024-course-library-cards`): een cursus overnemen met één klik en een groene knop
+"Overgenomen", pas bij "Aanpassen" een korte melding over de eigen kopie, titel, beschrijving en beschikbaarheid aanpassen op de card van een
+eigen cursus, en geen versie of datum meer op de card. Nog open:
+
+- **Usabilitytest met minstens 5 docenten** voor SC-001 en SC-002 van de spec.
+- **Ander soort video op de Quest**: staat er een platte versie op de Quest terwijl het concept 360° is (of andersom), dan
+  staat dat niet meer in de bibliotheek (research R7). Zo nodig een plek in de editor geven.
+
+## Videobibliotheek: slepen, uploaden en aanpassen op de card — gebouwd (spec 023)
+
+Gebouwd met spec 023 (`specs/023-video-library-cards`): video's slepen of kiezen, een stap per video in het venster
+"Video toevoegen", voortgang die blijft staan tot je hem sluit of 5 seconden nadat alles gelukt is, en naam, beschrijving
+en beschikbaarheid aanpassen op de card. De cursuseditor gebruikt hetzelfde venster en dezelfde voortgang. De
+beschikbaarheid heet overal Privé, Selectief en Publiek. Nog open:
+
+- **Usabilitytest met minstens 5 docenten** voor SC-001 tot en met SC-003 van de spec.
+- **`docs/requirements.docx`** noemt nog de oude namen van de beschikbaarheid en het sorteren op uploaddatum. Dat bestand
+  werkt de gebruiker zelf bij.
+
 ## Handmatige test van spec 010 (gedeelde cursussen overnemen als verwijzing)
 
 Spec 010 (`specs/010-course-reference-takeover`, FR-12 deel 2) is gebouwd op 2026-11-27. De
@@ -55,13 +141,12 @@ Quest-spec (zie `docs/backlog-quest-app.md`, "Platte video's (pancake mode)").
 Uit de handmatige test van spec 012 (2026-11-30, stap 4). Wens: in de cursusbibliotheek ook alle
 eigen cursussen tonen, niet alleen de eigen cursussen die gedeeld zijn, duidelijk gescheiden van de
 cursussen van andere organisaties (bijvoorbeeld onder een eigen balk of kop). Nu staat een eigen
-cursus er alleen in als hij "Algemeen beschikbaar" of "Selectief beschikbaar" is (spec 009, FR-014).
-Uitzoeken: wat bij een eigen cursus zonder live versie (alleen concept) of met "Alleen eigen
-organisatie" staat, of de filters en zoeken over beide delen werken, en of een aangepaste kopie
+cursus er alleen in als hij Publiek of Selectief is (spec 009, FR-014).
+Uitzoeken: wat bij een eigen cursus zonder live versie (alleen concept) of met Privé staat, of de filters en zoeken over beide delen werken, en of een aangepaste kopie
 (spec 011, nooit in de bibliotheek) er dan wel in hoort als eigen cursus.
 
 **Stand na spec 016:** grotendeels ingelost. De cursusbibliotheek heeft nu de tabbladen "Mijn
-cursussen" (alle eigen cursussen en kopieën, ook concepten en "Alleen eigen organisatie"),
+cursussen" (alle eigen cursussen en kopieën, ook concepten en Privé),
 "Overgenomen" en "Ontdekken" (alleen cursussen van andere organisaties), met zoeken en filters per
 tabblad. Nog open: of andere organisaties eigen cursussen ook zonder live versie moeten kunnen zien
 (nu niet).
@@ -133,21 +218,14 @@ alle punten in één keer nalopen, en de teksten in de contracten (`specs/*/cont
 meenemen.
 
 - **Waarschuwing bij delen van beperkte video's** (handmatige test 009, scenario 4): "Video's die niet
-  algemeen beschikbaar zijn" (`frontend/src/components/SharedVideosWarningDialog.vue`) heeft veel
+  Publiek zijn" (`frontend/src/components/SharedVideosWarningDialog.vue`) heeft veel
   tekst.
-- **Bevestiging "Toevoegen aan mijn organisatie"** (handmatige test 010, scenario 1): veel tekst
-  (`addConfirmationBody` in `frontend/src/lib/courseReference.js`).
-- **Beperk-bevestiging met overgenomen cursussen** (handmatige test 010, scenario 12): de zin "1
-  daarvan heeft deze cursus overgenomen en houdt haar huidige versie." kan beter verwoord worden
-  (`losingReceiversSentence` in `frontend/src/lib/courseReference.js`).
-- **Bevestiging "Aanpassen"** (handmatige test 011, scenario 1): veel tekst (`copyConfirmation` in
-  `frontend/src/lib/courseReference.js`).
-- **Bevestiging "Cursus verwijderen?" bij een cursus met ontvangers** (handmatige test 010, scenario
+- **Bevestiging "Hele cursus verwijderen?" bij een cursus met ontvangers** (handmatige test 010, scenario
   16): veel tekst. De zinnen over de VR-brillen, de cursusbibliotheek en de organisaties die de cursus
   hebben overgenomen worden achter elkaar gezet (`deleteConfirmation` in
   `frontend/src/lib/courseDelete.js`, sinds spec 018 gedeeld door "Mijn cursussen" en de editor;
   `receiversSentence` in `frontend/src/lib/courseReference.js`). Hetzelfde geldt waarschijnlijk voor
-  onpubliceren (`frontend/src/editor/UnpublishDialog.vue`).
+  "Van bril halen" (`frontend/src/editor/UnpublishDialog.vue`).
 
 ## Iconen voor eigen, overgenomen en aangepaste cursussen — gebouwd (spec 018)
 
@@ -192,7 +270,26 @@ een eigen huisstijl houden die. Tekst op een huisstijlkleur krijgt nu altijd de 
 - De redesign van CMS en VR-app met Claude Studio, het lettertype van de NRZ, en de vraag of de huisstijl
   naar de beheerder gaat.
 
-## UI-refactor van de cursus-editor
+## UI-refactor van de cursus-editor — deels gebouwd (spec 020, 021 en 022)
+
+Gebouwd met spec 020 (`specs/020-editor-topbar`): "Opslaan" altijd groen, een eigen knop voor de beschikbaarheid
+(ook vóór het publiceren), de prullenbak links met "Hele cursus verwijderen", "nog te doen" als vinkje of rode
+cirkel met aantal, "Canvas ordenen" rechtsonder, en één weergave (canvas met paneel). De knoppen rechts staan vast.
+
+Gebouwd met spec 021 (`specs/021-publish-title-menu`): één publiceerknop met drie toestanden die eerst zelf opslaat,
+titel en beschrijving in een titelmenu die vanzelf worden opgeslagen, daar ook de beschikbaarheid, de versie en "Cursus
+verwijderen", een duidelijke terugknop met drie keuzes, en een topbar van altijd één regel, met de knoppen direct na de titel.
+
+Gebouwd met spec 022 (`specs/022-editor-sidebar-blocks`): "Videoblok" en "Vraagblok" met overal dezelfde kleur en
+hetzelfde icoon, goede antwoorden groen en foute rood, een duidelijker "Gaat naar"-menu, uploaden vanuit het videoblok,
+"Startonderdeel" bovenaan en een kort keuzemenu op het canvas.
+
+Vervolg, bewust buiten spec 020, 021 en 022 gelaten:
+
+- **Nieuwe usabilitytest** met minstens 5 docenten, voor SC-001 tot en met SC-004 van spec 021 en van spec 022.
+- **"Mijn cursussen"** gebruikt voor de beschikbaarheid nog de oude namen; daar ook de iconen van spec 020 op de
+  kaarten (`frontend/src/components/AvailabilityBadge.vue`, met `iconOnly`).
+
 
 Uit de handmatige tests van specs 009–011 (2026-11-27). Door de laatste features is de kop van de
 editor vol geraakt, en er komt steeds iets bij (spec 011: "Gebaseerd op …"). Bij een refactor eerst
@@ -203,39 +300,31 @@ menu, een paneel of een venster hoort. De bugs "lange videonaam duwt de cursus-e
 Wat er nu in de editor kan staan (`frontend/src/editor/`):
 
 - **Kop**
-  - Terug naar cursussen.
-  - Menu bij de naam (spec 018): herkomsticoon (eigen of kopie, met "Gebaseerd op <cursus> van
-    <organisatie>" als tooltip en bovenaan het menu; niet meer als losse tekst),
-    en "Naam en beschrijving…".
-  - Rode prullenbak "Cursus verwijderen", tussen opnieuw en de controlestatus (spec 018).
-  - Publicatiestatus: Concept, "Op de Quest: versie N · datum", of gepubliceerd met wijzigingen
-    (spec 006).
-  - Publicatiemenu (spec 006/009/010):
-    - "Publiceren" of "Wijzigingen publiceren", met de reden als het niet kan;
-    - "Beschikbaarheid wijzigen" (niet bij een kopie);
-    - "Onpubliceren";
-  - Weergave: Canvas, Canvas + paneel, Lijst.
+  - Terugknop "Cursusbibliotheek" (spec 021).
+  - Titelknop, en het titelmenu (spec 021 en 027): titel, beschrijving, versie, de
+    herkomst bij een kopie, en "Cursus verwijderen".
+  - Knop voor de beschikbaarheid: Privé, Selectief of Publiek (spec 020).
+  - Publiceerknop: Publiceren, Bijwerken of Gepubliceerd, met "Van bril halen" in het menu (spec 021).
   - Ongedaan maken en Opnieuw.
-  - Controlestatus ("nog N punten" / klaar om te publiceren, met de lijst van punten).
-  - Melding "Concept opgeslagen" / "Opgeslagen, nog N punten open" (sinds spec 018 onder de knop
+  - Controlestatus (vinkje, of een rode cirkel met het aantal en de lijst van punten).
+  - Melding "Opgeslagen" / "Opgeslagen, nog N punten open" (sinds spec 018 onder de knop
     Opslaan, buiten de rij).
-  - Opslaan en "Canvas ordenen".
-- **Canvas en lijst**
+  - Opslaan.
+- **Canvas**
+  - Rechtsonder: inzoomen, uitzoomen, alles tonen en "Canvas ordenen" (spec 020).
   - Onderdelen (video en vraag) met badges: start, einde, problemen.
   - Video-thumbnails, ook van video's die niet meer beschikbaar zijn, of die een kopie van het
     origineel meekreeg.
-  - Verbindingen, het verbindmenu, het paneel of venster om een onderdeel te bewerken, en de
+  - Verbindingen, het verbindmenu, het paneel om een onderdeel te bewerken, en de
     videokeuze.
 - **Vensters**
-  - Publiceren, met de keuze voor beschikbaarheid of bij een kopie de uitleg dat hij niet gedeeld
-    kan worden.
+  - Publiceren: een korte bevestiging, bij een kopie met de uitleg dat hij niet gedeeld kan worden.
   - "Nog niet klaar om te publiceren".
   - Waarschuwing over beperkte video's.
-  - Beschikbaarheid wijzigen.
-  - Onpubliceren.
+  - Organisaties kiezen, bij "Selectief".
+  - Van de bril halen.
   - "Cursus is intussen gepubliceerd".
   - Waarschuwing bij het weghalen van een video die niet meer gekozen kan worden.
-  - Naam en beschrijving.
 - **Elders, maar hoort bij dezelfde vormgeving**
   - De hint "Jullie hebben al een aangepaste kopie van deze cursus" in het venster van de
     bibliotheek (handmatige test 011, scenario 11: kan duidelijker).
@@ -336,7 +425,7 @@ wat erin zit voordat ze hem in een cursus gebruiken. Dit draait een eerder beslu
   van de cursus-editor.
 - **360° en plat**: een platte video kan in een gewone videospeler; een 360°-video vraagt een speler
   waarin je kunt rondkijken (of eerst de platte, vervormde weergave).
-- **Toegang**: alleen video's die de organisatie mag gebruiken (eigen, algemeen beschikbaar, gedeeld);
+- **Toegang**: alleen video's die de organisatie mag gebruiken (eigen, Publiek, gedeeld);
   het videobestand via nginx zoals in de constitution, met dezelfde toegangscontrole. Grote bestanden:
   streamen met `Range`, niet eerst helemaal downloaden.
 
@@ -345,6 +434,10 @@ wat erin zit voordat ze hem in een cursus gebruiken. Dit draait een eerder beslu
 Wens van 2026-12-10: elk antwoord krijgt een eigen feedbackregel, in plaats van één feedbacktekst per
 vraag. Dit draait besluiten om in spec 004 (FR-017, feedback per vraag) en spec 007 (clarify: één
 feedbacktekst per vraag in de download).
+
+Stand 2026-12-23 (spec 022): het feedbackveld per vraag is uit de editor. Opgeslagen feedback blijft bewaard en cursisten
+zien die nog, maar een docent kan haar niet meer invoeren of wijzigen. Tot feedback per antwoord er is, is FR-15-VR dus
+niet volledig ingevuld. De afstemming met de stakeholder daarover staat nog open.
 
 - **Cursus-editor**: bij elk antwoord een feedbackveld. Uitzoeken of elk antwoord feedback moet hebben
   (verplicht bij publiceren) of dat het optioneel blijft, en wat er gebeurt met bestaande vragen die
@@ -443,7 +536,8 @@ Gebouwd op 2026-12-04 binnen spec 014 (contracts/ui.md en api.md bijgewerkt): kn
 "Verwijderen" rechts op de kaart; "(gepubliceerd)", "(concept)" of "(<p> gepubliceerd)" achter het
 aantal cursussen en een label "Gepubliceerd" of "Concept" per cursus in het venster. Een cursus telt
 als gepubliceerd als de video in de live versie of in een overgenomen versie staat. Het logboek is
-tot 1440 px breed en alleen de details lopen door.
+tot 1440 px breed en alleen de details lopen door. Met spec 026 vervalt "Wijzigen": de beheerder wijzigt op
+dezelfde kaart als in de videobibliotheek.
 
 ## Beschikbaarheid wijzigen door de beheerder bespreken
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyKeyChanges, keyChanges, savedKeys, toEditor, toPayload } from '../src/lib/courseMapping'
+import { setCorrect } from '../src/lib/course'
 
 // API draft document ↔ editor model (specs/004 research R9, R10; specs/005 research R1).
 
@@ -144,6 +145,20 @@ describe('toPayload', () => {
     expect(payload.steps[0].key).toBe('s101')
     expect(payload.steps[3]).toEqual({ key: 'n_abc', stepType: 'video', isStart: false, positionX: 1, positionY: 3, videoId: null, nextStepKey: 's102' })
     expect(payload.steps[2].answers[2]).toEqual({ answerText: 'Nieuw', isCorrect: false, nextStepKey: 'n_abc' })
+  })
+
+  // The editor has no feedback field any more (specs/022 FR-008), but "Opslaan" sends every block as a
+  // whole: leaving feedback out would clear it on the server.
+  it('keeps stored feedback when another part of the question changes', () => {
+    const stored = JSON.parse(JSON.stringify(doc))
+    const question = stored.steps.find((step) => step.stepType === 'question')
+    question.feedback = 'Eerst alarmeren.'
+    const { course } = toEditor(stored)
+    const node = course.nodes.find((n) => n.type === 'question')
+    setCorrect(node, node.answers[1].id)
+    const sent = toPayload(course, savedKeys(stored)).steps.find((step) => step.stepType === 'question')
+    expect(sent.feedback).toBe('Eerst alarmeren.')
+    expect(sent.answers.map((a) => a.isCorrect)[1]).toBe(true)
   })
 
   it('sends empty feedback as null and filled feedback as text', () => {

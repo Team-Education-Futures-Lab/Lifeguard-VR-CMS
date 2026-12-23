@@ -1,83 +1,145 @@
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { docs } from './editorHarness'
 import { jsonResponse } from './helpers'
 import { mountCourseEditor, openMenu, publication } from './publishHarness'
 
-// The publish menu next to the status (specs/006 FR-019, FR-020, verbeterronde V2–V5), and a save
-// from a draft that was published meanwhile (research R14).
+// The publish button in the bar: status and action in one (specs/021 US1, contracts/ui.md § 2), and a
+// save from a draft that was published meanwhile (specs/006 research R14).
 
 const complete = () => docs.doc(docs.video({ isStart: true }))
 const withStatus = (doc, status) => ({ ...doc, status, publication: publication(1), lastPublishedVersionNumber: 1 })
-const publishItem = (wrapper) => wrapper.get('[data-test="publish"]')
+const control = (wrapper) => wrapper.get('[data-test="publish-control"]')
+const state = (wrapper) => control(wrapper).attributes('data-state')
+const main = (wrapper) => wrapper.find('[data-test="publish"]')
+const menuButton = (wrapper) => wrapper.find('[data-test="publish-menu"]')
+const list = (wrapper) => wrapper.find('[data-test="publish-menu-list"]')
 
-describe('the publish menu', () => {
-  it('says "Publiceren" while the course is not live, and has no "Onpubliceren"', async () => {
-    const { wrapper } = await mountCourseEditor(complete())
-    expect(wrapper.get('[data-test="publish-menu"]').text()).toBe('Publiceren')
-    // Always as wide as the longest label, so "Bezig…" never moves the bar (specs/018 FR-006).
-    const ghosts = wrapper.get('[data-test="publish-menu"]').findAll('.stack-ghost')
-    expect(ghosts.map((g) => g.attributes('data-label'))).toEqual(['Publiceren', 'Wijzigingen publiceren', 'Bezig…'])
-    await openMenu(wrapper)
-    expect(publishItem(wrapper).text()).toBe('Publiceren')
-    expect(publishItem(wrapper).attributes('disabled')).toBeUndefined()
-    expect(wrapper.find('[data-test="unpublish"]').exists()).toBe(false)
+let mounted
+afterEach(() => mounted?.unmount())
+async function mount(doc, routes = {}, options = {}) {
+  const result = await mountCourseEditor(doc, routes, {}, options)
+  mounted = result.wrapper
+  return result
+}
+
+describe('the three states', () => {
+  it('"Niet gepubliceerd" publishes, without an arrow or a menu', async () => {
+    const { wrapper } = await mount(complete())
+    expect(state(wrapper)).toBe('off')
+    expect(control(wrapper).text()).toBe('Niet gepubliceerdPubliceren')
+    expect(control(wrapper).findAll('button')).toHaveLength(1)
+    expect(main(wrapper).attributes('aria-label')).toBe('Niet gepubliceerd: Publiceren op de VR-brillen')
+    expect(main(wrapper).attributes('aria-haspopup')).toBeUndefined()
+    expect(menuButton(wrapper).exists()).toBe(false)
   })
 
-  it('says "Wijzigingen publiceren" once the course is live, with "Onpubliceren"', async () => {
-    const { wrapper } = await mountCourseEditor(withStatus(complete(), 'published_changed'))
-    expect(wrapper.get('[data-test="publish-menu"]').text()).toBe('Wijzigingen publiceren')
+  it('"Niet bijgewerkt" updates; the arrow only opens the menu', async () => {
+    const { wrapper, calls } = await mount(withStatus(complete(), 'published_changed'))
+    expect(state(wrapper)).toBe('outdated')
+    expect(control(wrapper).text()).toBe('Niet bijgewerktBijwerken')
+    expect(main(wrapper).attributes('aria-label')).toBe('Niet bijgewerkt: Bijwerken op de VR-brillen')
+    expect(menuButton(wrapper).attributes()).toMatchObject({ 'aria-label': 'Meer opties voor publiceren', 'aria-haspopup': 'menu', 'aria-expanded': 'false' })
     await openMenu(wrapper)
-    expect(publishItem(wrapper).attributes('disabled')).toBeUndefined()
-    expect(wrapper.get('[data-test="unpublish"]').text()).toBe('Onpubliceren')
+    expect(menuButton(wrapper).attributes('aria-expanded')).toBe('true')
+    expect(calls.filter((c) => c.action === 'publish')).toEqual([])
   })
 
-  it('greys out publishing when there is nothing new, and says why in the menu only (V3)', async () => {
-    const { wrapper } = await mountCourseEditor(withStatus(complete(), 'published'))
-    expect(wrapper.find('[data-test="publish-reason"]').exists()).toBe(false)
+  it('"Alles bijgewerkt" is one button that opens the menu, with only "Van bril halen"', async () => {
+    const { wrapper } = await mount(withStatus(complete(), 'published'))
+    expect(state(wrapper)).toBe('current')
+    expect(control(wrapper).text()).toBe('Alles bijgewerktGepubliceerd')
+    expect(control(wrapper).findAll('button')).toHaveLength(1)
+    expect(main(wrapper).exists()).toBe(false)
     await openMenu(wrapper)
-    expect(publishItem(wrapper).attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[data-test="publish-reason"]').text()).toBe('Er is niets nieuws om te publiceren')
-    expect(publishItem(wrapper).attributes('aria-describedby')).toBe('publish-reason')
+    expect(list(wrapper).attributes('role')).toBe('menu')
+    expect(list(wrapper).findAll('button').map((b) => [b.text(), b.attributes('data-test'), b.attributes('role')])).toEqual([['Van bril halen', 'unpublish', 'menuitem']])
   })
 
-  it('asks to save first when there are unsaved changes (V4)', async () => {
-    const { wrapper, calls } = await mountCourseEditor(withStatus(complete(), 'published_changed'))
-    wrapper.vm.$.setupState.course.name = 'Andere naam'
+  it('stays "Alles bijgewerkt" when a block moves, and asks for an update when its content changes (specs/027 US2)', async () => {
+    const { wrapper } = await mount(withStatus(complete(), 'published'))
+    const { course } = wrapper.vm.$.setupState.ed
+    course.nodes[0].x += 40
     await flushPromises()
-    await openMenu(wrapper)
-    expect(publishItem(wrapper).attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[data-test="publish-reason"]').text()).toBe('Sla eerst je wijzigingen op')
-    expect(calls.filter((c) => c.action === 'publish' || c.action === 'PUT')).toEqual([])
+    expect(control(wrapper).text()).toBe('Alles bijgewerktGepubliceerd')
+    expect(wrapper.get('[data-test="save"]').attributes('disabled')).toBeUndefined()
+    course.nodes[0].videoId = null
+    await flushPromises()
+    expect(control(wrapper).text()).toBe('Niet bijgewerktBijwerken')
   })
 
-  it('sits next to the status, before the editing buttons (V5)', async () => {
-    const { wrapper } = await mountCourseEditor(complete())
-    const bar = wrapper.get('.publication-bar')
-    expect(bar.find('[data-test="publication-status"]').exists()).toBe(true)
-    expect(bar.find('[data-test="publish-menu"]').exists()).toBe(true)
+  it('is always as wide as the longest texts', async () => {
+    const { wrapper } = await mount(complete())
+    const ghosts = control(wrapper).findAll('.stack-ghost').map((g) => g.attributes('data-label'))
+    expect(ghosts).toEqual(['Niet gepubliceerd', 'Niet bijgewerkt', 'Alles bijgewerkt', 'Publiceren', 'Bijwerken', 'Gepubliceerd', 'Bezig…'])
   })
-})
 
-describe('the status in the editor (FR-019)', () => {
+  it('goes to "Niet bijgewerkt" with an unsaved block at once, and back when it is undone (FR-029)', async () => {
+    const { wrapper } = await mount(withStatus(complete(), 'published'))
+    const { course } = wrapper.vm.$.setupState
+    course.nodes[0].videoId = null
+    await flushPromises()
+    expect(state(wrapper)).toBe('outdated')
+    course.nodes[0].videoId = 17
+    await flushPromises()
+    expect(state(wrapper)).toBe('current')
+  })
+
   it('follows the answer of a save, without reloading', async () => {
     const doc = withStatus(complete(), 'published')
-    const { wrapper } = await mountCourseEditor(doc, { PUT: () => jsonResponse(200, { ...doc, name: 'Andere naam', status: 'published_changed' }) })
-    expect(wrapper.get('[data-test="publication-status"]').attributes('data-status')).toBe('published')
-    wrapper.vm.$.setupState.course.name = 'Andere naam'
+    const { wrapper } = await mount(doc, { PUT: () => jsonResponse(200, { ...doc, status: 'published_changed' }) })
+    wrapper.vm.$.setupState.course.nodes[0].x = 99
     await flushPromises()
     await wrapper.get('[data-test="save"]').trigger('click')
     await flushPromises()
-    expect(wrapper.get('[data-test="publication-status"]').attributes('data-status')).toBe('published_changed')
-    expect(wrapper.get('[data-test="publication-status"]').text()).toContain('Op de Quest: versie 1')
+    expect(state(wrapper)).toBe('outdated')
+  })
+})
+
+describe('busy', () => {
+  it('says "Bezig…" while publishing and is off, also while saving', async () => {
+    const { wrapper } = await mount(withStatus(complete(), 'published_changed'))
+    const { ed } = wrapper.vm.$.setupState
+    ed.publishing = true
+    await flushPromises()
+    expect(control(wrapper).text()).toBe('Niet bijgewerktBezig…')
+    expect(control(wrapper).findAll('button').every((b) => b.attributes('disabled') !== undefined)).toBe(true)
+    ed.publishing = false
+    ed.saving = true
+    await flushPromises()
+    expect(control(wrapper).text()).toBe('Niet bijgewerktBijwerken')
+    expect(main(wrapper).attributes('disabled')).toBeDefined()
+  })
+})
+
+describe('the keyboard', () => {
+  it('opens with arrow down on the item, and Escape gives the focus back', async () => {
+    const { wrapper } = await mount(withStatus(complete(), 'published'), {}, { attachTo: document.body })
+    await menuButton(wrapper).trigger('keydown', { key: 'ArrowDown' })
+    await flushPromises()
+    expect(document.activeElement.dataset.test).toBe('unpublish')
+    await list(wrapper).trigger('keydown', { key: 'Escape' })
+    expect(list(wrapper).exists()).toBe(false)
+    expect(document.activeElement.dataset.test).toBe('publish-menu')
+  })
+
+  it('closes on a click outside and on Tab', async () => {
+    const { wrapper } = await mount(withStatus(complete(), 'published'), {}, { attachTo: document.body })
+    await openMenu(wrapper)
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    await flushPromises()
+    expect(list(wrapper).exists()).toBe(false)
+    await openMenu(wrapper)
+    await list(wrapper).trigger('keydown', { key: 'Tab' })
+    expect(list(wrapper).exists()).toBe(false)
   })
 })
 
 describe('a draft that was published meanwhile (research R14)', () => {
   it('shows the message of the server and offers to reload the page', async () => {
     const message = 'Deze cursus is intussen gepubliceerd. Laad de pagina opnieuw om verder te werken.'
-    const { wrapper } = await mountCourseEditor(complete(), { PUT: () => jsonResponse(409, { error: { code: 'draft_replaced', message } }) })
-    wrapper.vm.$.setupState.course.name = 'Andere naam'
+    const { wrapper } = await mount(complete(), { PUT: () => jsonResponse(409, { error: { code: 'draft_replaced', message } }) })
+    wrapper.vm.$.setupState.course.nodes[0].x = 99
     await flushPromises()
     await wrapper.get('[data-test="save"]').trigger('click')
     await flushPromises()

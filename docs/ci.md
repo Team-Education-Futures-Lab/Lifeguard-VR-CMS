@@ -25,7 +25,7 @@ End-to-end tests (`needs: [audit, e2e]`), en daarmee op alle andere jobs.
 | 1 | **Lint (ESLint)** | `npm ci` en `npm run lint` in `backend/` en in `frontend/`, met Node 22 (zelfde versie als de Docker-images). npm-pakketten worden tussen runs gecachet. | ESLint een fout vindt |
 | 2 | **Build (Docker images)** | Bouwt de images met `docker compose build api web`. `web` bouwt daarbij ook de frontend (`npm run build`) en zet hem in nginx. | een image niet bouwt, bijvoorbeeld een buildfout in de frontend |
 | 3 | **Tests** | Precies de commando's die je lokaal gebruikt: `docker compose --profile test run --rm --build api-test` (backendtests tegen een tijdelijke MariaDB) en `docker compose run --rm web-build npm test` (frontendtests met Vitest). De frontendtests draaien ook als de backendtests falen, zodat je alle fouten in één run ziet. Daarna worden de testcontainers opgeruimd. | een test faalt |
-| 4 | **End-to-end tests (Playwright)** | Start de hele app (db, api, web met een zelfondertekend certificaat), wacht tot `/api/health` antwoordt, voert de migraties uit, maakt een testbeheerder aan en draait `npx playwright test` in `e2e/` met Chromium (twee tests tegelijk; de browser staat per Playwright-versie in de cache van GitHub, alleen de systeembibliotheken worden elke run geïnstalleerd). Het Playwright-rapport wordt 7 dagen bewaard als artefact van de run. | een e2e-test faalt of de app niet opstart |
+| 4 | **End-to-end tests (Playwright)** | Start de hele app (db, api, web met een zelfondertekend certificaat), wacht tot `/api/health` antwoordt, voert de migraties uit, maakt een testbeheerder aan en draait `npx playwright test` in `e2e/` met Chromium (twee tests tegelijk; de browser staat per Playwright-versie in de cache van GitHub, de systeembibliotheken worden alleen geïnstalleerd als de browser niet uit de cache komt). Het Playwright-rapport wordt 7 dagen bewaard als artefact van de run. | een e2e-test faalt of de app niet opstart |
 | 5 | **Audit** | `npm audit --omit=dev --audit-level=high` in `backend/` en `frontend/`. Leest alleen de `package-lock.json` en kijkt alleen naar de productiepakketten (wat in de images komt), niet naar testtools zoals vitest, vite en eslint. | er een kwetsbaarheid met ernst hoog of kritiek in de productiepakketten zit |
 | 6 | **Release** | **Alleen op `main`.** Bepaalt het volgende versienummer, bouwt beide images zoals ze op de VPS draaien, zet ze op GHCR en zet de git-tag. Zie "Releases". | inloggen of pushen naar GHCR niet mag, of de tag niet gepusht kan worden |
 
@@ -147,7 +147,7 @@ op `git push` van de tag, dan ontbreekt stap 2 of 3.
    met al haar data daarna weer weg. Alleen een deel draaien:
    `npm run test:local -- tests/011-course-reference-copy`; de omgeving laten staan om te kijken:
    `npm run test:local -- --keep`. Een kaal `npx playwright test` gaat ook naar poort 9443
-   (`e2e/helpers/base-url.js`); CI zet `E2E_BASE_URL=https://localhost`.
+   (`e2e/helpers/base-url.js`); CI gebruikt dezelfde poort, want 443 is op sommige runners bezet.
 
 5. Een run opnieuw starten (bijvoorbeeld bij een tijdelijke netwerkfout): knop **Re-run jobs**
    rechtsboven in de run. Voor **Release** is dat veilig: is de tag er al, dan brengt de job niets

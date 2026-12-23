@@ -45,7 +45,7 @@ E2e: `e2e/tests/009-course-sharing-library/`.
 | 5 | Dezelfde cursus wijzigen (alleen tekst), opslaan, "Wijzigingen publiceren" | Geen waarschuwing (geen nieuwe beperkte video) (FR-010 c) |
 | 6 | Een tweede beperkte video toevoegen, opslaan, publiceren | Waarschuwing met alleen de nieuwe video (FR-010 c) |
 | 7 | "Beschikbaarheid wijzigen" → "Algemeen beschikbaar" | Waarschuwing met beide video's (groter publiek). Na "Doorgaan": C ziet de cursus; versie en datum zijn ongewijzigd (US4, FR-010 b) |
-| 8 | "Beschikbaarheid wijzigen" → "Selectief beschikbaar", alleen B | Vraag "1 organisatie kan deze cursus daarna niet meer zien in de cursusbibliotheek." (met alleen A, B en C actief). Na "Wijzigen" ziet C hem niet meer (FR-007) |
+| 8 | "Beschikbaarheid wijzigen" → "Selectief beschikbaar", alleen B | Geen vraag, want C heeft de cursus niet overgenomen (gewijzigd door spec 026). C ziet hem niet meer (FR-007) |
 | 9 | Als B: in de bibliotheek zoeken op een deel van de naam van A, op de pil van A klikken, sorteren op naam | Filteren en sorteren werken samen; label "Organisatie: A ✕" (FR-019) |
 | 10 | Als B: een cursus van A openen | Venster met samenvatting; geen beschikbaarheid, geen knoppen om te bewerken, geen onderdelen of video's (FR-017, FR-018). De thumbnail is neutraal als de afbeelding van een video "Alleen eigen organisatie" van A komt (research R6) |
 | 11 | Als B buiten de interface: `GET /api/organisation/courses/<id van A>`, `PUT .../availability`, `GET /api/organisation/course-library/<id van een cursus "Alleen eigen organisatie" van A>` | Alle drie `404` (SC-002) |

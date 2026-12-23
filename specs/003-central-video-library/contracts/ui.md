@@ -1,5 +1,10 @@
 # UI-contract: centrale videobibliotheek
 
+> **Gewijzigd in spec 023** ([../../023-video-library-cards/contracts/ui.md](../../023-video-library-cards/contracts/ui.md)):
+> het videovenster (`VideoDetailsDialog`) is weg; naam, beschrijving en beschikbaarheid pas je aan op de card (§5, §6).
+> Sorteren op datum is vervallen (§2). De beschikbaarheid heet overal Privé, Selectief en Publiek (§8), en in het
+> uploadvenster is het een keuzemenu dat altijd op Privé begint (§4).
+
 Teksten op het scherm in het Nederlands; routes, componenten en code in het Engels
 (constitution VI). Bouwt voort op [ui.md van 002](../../002-video-library/contracts/ui.md). Er
 komen geen nieuwe routes: alles gebeurt op `/videos`. De beheeromgeving verandert niet.
@@ -65,10 +70,11 @@ organisaties meer gekozen. Alleen jouw organisatie ziet deze video."
 **Wijzigen** (in hetzelfde venster, FR-012a): velden Naam, Beschrijving (`DescriptionField`, zie
 hieronder) en Beschikbaarheid (`AvailabilityPicker`), knoppen "Opslaan" en "Annuleren".
 
-- Verliezen organisaties toegang (research R6), dan eerst een bevestiging: titel "Beschikbaarheid
-  beperken?", tekst "3 organisaties kunnen deze video daarna niet meer zien." (bij één: "1
-  organisatie kan deze video daarna niet meer zien."), knoppen "Wijzigen" en "Annuleren"
-  (FR-017a). Annuleren laat het formulier open met de ingevulde waarden.
+- Verliest een organisatie die de video in een cursus gebruikt de toegang, dan eerst een
+  bevestiging: titel "Beschikbaarheid beperken?", tekst "3 organisaties gebruiken deze video in een
+  cursus en kunnen hem daarna niet meer zien." (bij één: "1 organisatie gebruikt deze video in een
+  cursus en kan hem daarna niet meer zien."), knoppen "Wijzigen" en "Annuleren" (FR-017a,
+  gewijzigd door spec 026). Annuleren laat het formulier open met de ingevulde waarden.
 - Na opslaan: melding "Wijzigingen opgeslagen", het venster toont weer de gegevens, de
   bibliotheek wordt opnieuw geladen.
 - Veldfouten van de API onder het juiste veld.

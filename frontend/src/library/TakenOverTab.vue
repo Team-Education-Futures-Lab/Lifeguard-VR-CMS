@@ -4,8 +4,7 @@
 // filters. `?open=<courseId>` opens the window of that course ("Bekijken", research R5).
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { formatPublishedAt } from '../lib/publication'
-import { newVersionLabel, withdrawnText } from '../lib/courseReference'
+import { newVersionLabel, withdrawnCardText } from '../lib/courseReference'
 import { fromReference } from '../lib/courseCard'
 import { filterCourses } from '../lib/courseLibrary'
 import CourseCard from '../components/CourseCard.vue'
@@ -18,7 +17,8 @@ const props = defineProps({
   loadState: { type: String, required: true }, // loading | ready | error
   filters: { type: Object, required: true },
 })
-const emit = defineEmits(['update:filters', 'retry', 'reload'])
+// stale: a course is gone meanwhile, or a colleague made a copy of it.
+const emit = defineEmits(['update:filters', 'retry', 'stale'])
 const route = useRoute()
 const router = useRouter()
 const openReference = ref(null)
@@ -79,8 +79,7 @@ watch(
       <li v-for="{ r, card } in cards" :key="r.courseId" class="row" data-test="taken-over-row">
         <CourseCard :card="card" owner-filter @open="openReference = r" @filter-owner="setOwner">
           <template #status>
-            <span class="publication-detail">Op de Quest: versie {{ r.version.versionNumber }} · {{ formatPublishedAt(r.version.publishedAt) }}</span>
-            <span v-if="withdrawnText(r)" class="withdrawn" data-test="withdrawn"><Icon name="info" :size="13" />{{ withdrawnText(r) }}</span>
+            <span v-if="withdrawnCardText(r)" class="withdrawn" data-test="withdrawn" :title="withdrawnCardText(r)"><Icon name="info" :size="13" />{{ withdrawnCardText(r) }}</span>
             <span v-else-if="r.notice" class="notice-line" data-test="new-version-notice"><Icon name="info" :size="13" />{{ newVersionLabel(r) }}</span>
             <span v-else-if="r.newVersion" class="newer" data-test="newer-version">{{ newVersionLabel(r) }}</span>
           </template>
@@ -99,12 +98,11 @@ watch(
     @close="openReference = null"
     @removed="openReference = null"
     @copied="openCopy"
-    @stale="openReference = null; emit('reload')"
+    @stale="openReference = null; emit('stale')"
   />
 </template>
 
 <style scoped>
-.publication-detail { font-size: 0.85rem; }
 .withdrawn, .newer { display: inline-flex; gap: 4px; align-items: center; font-size: 0.8rem; color: var(--muted); }
 .notice-line { display: inline-flex; gap: 4px; align-items: center; font-size: 0.8rem; font-weight: 600; color: var(--brand-text); }
 </style>

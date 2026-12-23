@@ -32,7 +32,7 @@ test('US4: het origineel blijft gelijk, de hint in de bibliotheek, één kopie b
     await takenOverRow(page, shared.course.name).locator('button.cc-main').click();
     await page.locator('[data-test="copy-reference"]').click();
   }
-  await Promise.all([tab1, tab2].map((page) => page.locator('.confirm-backdrop').getByRole('button', { name: 'Aanpassen', exact: true }).click()));
+  await Promise.all([tab1, tab2].map((page) => page.locator('.confirm-backdrop').getByRole('button', { name: 'Kopie maken', exact: true }).click()));
   await tab1.waitForTimeout(1000);
   const opened = [tab1, tab2].filter((page) => /\/courses\/\d+$/.test(new URL(page.url()).pathname));
   expect(opened).toHaveLength(1);
@@ -51,9 +51,9 @@ test('US4: het origineel blijft gelijk, de hint in de bibliotheek, één kopie b
   // C merkt niets.
   expect((await questVersions(t, c.questLinkCode)).get(shared.course.id)).toBe(1);
 
-  // B ziet de hint in de bibliotheek en kan het origineel opnieuw toevoegen.
+  // B ziet de melding in de bibliotheek (spec 027) en kan het origineel opnieuw toevoegen.
   await openCourseLibrary(tab1);
   await libraryCard(tab1, shared.course.name).click();
-  await expect(tab1.locator('[data-test="has-copy-hint"]')).toHaveText('Jullie hebben al een aangepaste kopie van deze cursus.');
-  await expect(tab1.locator('[data-test="add-course"]')).toBeVisible();
+  await expect(tab1.locator('[data-test="has-copy-notice"]')).toContainText('Jullie hebben al een aangepaste kopie van deze cursus.');
+  await expect(tab1.locator('[data-test="add-course"]')).toHaveAttribute('data-state', 'idle');
 });

@@ -14,11 +14,16 @@ export function withdrawnText(reference) {
   return reason ? `${reason} Jullie houden versie ${reference.version.versionNumber}.` : ''
 }
 
+/** The same on a card, which names no version (specs/024 FR-018). */
+export function withdrawnCardText(reference) {
+  const reason = WITHDRAWN[reference?.withdrawn]
+  return reason ? `${reason} Jullie houden de huidige versie.` : ''
+}
+
 /** The notice, or the quiet text after "Huidige versie houden"; '' without a newer version. */
 export function newVersionLabel(reference) {
   if (!reference?.newVersion) return ''
-  const n = reference.newVersion.versionNumber
-  return reference.notice ? `Nieuwe versie beschikbaar (versie ${n})` : `Nieuwere versie beschikbaar (versie ${n})`
+  return reference.notice ? 'Nieuwe versie beschikbaar' : 'Nieuwere versie beschikbaar'
 }
 
 /**
@@ -43,47 +48,35 @@ export function receiversSentence(count) {
     : `${count} organisaties hebben deze cursus overgenomen en houden hun huidige versie.`
 }
 
-/** In the restrict confirmation: the receivers that lose access (FR-019); '' for none. */
-export function losingReceiversSentence(count) {
-  if (!count) return ''
+/** The question before restricting: the receivers that lose access (FR-019, specs/026 FR-054). */
+export function losingReceiversQuestion(count) {
   return count === 1
-    ? '1 daarvan heeft deze cursus overgenomen en houdt haar huidige versie.'
-    : `${count} daarvan hebben deze cursus overgenomen en houden hun huidige versie.`
+    ? '1 organisatie heeft deze cursus overgenomen. Die houdt de huidige versie, maar krijgt geen nieuwe versies meer.'
+    : `${count} organisaties hebben deze cursus overgenomen. Die houden hun huidige versie, maar krijgen geen nieuwe versies meer.`
 }
 
-/** The confirmation of "Toevoegen aan mijn organisatie" (specs/010, text changed by specs/011). */
-export function addConfirmationBody(course) {
-  const owner = course.owner.name
-  return `“${course.name}” van ${owner} komt bij jouw cursussen en wordt te downloaden op de VR-brillen. De cursus blijft van ${owner}. Wil je hem aanpassen, dan maak je later een eigen kopie. Komt er een nieuwe versie, dan kies je zelf of je die gebruikt.`
-}
-
-/** "Aanpassen" (specs/011 contracts/ui.md § Bevestiging aanpassen): the confirmDialog options. */
+/** "Aanpassen" (specs/011, short since specs/024 FR-009): the confirmDialog options. */
 export function copyConfirmation(reference) {
-  const owner = reference.owner.name
   return {
-    title: 'Deze cursus zelf aanpassen?',
-    body:
-      `Je krijgt een eigen kopie van versie ${reference.version.versionNumber} van “${reference.name}”. Die kun je zelf aanpassen en publiceren. ` +
-      `De kopie krijgt geen nieuwe versies meer van ${owner}, en de cursus van ${owner} verandert niet. ` +
-      'De VR-brillen krijgen de kopie als nieuwe cursus en downloaden hem de volgende keer opnieuw. Tot je publiceert staat dezelfde inhoud erop. ' +
-      'Dit kun je niet ongedaan maken.',
-    confirmLabel: 'Aanpassen',
+    title: 'Cursus aanpassen',
+    body: `Deze cursus is van ${reference.owner.name}. Wil je hem aanpassen, dan maak je een eigen kopie.`,
+    confirmLabel: 'Kopie maken',
   }
 }
 
-/** "Gebaseerd op …" of a copy (specs/011 FR-012); '' for any other course. */
-export function basedOnText(basedOn) {
-  return basedOn ? `Gebaseerd op ${basedOn.courseName} van ${basedOn.ownerName}` : ''
+/** In the course library: the organisation already has an own copy (specs/011 FR-021, specs/027 US3). */
+export const HAS_COPY_LABEL = 'Al een eigen kopie'
+export const HAS_COPY_NOTICE = {
+  title: 'Jullie hebben al een aangepaste kopie van deze cursus.',
+  text: 'Neem je hem opnieuw over, dan komt de oorspronkelijke cursus erbij. Jullie kopie verandert niet.',
 }
-
-/** In the course library: the organisation already has an own copy (specs/011 FR-021). */
-export const HAS_COPY_HINT = 'Jullie hebben al een aangepaste kopie van deze cursus.'
 
 /** In the publish dialog of a copy (specs/011 FR-013). */
 export const COPY_NOT_SHARED = 'Een aangepaste cursus is alleen voor jouw organisatie en kan niet gedeeld worden.'
 
 /** Toasts around "Aanpassen" (specs/011 contracts/ui.md). */
 export const COPY_DONE = 'Je eigen kopie is klaar. Je kunt hem nu aanpassen.'
+export const COPY_NO_CONNECTION = 'Kopie maken is niet gelukt. Controleer je internetverbinding en probeer het opnieuw.'
 export const COPY_GONE = 'Deze cursus staat niet meer bij jouw cursussen.'
 
 /** The label of the notice counter in the navigation. */

@@ -25,13 +25,13 @@ export const MESSAGES = {
   steps: 'De onderdelen konden niet worden gelezen.',
   tooManySteps: 'Een cursus kan maximaal 200 onderdelen hebben.',
   oneStart: 'Er kan maar één startonderdeel zijn.',
-  stepType: 'Kies een video- of vraag-onderdeel.',
+  stepType: 'Kies een videoblok of vraagblok.',
   position: 'De plaats van dit onderdeel klopt niet.',
   stepId: 'Dit onderdeel hoort niet bij deze cursus.',
   answerId: 'Dit antwoord hoort niet bij dit onderdeel.',
   kindChanged: 'De soort van een onderdeel kan niet veranderen.',
-  videoStepContent: 'Een video-onderdeel heeft geen vraag, antwoorden of feedback.',
-  questionStepVideo: 'Een vraag-onderdeel heeft geen video.',
+  videoStepContent: 'Een videoblok heeft geen vraag, antwoorden of feedback.',
+  questionStepVideo: 'Een vraagblok heeft geen video.',
   video: 'Kies een video uit de bibliotheek.',
   answerCount: 'Een vraag heeft 2 tot 4 antwoorden.',
   oneCorrect: 'Kies precies één goed antwoord.',
@@ -40,7 +40,7 @@ export const MESSAGES = {
   answerTooLong: 'Een antwoord mag maximaal 255 tekens zijn.',
   key: 'Dit onderdeel heeft geen geldige sleutel.',
   nextStep: 'Dit vervolg bestaat niet in deze cursus.',
-  videoToItself: 'Een video-onderdeel kan niet naar zichzelf wijzen.',
+  videoToItself: 'Een videoblok kan niet naar zichzelf wijzen.',
   questionNext: 'Een vraag gaat verder via haar antwoorden.',
   draftVersionNumber: 'Laad de pagina opnieuw om verder te werken.',
 }
@@ -60,6 +60,22 @@ export function checkCourseFields(body, fields) {
   if (!description) fields.description = MESSAGES.nameAndDescription
   else if (characterCount(description) > DESCRIPTION_MAX) fields.description = MESSAGES.descriptionTooLong
   return { name, description }
+}
+
+/** The number of the draft the editor loaded (specs/006 research R14). */
+function checkDraftVersionNumber(body, fields) {
+  const draftVersionNumber = body?.draftVersionNumber
+  if (!Number.isInteger(draftVersionNumber) || draftVersionNumber < 1) fields.draftVersionNumber = MESSAGES.draftVersionNumber
+  return draftVersionNumber
+}
+
+/** Checks the title and description of a draft without its steps (specs/021 contracts/api.md). */
+export function validateDetails(body) {
+  const fields = {}
+  const draftVersionNumber = checkDraftVersionNumber(body, fields)
+  const { name, description } = checkCourseFields(body, fields)
+  if (Object.keys(fields).length > 0) throw validationError(fields)
+  return { draftVersionNumber, name, description }
 }
 
 /** Throws one validation error for name and description, or returns them trimmed. */
@@ -177,9 +193,7 @@ function checkConnections(steps, fields) {
  */
 export function validateDraft(body) {
   const fields = {}
-  // The number of the draft the editor loaded (specs/006 research R14).
-  const draftVersionNumber = body?.draftVersionNumber
-  if (!Number.isInteger(draftVersionNumber) || draftVersionNumber < 1) fields.draftVersionNumber = MESSAGES.draftVersionNumber
+  const draftVersionNumber = checkDraftVersionNumber(body, fields)
   const { name, description } = checkCourseFields(body, fields)
   const raw = body?.steps
   let steps = []

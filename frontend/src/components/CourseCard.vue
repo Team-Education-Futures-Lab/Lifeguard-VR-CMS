@@ -1,23 +1,31 @@
 <script setup>
 // The card of one course (specs/015 contracts/ui.md § Kaart): thumbnail with name and origin, the
-// logo of the owner, the Quest status (slot) and the description. The same card for an own course,
+// logo of the owner, the status (slots) and the description. The same card for an own course,
 // an own copy and a taken-over course; it knows nothing of the page it is on (FR-007), so the
-// course library and the editor can use it later. `card` comes from lib/courseCard.js.
+// course library and the editor can use it later. `card` comes from lib/courseCard.js. With `save` the
+// name and description are changed on the card itself (specs/024 US5).
 import { computed, ref, useId, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { defaultStyle } from '../config/defaultStyle'
 import { countsText } from '../lib/courseCard'
+import { ownerFilterLabel } from '../lib/origin'
 import Icon from './Icon.vue'
+import InlineTextField from './InlineTextField.vue'
 import VideoModePill from './VideoModePill.vue'
+
+const NAME_MAX = 255
+const DESCRIPTION_MAX = 1000
 
 const props = defineProps({
   card: { type: Object, required: true },
-  // A link for the main action (own course: the editor); without it the card emits `open`.
+  // A link for the main action (own course: the editor), on the picture; without it the card emits `open`.
   to: { type: [String, Object], default: null },
+  // (changes) => Promise; only the changed text is in `changes`. Without it the texts are only shown.
+  save: { type: Function, default: null },
   // The name of the owner in the origin filters the list on that organisation (specs/016 FR-014, FR-018).
   ownerFilter: { type: Boolean, default: false },
 })
-const emit = defineEmits(['open', 'filter-owner'])
+const emit = defineEmits(['open', 'filter-owner', 'editing'])
 const router = useRouter()
 
 const descriptionId = useId()
@@ -35,9 +43,20 @@ const logoSrc = computed(() => (logoFailed.value ? defaultStyle.logoUrl : props.
 
 /**
  * A click anywhere on the card does what the main element does (research R6). Clicks on a link
- * or button (the main element itself, the delete button) are left to that element.
+ * or button (the main element itself, the delete button) are left to that element, and all clicks
+ * on the availability, its menu included, stay there (specs/024 FR-012). So do clicks in a text that
+ * is being changed; a click next to it only closes it.
  */
+const open = { name: false, description: false }
+const isEditing = () => open.name || open.description
+let closesText = false
+const onMouseDown = () => (closesText = isEditing())
+function onEditing(field, now) {
+  open[field] = now
+  emit('editing', isEditing())
+}
 function onCardClick(event) {
+  if (closesText) return void (closesText = false)
   if (event.target.closest('a, button, input, select, textarea')) return
   if (props.to) router.push(props.to)
   else emit('open')
@@ -45,28 +64,45 @@ function onCardClick(event) {
 </script>
 
 <template>
-  <article class="course-card" :data-kind="card.kind" @click="onCardClick">
+  <article class="course-card" :data-kind="card.kind" @mousedown.capture="onMouseDown" @click="onCardClick">
     <div class="cc-media">
-      <img v-if="showThumbnail" class="cc-thumb" :src="card.thumbnailUrl" alt="" loading="lazy" @error="thumbnailFailed = true" />
-      <span v-else class="cc-thumb cc-placeholder" data-test="thumbnail-placeholder" aria-hidden="true"><Icon name="film" :size="22" /></span>
+      <component :is="to ? RouterLink : 'span'" v-bind="to ? { to, class: 'cc-open', title: 'Openen', 'aria-label': `${card.name} openen` } : {}">
+        <img v-if="showThumbnail" class="cc-thumb" :src="card.thumbnailUrl" alt="" loading="lazy" draggable="false" @error="thumbnailFailed = true" />
+        <span v-else class="cc-thumb cc-placeholder" data-test="thumbnail-placeholder" aria-hidden="true"><Icon name="film" :size="22" /></span>
+      </component>
       <div class="cc-head">
       <span class="cc-title">
-        <RouterLink v-if="to" :to="to" class="cc-main" :title="card.name" :aria-describedby="descriptionId">{{ card.name }}</RouterLink>
+        <InlineTextField
+          v-if="save"
+          class="cc-name"
+          field="name"
+          :value="card.name"
+          :max="NAME_MAX"
+          :label="`Naam van ${card.name}`"
+          :save="(name) => save({ name })"
+          required
+          quiet
+          @click.stop
+          @editing="onEditing('name', $event)"
+        />
         <button v-else type="button" class="cc-main" :title="card.name" :aria-describedby="descriptionId" @click="emit('open')">{{ card.name }}</button>
       </span>
-      <span class="cc-tags">
-      <span class="cc-origin" :title="card.origin">
+      <span v-if="card.origin || card.videoMode" class="cc-tags">
+      <span v-if="card.origin" class="cc-origin" :title="card.origin">
         <Icon :name="card.icon" :size="18" aria-hidden="true" />
         <button
           v-if="canFilterOwner"
           type="button"
           class="cc-origin-filter"
-          :title="`Alleen cursussen van ${card.owner.name} tonen`"
+          :aria-label="ownerFilterLabel(card.originMeaning, card.owner.name)"
           @click="emit('filter-owner', card.owner)"
         >
           <span class="cc-origin-text" :data-test="originTest">{{ card.origin }}</span>
         </button>
-        <span v-else class="cc-origin-text" :data-test="originTest">{{ card.origin }}</span>
+        <template v-else>
+          <span class="sr-only">{{ `${card.originMeaning} ` }}</span>
+          <span class="cc-origin-text" :data-test="originTest">{{ card.origin }}</span>
+        </template>
       </span>
       <VideoModePill :mode="card.videoMode" />
       </span>
@@ -77,18 +113,30 @@ function onCardClick(event) {
       <img :src="logoSrc" :alt="card.logoAlt" loading="lazy" data-test="owner-logo" @error="logoFailed = true" />
     </div>
 
+    <!-- Availability, labels and the counts; only the labels can be cut off (specs/024 research R6). -->
     <div class="cc-status">
-      <slot name="status" />
-      <span class="cc-meta">
-        <span data-test="course-counts">{{ counts }}</span>
-        <slot name="meta" />
-      </span>
+      <div v-if="$slots.availability" class="cc-availability" @click.stop><slot name="availability" /></div>
+      <div v-if="$slots.status" class="cc-labels" data-test="course-labels"><slot name="status" /></div>
+      <span class="cc-counts" data-test="course-counts">{{ counts }}</span>
     </div>
 
     <div class="cc-description">
-      <p :id="descriptionId" class="cc-text" :title="card.description || undefined" data-test="course-description-text">{{ card.description }}</p>
-      <!-- The full text when the card has keyboard focus (contracts/ui.md § Toegankelijkheid). -->
-      <span v-if="card.description" class="cc-tip" aria-hidden="true">{{ card.description }}</span>
+      <InlineTextField
+        v-if="save"
+        class="cc-edit-text"
+        field="description"
+        :value="card.description"
+        :max="DESCRIPTION_MAX"
+        :label="`Beschrijving van ${card.name}`"
+        :save="(description) => save({ description })"
+        placeholder="Beschrijving toevoegen"
+        multiline
+        required
+        quiet
+        @click.stop
+        @editing="onEditing('description', $event)"
+      />
+      <p v-else :id="descriptionId" class="cc-text" data-test="course-description-text">{{ card.description }}</p>
     </div>
 
     <div class="cc-actions"><slot name="actions" /></div>
@@ -96,14 +144,15 @@ function onCardClick(event) {
 </template>
 
 <style scoped>
-/* Wide: four parts next to each other, every card exactly as high (research R7, SC-001). */
+/* Wide: four parts next to each other. Every card is as high, only a long description, which is
+   always shown in full, makes it higher (specs/024 FR-021). */
 .course-card {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(300px, 1.5fr) 64px minmax(190px, 1fr) minmax(220px, 1.2fr) 36px;
+  grid-template-columns: minmax(264px, 1.3fr) 64px minmax(190px, 0.8fr) minmax(188px, 1.8fr) 36px;
   column-gap: 20px;
   align-items: center;
-  height: 150px;
+  min-height: 164px;
   padding: 12px 12px 12px 16px;
   cursor: pointer;
 }
@@ -141,10 +190,16 @@ function onCardClick(event) {
   text-align: left;
   cursor: pointer;
 }
-.cc-main:focus-visible { outline: none; }
+.cc-main:focus-visible, .cc-open:focus-visible { outline: none; }
+.cc-open { flex-shrink: 0; }
 .cc-title .cc-main { color: var(--brand-text); font-size: 1rem; }
+/* A text that can be changed looks the same as one that cannot. */
+.cc-title .cc-name { --line: 1.5em; height: auto; color: var(--brand-text); font-size: 1rem; font-weight: 600; }
+.cc-description .cc-edit-text { --line: 1.5em; --lines: none; height: auto; color: var(--muted); font-size: 0.85rem; }
+.cc-edit-text :deep(.input) { max-height: none; }
 
 .cc-origin {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -192,16 +247,22 @@ function onCardClick(event) {
 .cc-logo img { max-width: 52px; max-height: 40px; width: auto; height: auto; object-fit: contain; display: block; }
 
 .cc-status {
-  display: grid;
-  gap: 3px;
-  justify-items: start;
-  align-content: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  justify-content: center;
   min-width: 0;
   max-height: 100%;
-  overflow: hidden;
   font-size: 0.85rem;
 }
-.cc-meta { display: flex; flex-wrap: wrap; column-gap: 6px; font-size: 0.8rem; color: var(--muted); }
+/* Never cut off: the menu opens below the button. */
+.cc-availability { flex-shrink: 0; }
+.cc-labels { display: grid; gap: 2px; justify-items: start; min-width: 0; max-width: 100%; min-height: 0; overflow: hidden; line-height: 1.35; }
+.cc-labels:empty { display: none; }
+.cc-counts { flex-shrink: 0; font-size: 0.8rem; color: var(--muted); }
+/* Straight below the text of the status, which has a dot in front (5 + 7 + 6 px, PublicationStatus). */
+:is([data-kind='own'], [data-kind='copy']) .cc-counts { padding-left: 18px; }
 
 .cc-description {
   position: relative;
@@ -214,33 +275,14 @@ function onCardClick(event) {
   margin: 0;
   font-size: 0.85rem;
   color: var(--muted);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  overflow: hidden;
-}
-.cc-tip {
-  display: none;
-  position: absolute;
-  z-index: 5;
-  left: -8px;
-  right: -8px;
-  bottom: calc(100% + 6px);
-  padding: 8px 10px;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r);
-  box-shadow: var(--shadow-lg);
-  font-size: 0.85rem;
+  overflow-wrap: anywhere;
   white-space: pre-line;
 }
-.course-card:has(.cc-main:focus-visible) {
+.course-card:has(:is(.cc-main, .cc-open):focus-visible) {
   outline: 2px solid var(--brand);
   outline-offset: -2px;
   border-radius: var(--r-lg);
 }
-.course-card:has(.cc-main:focus-visible) .cc-tip { display: block; }
 
 .cc-actions { display: grid; justify-items: end; align-self: start; }
 /* The delete button: on hover and focus, always on a touch screen (FR-009). */
@@ -261,7 +303,7 @@ function onCardClick(event) {
       'status status'
       'description description';
     row-gap: 8px;
-    height: auto;
+    min-height: 0;
     padding: 12px;
   }
   .cc-media { grid-area: media; }

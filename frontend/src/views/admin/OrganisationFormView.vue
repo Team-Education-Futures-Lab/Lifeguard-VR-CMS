@@ -4,6 +4,8 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../../api/client'
 import { toast } from '../../lib/ui'
+import HandoverWarning from '../../components/HandoverWarning.vue'
+import PasswordInput from '../../components/PasswordInput.vue'
 
 const props = defineProps({ id: { type: String, default: null } })
 const router = useRouter()
@@ -77,6 +79,7 @@ async function save() {
 
 // Password reset (edit mode only); running sessions stay valid (FR-010).
 const newPassword = ref('')
+const newPasswordVisible = ref(false)
 const passwordError = ref('')
 async function resetPassword() {
   passwordError.value = ''
@@ -84,6 +87,7 @@ async function resetPassword() {
   try {
     await api(`/api/admin/organisations/${props.id}/password`, { method: 'PUT', body: { password: newPassword.value } })
     newPassword.value = ''
+    newPasswordVisible.value = false
     toast('Nieuw wachtwoord ingesteld')
   } catch (e) {
     passwordError.value = e.fields?.password ?? e.message
@@ -129,12 +133,14 @@ const codeChanged = computed(
 
       <div v-if="!isEdit" class="field">
         <label for="org-password">Wachtwoord</label>
-        <input id="org-password" v-model="form.password" type="password" class="input" :class="{ invalid: fieldErrors.password }" autocomplete="new-password" required />
+        <PasswordInput id="org-password" v-model="form.password" :invalid="Boolean(fieldErrors.password)" required />
         <span v-if="fieldErrors.password" class="hint err">{{ fieldErrors.password }}</span>
-        <span v-else class="hint">Minimaal 10 tekens. Geef de code en het wachtwoord zelf door aan de organisatie.</span>
+        <span v-else class="hint">Minimaal 10 tekens.</span>
       </div>
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <!-- An existing organisation has it only at the password (specs/026 FR-041). -->
+      <HandoverWarning v-if="!isEdit" />
       <div class="buttons">
         <button class="btn btn-primary" :disabled="busy">{{ isEdit ? 'Opslaan' : 'Aanmaken' }}</button>
         <RouterLink to="/admin" class="btn btn-ghost">Annuleren</RouterLink>
@@ -146,10 +152,11 @@ const codeChanged = computed(
       <p class="muted">Ingelogde docenten blijven ingelogd; het nieuwe wachtwoord geldt bij de volgende keer inloggen.</p>
       <div class="field">
         <label for="org-new-password">Nieuw wachtwoord</label>
-        <input id="org-new-password" v-model="newPassword" type="password" class="input" :class="{ invalid: passwordError }" autocomplete="new-password" required />
+        <PasswordInput id="org-new-password" v-model="newPassword" v-model:visible="newPasswordVisible" :invalid="Boolean(passwordError)" required />
         <span v-if="passwordError" class="hint err">{{ passwordError }}</span>
         <span v-else class="hint">Minimaal 10 tekens.</span>
       </div>
+      <HandoverWarning />
       <div><button class="btn" :disabled="busy">Wachtwoord instellen</button></div>
     </form>
   </div>

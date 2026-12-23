@@ -1,37 +1,58 @@
 <script setup>
-// Upload indicator (FR-006a, FR-006d, contracts/ui.md). A small round button with the upload
-// icon and the overall progress as a ring: always on /videos, elsewhere only while uploads are
-// listed. It stays collapsed when uploads start and progress. On /videos it opens by itself for
-// events the teacher must notice (finished, error or rejection, lost connection) and collapses
-// again after 4 seconds. A click opens the list, or the file picker when nothing is listed.
+// The uploads of this tab (specs/002 FR-006a, FR-006d, specs/023 research R5, specs/026 research R7): a
+// small round button with the overall progress as a ring, and a window with a row for each upload, also
+// the ones that succeeded. The button only shows or hides the window. It is always on /videos, and
+// elsewhere while an upload did not succeed or the window is open. The window opens by itself when the
+// user adds videos and when an upload fails, and closes by itself 5 seconds after every upload
+// succeeded, unless the user used the button meanwhile. It is below the layer of a dialog, so it never
+// covers "Video toevoegen".
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { formatSize } from '../lib/format'
-import { TEXT, useUploads } from '../stores/uploads'
+import { statusText } from '../lib/uploadStatus'
+import { useUploads } from '../stores/uploads'
 import Icon from './Icon.vue'
+import UploadRows from './UploadRows.vue'
 
-const AUTO_COLLAPSE_MS = 4000
+const DONE_CLOSE_MS = 5000
 // A little longer than the CSS animation, so it is removed even without an animationend event.
 const DROP_MS = 900
 
 const uploads = useUploads()
 const route = useRoute()
 
-const onVideosPage = computed(() => route?.path === '/videos')
-const visible = computed(() => onVideosPage.value || uploads.items.length > 0)
+const open = ref(false)
+const visible = computed(() => route?.path === '/videos' || open.value || uploads.items.some((i) => i.state !== 'done'))
 
-const autoOpen = ref(false)
-const pinnedOpen = ref(false)
-const expanded = computed(() => uploads.items.length > 0 && (pinnedOpen.value || autoOpen.value))
-let collapseTimer = null
+const panel = ref(null)
+const circle = ref(null)
 
+let closeTimer = null
+
+/** Closes the window; a focus inside it goes to the round button. */
+function close() {
+  clearTimeout(closeTimer)
+  const hadFocus = panel.value?.contains(document.activeElement)
+  open.value = false
+  if (hadFocus) circle.value?.focus()
+}
+
+// An upload that was waiting and starts by itself does not open it: the user may have closed it.
+watch([() => uploads.addedByUserCount, () => uploads.failedCount], () => (open.value = true))
+watch(() => uploads.items.length === 0, (empty) => empty && close(), { flush: 'sync' })
+
+const allDone = computed(() => uploads.items.length > 0 && uploads.items.every((i) => i.state === 'done'))
+watch(allDone, (done) => {
+  clearTimeout(closeTimer)
+  if (done) closeTimer = setTimeout(close, DONE_CLOSE_MS)
+})
+
+// Read out another state, not every percent.
+const announcement = ref('')
 watch(
-  () => uploads.noticeCount,
-  () => {
-    if (!onVideosPage.value) return
-    autoOpen.value = true
-    clearTimeout(collapseTimer)
-    collapseTimer = setTimeout(() => (autoOpen.value = false), AUTO_COLLAPSE_MS)
+  () => new Map(uploads.items.map((i) => [i.id, i.state])),
+  (states, before) => {
+    const changed = uploads.items.filter((i) => before.get(i.id) !== states.get(i.id))
+    if (changed.length) announcement.value = changed.map((i) => `${i.name}: ${i.state === 'uploading' ? 'uploaden is bezig' : statusText(i)}`).join('. ')
   },
 )
 
@@ -53,83 +74,41 @@ watch(
 )
 
 onBeforeUnmount(() => {
-  clearTimeout(collapseTimer)
+  clearTimeout(closeTimer)
   clearTimeout(dropTimer)
 })
 
 function onClick() {
-  if (uploads.items.length === 0) {
-    uploads.openFilePicker()
-    return
-  }
-  if (expanded.value) {
-    pinnedOpen.value = false
-    autoOpen.value = false
-    clearTimeout(collapseTimer)
-  } else {
-    pinnedOpen.value = true
-  }
+  clearTimeout(closeTimer)
+  open.value = !open.value
 }
 
 const label = computed(() => {
-  if (uploads.items.length === 0) return 'Video toevoegen'
-  return expanded.value ? 'Uploads verbergen' : `Uploads tonen (${summary.value})`
+  if (open.value) return 'Uploads verbergen'
+  return uploads.hasActive ? `Uploads tonen (${summary.value})` : 'Uploads tonen'
 })
 const summary = computed(() => `Uploaden: ${uploads.running.length} bezig, ${uploads.waiting.length} wachtend`)
 const ringPercent = computed(() => Math.round(uploads.overallProgress * 100))
 const hasProblem = computed(() => uploads.items.some((i) => ['rejected', 'expired'].includes(i.state)))
-
-function percent(item) {
-  return item.bytesTotal > 0 ? Math.floor((item.bytesUploaded / item.bytesTotal) * 100) : 0
-}
-
-function statusText(item) {
-  switch (item.state) {
-    case 'queued':
-      return 'Wacht…'
-    case 'uploading':
-      return `${percent(item)}% (${formatSize(item.bytesUploaded)} van ${formatSize(item.bytesTotal)})`
-    case 'retrying':
-      return 'Verbinding verbroken, opnieuw proberen…'
-    case 'verifying':
-      return 'Video wordt gecontroleerd…'
-    case 'done':
-      return 'Toegevoegd aan de bibliotheek'
-    case 'expired':
-      return TEXT.expired
-    default:
-      return item.message
-  }
-}
 </script>
 
 <template>
-  <section v-if="visible" class="uploads" aria-label="Uploads" aria-live="polite">
-    <div v-if="expanded" class="panel" data-test="panel">
-      <p class="summary">{{ summary }}</p>
-      <ul class="list">
-        <li v-for="item in uploads.items" :key="item.id" class="row" :class="item.state">
-          <div class="line">
-            <span class="name" :title="item.fileName">{{ item.name }}</span>
-            <span v-if="item.resumed && ['uploading', 'retrying'].includes(item.state)" class="tag">Hervat</span>
-          </div>
-          <div v-if="['uploading', 'retrying'].includes(item.state)" class="bar" role="progressbar" :aria-valuenow="percent(item)" aria-valuemin="0" aria-valuemax="100">
-            <span :style="{ width: percent(item) + '%' }"></span>
-          </div>
-          <div class="line">
-            <span class="status">{{ statusText(item) }}</span>
-            <button v-if="item.state === 'queued'" class="link" @click="uploads.cancel(item.id)">Verwijderen uit wachtrij</button>
-            <button v-else-if="['uploading', 'retrying'].includes(item.state)" class="link" @click="uploads.cancel(item.id)">Annuleren</button>
-            <button v-else-if="item.state !== 'verifying'" class="link" @click="uploads.dismiss(item.id)">Sluiten</button>
-          </div>
-        </li>
-      </ul>
+  <p class="sr-only" role="status" data-test="upload-status">{{ announcement }}</p>
+  <section v-if="visible" class="uploads" aria-label="Uploads" data-test="uploads">
+    <div v-if="open" ref="panel" class="panel" data-test="panel">
+      <div class="panel-head">
+        <h2>Uploads</h2>
+        <button type="button" class="btn btn-sm btn-ghost" title="Uploads verbergen" data-test="close-panel" @click="close">Sluiten</button>
+      </div>
+      <ul v-if="uploads.items.length" class="list"><UploadRows :items="uploads.items" /></ul>
+      <p v-else class="empty muted small" data-test="uploads-empty">Nog geen uploads. Wat je in dit tabblad uploadt, zie je hier terug.</p>
     </div>
     <button
+      ref="circle"
       class="circle"
       :class="{ problem: hasProblem }"
       :style="{ '--progress': ringPercent + '%' }"
-      :aria-expanded="uploads.items.length > 0 ? expanded : undefined"
+      :aria-expanded="open"
       :aria-label="label"
       :title="label"
       data-test="circle"
@@ -175,6 +154,7 @@ function statusText(item) {
   color: var(--brand-text);
 }
 .panel {
+  display: grid;
   width: min(380px, calc(100vw - 32px));
   background: var(--surface);
   border: 1px solid var(--line);
@@ -182,20 +162,11 @@ function statusText(item) {
   box-shadow: var(--shadow-lg);
   overflow: hidden;
 }
-.summary { margin: 0; padding: 10px 14px; background: var(--surface-2); font-weight: 500; }
-.list { list-style: none; margin: 0; padding: 4px 0; max-height: 50vh; overflow-y: auto; }
-.row { display: grid; gap: 4px; padding: 8px 14px; border-top: 1px solid var(--line); }
-.row:first-child { border-top: 0; }
-.line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
-.name { font-weight: 500; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.status { font-size: 0.82rem; color: var(--muted); }
-.rejected .status, .expired .status { color: var(--err); }
-.done .status { color: var(--ok); }
-.tag { font-size: 0.75rem; padding: 1px 6px; border-radius: var(--r-sm); background: var(--brand-soft); color: var(--brand-text); }
-.bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.bar span { display: block; height: 100%; background: var(--brand); transition: width 0.2s; }
-.link { border: 0; background: none; padding: 0; color: var(--brand-text); font: inherit; font-size: 0.82rem; cursor: pointer; white-space: nowrap; }
-.link:hover { text-decoration: underline; }
+.panel-head { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; background: var(--surface-2); }
+.panel-head h2 { font-size: 0.95rem; }
+.panel-head .btn { margin-left: auto; }
+.list { list-style: none; margin: 0; padding: 6px; display: grid; gap: 4px; max-height: 50vh; overflow-y: auto; }
+.empty { padding: 14px; }
 .drop {
   position: absolute;
   left: 50%;

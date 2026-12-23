@@ -1,9 +1,9 @@
 import { db } from '../../db/knex.js'
-import { courseIncomplete, courseNotLive, draftReplaced, notFound, sharedVideosWarning, validationError } from '../../lib/errors.js'
+import { courseIncomplete, draftReplaced, notFound, sharedVideosWarning, validationError } from '../../lib/errors.js'
 import { withDeadlockRetry } from '../../lib/deadlockRetry.js'
 import { checkCourse } from '../../lib/courseCheck.js'
 import { sameContent } from '../../lib/courseContent.js'
-import { MESSAGES, validateCourseFields, validateDraft } from '../../lib/courseDraft.js'
+import { MESSAGES, validateCourseFields, validateDetails, validateDraft } from '../../lib/courseDraft.js'
 import { sharedVideosWarning as videosToConfirm } from '../../lib/courseSharing.js'
 import { parseOrganisationIds, validateAccessOrganisations, validateVisibility } from '../../lib/videoChoices.js'
 import { MIXED_VIDEO_MODES_MESSAGE, versionVideoMode } from '../../lib/videoMode.js'
@@ -336,7 +336,7 @@ async function saveConnections(trx, steps, stepIds, answerIds) {
 }
 
 /**
- * "Opslaan als concept": all or nothing (FR-009). Returns the saved draft document. Saves of
+ * "Opslaan": all or nothing (FR-009). Returns the saved draft document. Saves of
  * different courses can deadlock on the foreign-key index of CourseStep.nextCourseStepId; the whole
  * transaction is then run again (lib/deadlockRetry.js).
  */
@@ -405,6 +405,23 @@ function saveDraftTransaction(courseId, organisationId, draft) {
     await repo.updateDraftFields(trx, course.versionId, draft)
     await repo.touchCourse(trx, course.id)
   })
+}
+
+/**
+ * Stores only the title and description of the draft (specs/021 research R1): the steps, the
+ * availability and the live version stay as they are. Returns the draft document.
+ */
+export async function saveDetails(courseId, organisationId, body) {
+  const details = validateDetails(body)
+  await withDeadlockRetry(() =>
+    db.transaction(async (trx) => {
+      const course = await lockDraft(courseId, organisationId, trx)
+      if (!course || course.versionNumber !== details.draftVersionNumber) throw draftReplaced()
+      await repo.updateDraftFields(trx, course.versionId, details)
+      await repo.touchCourse(trx, course.id)
+    }),
+  )
+  return getDraft(courseId, organisationId)
 }
 
 /** The content of a version for sameContent (research R4). */
@@ -555,9 +572,10 @@ async function checkSharingWarning(trx, { ownerId, before, after, contentVersion
 }
 
 /**
- * "Beschikbaarheid wijzigen" (specs/009 FR-006, research R9): who sees a live course in the course
- * library, without publishing again. Versions, status and Course.updatedAt stay. Returns the draft
- * document.
+ * "Beschikbaarheid wijzigen" (specs/009 FR-006, research R9): who sees a course in the course library,
+ * without publishing again. Versions, status and Course.updatedAt stay. Returns the draft document.
+ * Also for a course without a live version (specs/020 FR-016): nobody else sees it until it is
+ * published, so the warning about restricted videos comes then, from publishCourse.
  */
 export async function changeAvailability(courseId, organisationId, body = {}) {
   const choices = parseSharingChoices(body, { required: true })
@@ -566,15 +584,16 @@ export async function changeAvailability(courseId, organisationId, body = {}) {
       const course = await lockCurrentDraft(courseId, organisationId, trx)
       const chosen = await resolveAvailability(choices, course, organisationId, trx)
       const live = (await repo.liveVersions([course.id], trx)).get(course.id)
-      if (!live) throw courseNotLive()
-      await checkSharingWarning(trx, {
-        ownerId: organisationId,
-        before: { live: true, ...chosen.current },
-        after: { live: true, ...chosen.next },
-        contentVersionId: live.id,
-        previousVersionId: live.id,
-        acknowledgedVideoIds: choices.acknowledgedVideoIds,
-      })
+      if (live) {
+        await checkSharingWarning(trx, {
+          ownerId: organisationId,
+          before: { live: true, ...chosen.current },
+          after: { live: true, ...chosen.next },
+          contentVersionId: live.id,
+          previousVersionId: live.id,
+          acknowledgedVideoIds: choices.acknowledgedVideoIds,
+        })
+      }
       await repo.setCourseAvailability(trx, course.id, chosen.next)
       return getDraft(course.id, organisationId, trx)
     }),

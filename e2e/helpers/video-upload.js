@@ -85,7 +85,7 @@ export async function startHalfUpload(page, fileName = 'valid-512x256.mp4') {
 
   await page.goto('/videos');
   await page.locator('[data-test="file-input"]').setInputFiles([file]);
-  await page.getByRole('dialog').getByRole('button', { name: 'Uploaden' }).click();
+  await uploadSteps(page, [{}]);
   await firstCut;
 
   return { percent, resume: () => (cut = false) };
@@ -93,6 +93,12 @@ export async function startHalfUpload(page, fileName = 'valid-512x256.mp4') {
 
 /** De kaart van één video in de lijst van /videos, gevonden op (unieke) naam. */
 export const card = (page, name) => page.locator('[data-test="video"]').filter({ hasText: name });
+
+/**
+ * De kaarten van eigen video's. Andere tests draaien tegelijk en kunnen een publieke video hebben, dus tel nooit
+ * alle kaarten.
+ */
+export const ownCards = (page) => page.locator('[data-test="video"]').filter({ has: page.locator('[data-test="delete"]') });
 
 /**
  * Een nieuwe pagina in een eigen browsercontext, ingelogd als deze organisatie (via de API, zonder het inlogscherm),
@@ -104,20 +110,62 @@ export async function openLibraryAs(t, browser, org) {
   return page;
 }
 
+/** Het venster "Video toevoegen", met één stap per video (spec 023). */
+export const uploadDialog = (page) => page.getByRole('dialog', { name: 'Video toevoegen' });
+
 /**
- * Uploadt één of meer video's in één keer vanaf /videos: [{ file, name, visibility, organisation? }].
+ * Vult de stap in die nu in het venster "Video toevoegen" staat: { name?, description?, visibility?, organisation? }.
  * `visibility` is 'public', 'selective' of 'private'; bij 'selective' geef je `organisation` (de naam van de
- * gekozen organisatie) mee. Wacht tot de kaarten van alle video's in de lijst staan (en niet op de tekst in het
- * uploadvenster), want pas dan zijn de video's echt klaar.
+ * gekozen organisatie) mee. Wat je weglaat, blijft staan zoals het venster het voorstelt.
+ */
+export async function fillStep(page, { name, description, visibility, organisation }) {
+  const dialog = uploadDialog(page);
+  if (name) await dialog.locator('[data-test="entry-name"]').fill(name);
+  if (description) await dialog.locator('[data-test="description"]').fill(description);
+  if (visibility) {
+    await dialog.locator('[data-test="availability-button"]').click();
+    await dialog.locator(`[data-test="pick-${visibility}"]`).click();
+  }
+  if (organisation) await dialog.getByLabel(organisation, { exact: true }).check();
+}
+
+/** Loopt alle stappen van het geopende venster door: invullen en "Uploaden", tot het venster dicht is. */
+export async function uploadSteps(page, videos) {
+  const dialog = uploadDialog(page);
+  for (const [i, v] of videos.entries()) {
+    if (videos.length > 1) await expect(dialog.locator('[data-test="step"]')).toHaveText(`${i + 1} van ${videos.length}`);
+    await fillStep(page, v);
+    await dialog.locator('[data-test="upload-start"]').click();
+  }
+  await expect(dialog).toHaveCount(0);
+}
+
+/**
+ * Uploadt één of meer video's vanaf /videos: [{ file, name, visibility, organisation? }] (zie fillStep). Wacht tot
+ * de kaarten van alle video's in de lijst staan (en niet op de tekst in het voortgangsvenster), want pas dan zijn
+ * de video's echt klaar.
  */
 export async function uploadVideos(page, videos) {
   await page.locator('[data-test="file-input"]').setInputFiles(videos.map((v) => videoFixture(v.file)));
-  for (const [i, v] of videos.entries()) {
-    const entry = page.locator('[data-test="entry"]').nth(i);
-    await entry.getByLabel('Naam').fill(v.name);
-    await entry.locator(`[data-test="visibility-${v.visibility}"]`).check();
-    if (v.organisation) await entry.getByLabel(v.organisation, { exact: true }).check();
-  }
-  await page.getByRole('dialog').getByRole('button', { name: 'Uploaden' }).click();
+  await uploadSteps(page, videos);
   for (const v of videos) await expect(card(page, v.name)).toBeVisible({ timeout: 30_000 });
 }
+
+/** Past een tekst aan op de kaart van een video (spec 023): `field` is 'name' of 'description'. */
+export async function editOnCard(page, name, field, text) {
+  await card(page, name).locator(`[data-test="edit-${field}"]`).click();
+  // Tijdens het typen staat de naam niet als tekst op de kaart; er is steeds maar één veld open.
+  const input = page.locator(`[data-test="${field}-input"]`);
+  await input.fill(text);
+  await input.blur();
+}
+
+/** Kiest op de kaart van een video een beschikbaarheid: 'private', 'selective' of 'public' (spec 023). */
+export async function pickOnCard(page, name, value) {
+  await card(page, name).locator('[data-test="availability-button"]').click();
+  await card(page, name).locator(`[data-test="pick-${value}"]`).click();
+}
+
+/** De beschikbaarheid op de kaart. Bij de beheerder staat alleen het icoon er, dus telt de naam voor schermlezers. */
+export const expectAvailability = (page, name, label) =>
+  expect(card(page, name).locator('[data-test="availability-button"]')).toHaveAccessibleName(new RegExp(`: ${label}, wijzigen$`));

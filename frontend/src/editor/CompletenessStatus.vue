@@ -1,9 +1,9 @@
 <script setup>
-// The course-level result of the completeness check in the editor bar (specs/005 FR-023):
-// "n nog te doen" with the messages grouped per type, or "Cursus is compleet". Orange, or red once
-// a message was there at a click on "Opslaan als concept" (FR-022a). It never blocks saving.
-// The grouped list itself is IssueGroups, shared with the dialog "Nog niet klaar om te publiceren"
-// (specs/006 verbeterronde V1).
+// The course-level result of the completeness check in the editor bar (specs/005 FR-023, specs/020
+// US5): a check mark when the course is complete, otherwise a red circle with the number of open
+// messages. The circle opens the messages grouped per type; it never blocks saving. The number and
+// the name say it too, not only the colour (specs/020 FR-030). The grouped list itself is
+// IssueGroups, shared with the dialog "Nog niet klaar om te publiceren" (specs/006 V1).
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useEditor } from './context'
 import Icon from '../components/Icon.vue'
@@ -12,9 +12,10 @@ import IssueGroups from './IssueGroups.vue'
 const ed = useEditor()
 const open = ref(false)
 const root = ref(null)
+const button = ref(null)
 const issues = computed(() => ed.issues.issues)
-const anyFlagged = computed(() => issues.value.some((issue) => ed.isFlagged(issue)))
-const label = computed(() => `${issues.value.length} nog te doen`)
+const count = computed(() => (issues.value.length > 99 ? '99+' : String(issues.value.length)))
+const name = computed(() => `${issues.value.length} ${issues.value.length === 1 ? 'punt' : 'punten'} nog te doen`)
 
 /** Brings the step of a message into view; course-level messages show the whole canvas. */
 function pick(issue) {
@@ -23,32 +24,67 @@ function pick(issue) {
   else ed.focusRequest = { id: null, t: Date.now() }
 }
 const close = (e) => root.value && !root.value.contains(e.target) && (open.value = false)
-onMounted(() => window.addEventListener('mousedown', close))
-onBeforeUnmount(() => window.removeEventListener('mousedown', close))
+function onKey(e) {
+  if (e.key !== 'Escape' || !open.value) return
+  open.value = false
+  button.value?.focus()
+}
+onMounted(() => {
+  window.addEventListener('mousedown', close)
+  window.addEventListener('keydown', onKey)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('mousedown', close)
+  window.removeEventListener('keydown', onKey)
+})
 </script>
 
 <template>
-  <!-- Always as wide and high as the widest state, so a change never moves the bar (specs/018 FR-006). -->
-  <div class="completeness stack-labels">
-    <span v-if="!issues.length" class="complete" data-test="complete"><Icon name="check" :size="15" />Cursus is compleet</span>
+  <!-- One fixed size for both states, so a change never moves the bar (specs/018 FR-006). -->
+  <div class="completeness">
+    <span v-if="!issues.length" class="complete" data-test="complete" role="img" title="Cursus is compleet" aria-label="Cursus is compleet">
+      <Icon name="check" :size="20" />
+    </span>
     <div v-else ref="root" class="todo-anchor">
-      <button class="btn btn-ghost todo-btn" :class="{ flagged: anyFlagged }" data-test="todo" @click="open = !open">{{ label }}</button>
+      <button ref="button" class="todo-btn" data-test="todo" :title="name" :aria-label="name" :aria-expanded="open" @click="open = !open">
+        <span class="count">{{ count }}</span>
+      </button>
       <div v-if="open" class="pop" data-test="todo-list">
-        <p class="muted small">Nog te doen voordat de cursus af is. Opslaan als concept kan altijd.</p>
         <IssueGroups :issues="issues" @pick="pick" />
       </div>
     </div>
-    <span class="complete stack-ghost" aria-hidden="true" data-label="Cursus is compleet"><Icon name="check" :size="15" /></span>
-    <span class="btn btn-ghost todo-btn stack-ghost" aria-hidden="true" data-label="99 nog te doen"></span>
   </div>
 </template>
 
 <style scoped>
-.completeness { justify-items: end; }
-.complete { display: inline-flex; align-items: center; gap: 6px; height: 36px; color: var(--ok); font-size: 0.9rem; font-weight: 500; padding: 0 6px; }
-.todo-anchor { position: relative; }
-.todo-btn { color: var(--todo); }
-.todo-btn.flagged { color: var(--err); }
+.completeness { width: 42px; height: 36px; }
+.complete { display: grid; place-items: center; width: 100%; height: 100%; color: var(--ok); }
+.todo-anchor { position: relative; height: 100%; }
+.todo-btn {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  cursor: pointer;
+}
+.todo-btn:hover { background: var(--surface-2); }
+.count {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  border-radius: 13px;
+  background: var(--err);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .pop {
   position: absolute;
   top: calc(100% + 6px);

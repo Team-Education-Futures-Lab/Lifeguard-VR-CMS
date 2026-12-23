@@ -28,8 +28,8 @@ onderdeel van dezelfde cursus). Een vraag-onderdeel heeft geen eigen `nextStepId
 
 ## Gewijzigd: `POST /api/organisation/courses`
 
-- `201`: het concept-document met het voorbeeld van FR-028 (zoals hierboven: een startvraag met
-  twee antwoorden, elk naar een eigen video-onderdeel zonder video).
+- `201`: het concept-document met `steps: []` (gewijzigd door spec 025; eerder met een voorbeeld van een startvraag en
+  twee video-onderdelen).
 
 ## Gewijzigd: `PUT /api/organisation/courses/:id`
 

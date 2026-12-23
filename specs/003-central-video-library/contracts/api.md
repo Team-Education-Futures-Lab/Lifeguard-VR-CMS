@@ -95,6 +95,10 @@ Body (minstens één veld):
   - `accessOrganisationIds`: "Kies minstens één organisatie, of kies ‘Alleen eigen
     organisatie’." / "Kies alleen organisaties uit de lijst."
 - `403 not_owner` en `404 not_found` zoals bij `DELETE`.
+- `409 video_in_use_warning` met `organisationCount`: zoveel organisaties die de toegang verliezen,
+  gebruiken de video in een cursus. Er is niets gewijzigd. Hetzelfde verzoek met
+  `acknowledgedOrganisationCount` gaat door (gewijzigd door spec 026, zie
+  [../../026-manual-check-improvements/contracts/api.md](../../026-manual-check-improvements/contracts/api.md)).
 - Bij een andere beschikbaarheid dan `selective` worden alle gekozen organisaties verwijderd
   (FR-007). Alles gebeurt in één transactie.
 

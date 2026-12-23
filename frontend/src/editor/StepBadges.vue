@@ -1,7 +1,7 @@
 <script setup>
 // What a block shows at a glance (specs/005 FR-022): "Start", "Einde" (derived, FR-005) and the
 // first message of the completeness check with a dot: orange "nog te doen", red after a click on
-// "Opslaan als concept" (FR-022a). The number of incoming connections is only a tooltip on the
+// "Opslaan" (FR-022a). The number of incoming connections is only a tooltip on the
 // block (verbeterronde 005, punt 5).
 import { computed } from 'vue'
 import { useEditor } from './context'

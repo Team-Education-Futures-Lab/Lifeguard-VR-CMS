@@ -15,9 +15,14 @@ export function getCourse(id) {
   return api(`/api/organisation/courses/${id}`)
 }
 
-/** "Opslaan als concept": sends the whole draft and returns the saved draft with all ids. */
+/** "Opslaan": sends the whole draft and returns the saved draft with all ids. */
 export function saveCourse(id, draft) {
   return api(`/api/organisation/courses/${id}`, { method: 'PUT', body: draft })
+}
+
+/** Only the title and description of the draft; returns the draft document (specs/021 contracts/api.md). */
+export function saveCourseDetails(id, { draftVersionNumber, name, description }) {
+  return api(`/api/organisation/courses/${id}/details`, { method: 'PUT', body: { draftVersionNumber, name, description } })
 }
 
 export function deleteCourse(id) {
@@ -33,7 +38,7 @@ export function publishCourse(id, choices) {
   return api(`/api/organisation/courses/${id}/publish`, { method: 'POST', body: choices })
 }
 
-/** "Beschikbaarheid wijzigen" of a live course; returns the draft document (specs/009 FR-006). */
+/** "Beschikbaarheid wijzigen" of a course, live or not; returns the draft document (specs/009 FR-006). */
 export function changeCourseAvailability(id, choices) {
   return api(`/api/organisation/courses/${id}/availability`, { method: 'PUT', body: choices })
 }

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
-import { createCompleteCourse, draftSteps, publishCourse, saveCourse } from '../../helpers/course.js';
+import { createCompleteCourse, draftSteps, openCourseMenu, publishCourse, saveCourse } from '../../helpers/course.js';
 import { shareCourse } from '../../helpers/sharing.js';
 import { addReference, copyTakenOverCourse } from '../../helpers/references.js';
 
@@ -14,7 +14,7 @@ test.afterEach(() => t.cleanup());
 
 test('US3: meegekregen video\'s blijven bruikbaar in de kopie', async ({ browser }) => {
   test.setTimeout(180_000);
-  // De video's van A zijn "Alleen eigen organisatie": B mag ze alleen via de cursus gebruiken.
+  // De video's van A staan op Privé: B mag ze alleen via de cursus gebruiken.
   const shared = await createCompleteCourse(t, browser, '011-3');
   await shareCourse(shared.api, shared.course.id, { visibility: 'public' });
   const b = await t.organisation({ name: uniqueName('E2E-011-3-B') });
@@ -25,7 +25,7 @@ test('US3: meegekregen video\'s blijven bruikbaar in de kopie', async ({ browser
   const copyId = await copyTakenOverCourse(page, shared.course.name);
 
   // In de editor (eerst helemaal geladen) geen melding "Video niet meer beschikbaar".
-  await expect(page.locator('[data-test="editor-origin"]')).toHaveAttribute('title', /^Gebaseerd op /);
+  await expect((await openCourseMenu(page)).locator('[data-test="course-menu-origin"]')).toHaveText(shared.org.name);
   await expect(page.getByText('Video niet meer beschikbaar')).toHaveCount(0);
 
   // Onpubliceren, wijzigen en opnieuw publiceren lukt met de meegekregen video's.

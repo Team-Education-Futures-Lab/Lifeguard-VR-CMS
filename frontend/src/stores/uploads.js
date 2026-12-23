@@ -3,26 +3,34 @@ import { computed, ref, watch } from 'vue'
 import * as tus from 'tus-js-client'
 import { ApiError, notifyUnauthorized } from '../api/client'
 import { getUploadSettings } from '../api/videos'
+import { toast } from '../lib/ui'
 import { videoMessage } from '../lib/videoMessages'
 
 // All video uploads of this browser tab (specs/002 research R10, contracts/ui.md). The store
 // lives as long as the app, so uploads keep going while the teacher moves around the CMS
 // (FR-006a). At most `maxParallelUploads` run at the same time; the rest wait (FR-006b).
+// What succeeded stays in the list as the history of this tab, until the user takes the line away, the
+// page is loaded again, or someone logs out (specs/026 FR-022).
+// Every place that adds videos calls `chooseFiles` or `offerFiles`; VideoUploader.vue has the file
+// picker and the window "Video toevoegen" (specs/023 research R1).
 
 // Customer-facing texts (contracts/ui.md), therefore in Dutch.
 export const TEXT = {
   expired: 'Upload onderbroken. Log opnieuw in en kies hetzelfde bestand om verder te gaan.',
   failed: 'Uploaden is mislukt. Kies hetzelfde bestand opnieuw om verder te gaan.',
+  unavailable: 'Uploaden lukt nu niet. Probeer het later opnieuw.',
+  folder: "Dit is een map. Kies de video's in de map zelf.",
 }
 
 // Statuses for which retrying makes no sense: the answer will not change.
 const NO_RETRY = new Set([400, 401, 403, 404, 413, 415, 422, 507])
 const RETRY_DELAYS = [0, 3000, 10000, 30000, 60000]
-// Rejections by the server that also get a centred message (FR-014).
-const SERVER_REJECTION = new Set([400, 413, 415, 422, 507])
 
 const ACTIVE = new Set(['queued', 'uploading', 'retrying', 'verifying'])
 const REQUEST_HEADERS = { 'X-Requested-With': 'cms' }
+
+const FAILED = new Set(['rejected', 'expired'])
+const isMp4 = (file) => /\.mp4$/i.test(file.name)
 
 let nextId = 1
 
@@ -57,16 +65,18 @@ export const useUploads = defineStore('uploads', () => {
   const settings = ref(null)
   // Increases whenever a video was added; the library reloads on change.
   const addedCount = ref(0)
-  // Increases on events the teacher must notice: an upload finished, an error or rejection
-  // (including an expired session) and a lost connection. Only these open the indicator by
-  // itself (FR-006a).
-  const noticeCount = ref(0)
+  // Increase when the user adds videos and when an upload fails, also before anything was sent. Only
+  // these open the progress window by themselves (specs/023 FR-015, FR-018).
+  const addedByUserCount = ref(0)
+  const failedCount = ref(0)
   // Increases whenever an upload actually starts; the indicator plays its drop animation (FR-006d).
   const startedCount = ref(0)
-  // The file picker of the videos page, so the indicator can open it when nothing is listed.
-  let filePicker = null
-  // Server rejections waiting for the centred message (FR-014).
-  const rejections = ref([])
+  // VideoUploader.vue: { choose(), open(files) }.
+  let uploader = null
+  // Files of the last choice that cannot be used: [{ id, fileName, message }] (specs/023 R4).
+  const refusals = ref([])
+  // Whether the window "Video toevoegen" is open; it then shows the refusals itself.
+  const windowOpen = ref(false)
   // Interrupted uploads that this browser remembers (FR-009a).
   const interrupted = ref([])
   // Not reactive: File objects and tus uploads stay out of Vue's proxies.
@@ -89,7 +99,6 @@ export const useUploads = defineStore('uploads', () => {
 
   const find = (id) => items.value.find((i) => i.id === id)
   const update = (id, changes) => Object.assign(find(id) ?? {}, changes)
-  const notice = () => noticeCount.value++
 
   function forget(id) {
     files.delete(id)
@@ -119,7 +128,7 @@ export const useUploads = defineStore('uploads', () => {
         message: '',
         resumed: false,
       }
-      if (!/\.mp4$/i.test(file.name)) {
+      if (!isMp4(file)) {
         Object.assign(item, { state: 'rejected', message: videoMessage('video_unsupported_format', limits) })
       } else if (file.size > limits.maxFileSizeBytes) {
         Object.assign(item, { state: 'rejected', message: videoMessage('video_too_large', limits) })
@@ -127,7 +136,9 @@ export const useUploads = defineStore('uploads', () => {
         files.set(item.id, file)
       }
       items.value.push(item)
+      if (FAILED.has(item.state)) failedCount.value++
     }
+    if (list.length > 0) addedByUserCount.value++
     pump()
   }
 
@@ -141,6 +152,7 @@ export const useUploads = defineStore('uploads', () => {
 
   function finish(id, changes) {
     update(id, changes)
+    if (FAILED.has(changes.state)) failedCount.value++
     forget(id)
     pump()
   }
@@ -167,7 +179,6 @@ export const useUploads = defineStore('uploads', () => {
         const { status } = describeTusError(error)
         if (NO_RETRY.has(status)) return false
         update(id, { state: 'retrying' })
-        notice()
         return true
       },
       onSuccess({ lastResponse }) {
@@ -179,20 +190,15 @@ export const useUploads = defineStore('uploads', () => {
         }
         addedCount.value++
         finish(id, { state: 'done', video, bytesUploaded: item.bytesTotal })
-        notice()
       },
       onError(error) {
         const { status, code, message } = describeTusError(error)
         if (status === 401) {
           finish(id, { state: 'expired', message: TEXT.expired })
-          notice()
           notifyUnauthorized(new ApiError(401, code ?? 'not_authenticated', message ?? TEXT.expired))
           return
         }
-        const text = message ?? TEXT.failed
-        if (SERVER_REJECTION.has(status)) rejections.value.push({ id, name: item.name, fileName: file.name, message: text })
-        finish(id, { state: 'rejected', message: text })
-        notice()
+        finish(id, { state: 'rejected', message: message ?? TEXT.failed })
       },
     })
     tusUploads.set(id, upload)
@@ -223,17 +229,43 @@ export const useUploads = defineStore('uploads', () => {
     pump()
   }
 
-  /** The videos page registers its file picker; returns a function that unregisters it. */
-  function registerFilePicker(open) {
-    filePicker = open
+  /** VideoUploader.vue registers itself; returns a function that unregisters it. */
+  function registerUploader(newUploader) {
+    uploader = newUploader
     return () => {
-      if (filePicker === open) filePicker = null
+      if (uploader === newUploader) uploader = null
     }
   }
 
-  /** Opens the file picker of the videos page, if that page is shown (FR-006a). */
-  function openFilePicker() {
-    filePicker?.()
+  /** Opens the file picker. Directly from the click, or the browser refuses it. */
+  function chooseFiles() {
+    uploader?.choose()
+  }
+
+  /**
+   * Chosen or dropped files: the usable ones go to the window "Video toevoegen", the others become
+   * `refusals`. `folders` are the names of dropped folders.
+   */
+  async function offerFiles(chosen, { folders = [] } = {}) {
+    const list = [...chosen]
+    if (list.length === 0 && folders.length === 0) return
+    refusals.value = [
+      ...folders.map((fileName) => ({ id: nextId++, fileName, message: TEXT.folder })),
+      ...list.filter((f) => !isMp4(f)).map((f) => ({ id: nextId++, fileName: f.name, message: videoMessage('video_unsupported_format') })),
+    ]
+    const usable = list.filter(isMp4)
+    if (usable.length === 0) return
+    try {
+      await ensureSettings()
+    } catch (err) {
+      if (err?.status !== 401) toast(TEXT.unavailable)
+      return
+    }
+    uploader?.open(usable)
+  }
+
+  function clearRefusals() {
+    refusals.value = []
   }
 
   /** Removes a finished line from the indicator. */
@@ -241,14 +273,19 @@ export const useUploads = defineStore('uploads', () => {
     items.value = items.value.filter((i) => i.id !== id || ACTIVE.has(i.state))
   }
 
-  function dismissRejection() {
-    rejections.value.shift()
+  // Whose uploads these are. After an expired session the same organisation still sees what it has to
+  // choose again; another one starts with an empty list (specs/026 research R7).
+  let owner = null
+  function claim(organisationId) {
+    if (owner !== null && owner !== organisationId) abortAll()
+    owner = organisationId
   }
 
   /** On logout: stops everything without removing the chunks, so the uploads can be resumed. */
   async function abortAll() {
     const pending = [...tusUploads.values()].map((upload) => upload.abort(false).catch(() => {}))
     items.value = []
+    refusals.value = []
     files.clear()
     tusUploads.clear()
     await Promise.all(pending)
@@ -320,9 +357,11 @@ export const useUploads = defineStore('uploads', () => {
     items,
     settings,
     addedCount,
-    noticeCount,
+    addedByUserCount,
+    failedCount,
     startedCount,
-    rejections,
+    refusals,
+    windowOpen,
     interrupted,
     running,
     waiting,
@@ -332,11 +371,13 @@ export const useUploads = defineStore('uploads', () => {
     addFiles,
     cancel,
     dismiss,
-    dismissRejection,
+    claim,
     abortAll,
     loadInterrupted,
     discardInterrupted,
-    registerFilePicker,
-    openFilePicker,
+    registerUploader,
+    chooseFiles,
+    offerFiles,
+    clearRefusals,
   }
 })

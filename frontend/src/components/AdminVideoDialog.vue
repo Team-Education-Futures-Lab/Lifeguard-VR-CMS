@@ -1,25 +1,20 @@
 <script setup>
-// Video window of the administrator (specs/014 contracts/ui.md § Venster). Viewing with the list
-// of courses; for an active video also changing and deleting, with the same rules, checks and
-// confirmations as the owner (FR-009, FR-009a, FR-010). A deleted video is read-only (FR-023).
-import { computed, onMounted, reactive, ref } from 'vue'
-import { deleteAdminVideo, getAdminVideo, listActiveOrganisations, updateAdminVideo } from '../api/adminVideos'
+// Video window of the administrator (specs/014 contracts/ui.md § Venster): everything about the video
+// and the courses that use it, and deleting an active video (FR-010). Changing happens on the card
+// (specs/026 FR-053).
+import { computed, onMounted, ref } from 'vue'
+import { deleteAdminVideo, getAdminVideo } from '../api/adminVideos'
 import { deleteConfirmationText } from '../lib/adminVideoFilters'
 import { formatDate, formatDurationHms, formatSize } from '../lib/format'
 import { confirmDialog, toast } from '../lib/ui'
-import { confirmationText, countLosingAccess } from '../lib/videoAccess'
-import AvailabilityPicker, { isAvailabilityValid } from './AvailabilityPicker.vue'
-import DescriptionField from './DescriptionField.vue'
+import AvailabilityBadge from './AvailabilityBadge.vue'
 import Modal from './Modal.vue'
 import VideoModePill from './VideoModePill.vue'
 
 const props = defineProps({
   videoId: { type: Number, required: true },
-  descriptionMaxLength: { type: Number, default: 1000 },
-  // 'edit' opens the form at once ("Wijzigen" on a card in the list); a deleted video stays read-only.
-  initialMode: { type: String, default: 'view' },
 })
-// `changed`: the overview must reload (saved, deleted, or the video is no longer available).
+// `changed`: the overview must reload (deleted, or the video is no longer available).
 const emit = defineEmits(['close', 'changed'])
 
 const NOT_AVAILABLE = 'Deze video is niet meer beschikbaar.'
@@ -29,29 +24,17 @@ const DELETED_EXPLANATION =
 
 const video = ref(null)
 const loadError = ref('')
-const editing = ref(false)
-const busy = ref(false)
-const organisations = ref([])
-const form = reactive({ name: '', description: '', availability: { visibility: 'private', accessOrganisationIds: [] } })
-const fieldErrors = ref({})
-const formError = ref('')
-
 const isDeleted = computed(() => video.value?.deletedAt != null)
-const availabilityText = computed(() => {
+// What the window shows after the badge of the availability.
+const availabilityDetail = computed(() => {
   const v = video.value
-  if (!v) return ''
-  if (v.visibility === 'public') return 'Algemeen beschikbaar'
-  if (v.visibility === 'private') return `Alleen eigen organisatie (${v.owner.name})`
-  const names = v.accessOrganisations.map((o) => o.name)
-  return names.length > 0
-    ? `Selectief beschikbaar: ${names.join(', ')}`
-    : 'Selectief beschikbaar: geen organisaties meer gekozen. Alleen de eigenaar ziet deze video.'
+  if (!v || v.visibility === 'public') return ''
+  if (v.visibility === 'private') return `(${v.owner.name})`
+  return v.accessOrganisations.map((o) => o.name).join(', ') || 'geen organisaties meer gekozen. Alleen de eigenaar ziet deze video.'
 })
-const canSave = computed(() => !busy.value && isAvailabilityValid(form.availability))
 
 function gone() {
   video.value = null
-  editing.value = false
   loadError.value = NOT_AVAILABLE
   emit('changed')
 }
@@ -59,63 +42,11 @@ function gone() {
 onMounted(async () => {
   try {
     video.value = await getAdminVideo(props.videoId)
-    if (props.initialMode === 'edit' && !isDeleted.value) await startEditing()
   } catch (err) {
     if (err.status === 404) gone()
     else loadError.value = err.message
   }
 })
-
-const currentAvailability = () => ({
-  visibility: video.value.visibility,
-  accessOrganisationIds: video.value.accessOrganisations.map((o) => o.id),
-})
-
-async function startEditing() {
-  form.name = video.value.name
-  form.description = video.value.description ?? ''
-  form.availability = currentAvailability()
-  fieldErrors.value = {}
-  formError.value = ''
-  editing.value = true
-  try {
-    // "Selectief": every active organisation except the owner (FR-009a).
-    const all = await listActiveOrganisations()
-    organisations.value = all.filter((o) => o.id !== video.value.owner.id).map((o) => ({ id: o.id, name: o.name }))
-  } catch {
-    organisations.value = []
-  }
-}
-
-async function save() {
-  if (!canSave.value) return
-  // Ask first when organisations lose access, exactly as the owner is asked (specs/003 FR-017a).
-  const lost = countLosingAccess(currentAvailability(), form.availability, organisations.value.map((o) => o.id))
-  if (lost > 0) {
-    const ok = await confirmDialog({ title: 'Beschikbaarheid beperken?', body: confirmationText(lost), confirmLabel: 'Wijzigen' })
-    if (!ok) return
-  }
-  busy.value = true
-  fieldErrors.value = {}
-  formError.value = ''
-  try {
-    video.value = await updateAdminVideo(props.videoId, {
-      name: form.name,
-      description: form.description,
-      visibility: form.availability.visibility,
-      accessOrganisationIds: form.availability.visibility === 'selective' ? form.availability.accessOrganisationIds : [],
-    })
-    editing.value = false
-    toast('Wijzigingen opgeslagen')
-    emit('changed')
-  } catch (err) {
-    if (err.status === 404) gone()
-    else if (Object.keys(err.fields ?? {}).length > 0) fieldErrors.value = err.fields
-    else formError.value = err.message
-  } finally {
-    busy.value = false
-  }
-}
 
 async function remove() {
   const ok = await confirmDialog({
@@ -141,7 +72,7 @@ async function remove() {
   <Modal :title="video?.name ?? 'Video'" width="680px" @close="emit('close')">
     <p v-if="loadError" class="error" role="alert" data-test="load-error">{{ loadError }}</p>
 
-    <div v-else-if="video && !editing" class="view" data-test="view">
+    <div v-else-if="video" class="view" data-test="view">
       <img class="th" :src="video.thumbnailUrl" :alt="video.name" />
       <p class="labels">
         <VideoModePill :mode="video.videoMode" />
@@ -159,7 +90,7 @@ async function remove() {
         <dt>Geüpload op</dt><dd>{{ formatDate(video.uploadedAt) }}</dd>
         <dt>Beschikbaarheid</dt>
         <dd data-test="availability-text">
-          {{ availabilityText }}
+          <AvailabilityBadge :visibility="video.visibility" /> {{ availabilityDetail }}
           <span v-if="video.owner.deleted" class="note" data-test="deleted-owner-note">{{ DELETED_OWNER_NOTE }}</span>
         </dd>
       </dl>
@@ -179,41 +110,15 @@ async function remove() {
       <p v-else class="muted" data-test="no-courses">Deze video wordt in geen enkele cursus gebruikt.</p>
     </div>
 
-    <form v-else-if="video && editing" id="admin-video-edit-form" class="edit" novalidate @submit.prevent="save">
-      <p class="note" data-test="edit-note">Je wijzigt een video van {{ video.owner.name }}. De wijziging komt in het logboek.</p>
-      <label class="label" for="admin-video-edit-name">Naam</label>
-      <input id="admin-video-edit-name" v-model="form.name" class="input" maxlength="255" data-test="edit-name" />
-      <span v-if="fieldErrors.name" class="problem" role="alert">{{ fieldErrors.name }}</span>
-
-      <DescriptionField v-model="form.description" class="spaced" id="admin-video-edit-description" :max="descriptionMaxLength" :rows="4" />
-      <span v-if="fieldErrors.description" class="problem" role="alert">{{ fieldErrors.description }}</span>
-
-      <AvailabilityPicker v-model="form.availability" class="spaced" :organisations="organisations" id-prefix="admin-video-edit" subject="adminVideo" />
-      <span v-if="video.owner.deleted" class="note">{{ DELETED_OWNER_NOTE }}</span>
-      <span v-if="fieldErrors.accessOrganisationIds || fieldErrors.visibility" class="problem" role="alert">
-        {{ fieldErrors.accessOrganisationIds ?? fieldErrors.visibility }}
-      </span>
-      <p v-if="formError" class="error" role="alert">{{ formError }}</p>
-    </form>
-
     <template #foot>
-      <template v-if="editing">
-        <button type="button" class="btn btn-ghost" @click="editing = false">Annuleren</button>
-        <button type="submit" form="admin-video-edit-form" class="btn btn-primary" :disabled="!canSave" data-test="save">Opslaan</button>
-      </template>
-      <template v-else>
-        <template v-if="video && !isDeleted">
-          <button type="button" class="btn btn-danger" data-test="delete" @click="remove">Verwijderen</button>
-          <button type="button" class="btn" data-test="edit" @click="startEditing">Wijzigen</button>
-        </template>
-        <button type="button" class="btn btn-primary" data-test="close" @click="emit('close')">Sluiten</button>
-      </template>
+      <button v-if="video && !isDeleted" type="button" class="btn btn-danger" data-test="delete" @click="remove">Verwijderen</button>
+      <button type="button" class="btn btn-primary" data-test="close" @click="emit('close')">Sluiten</button>
     </template>
   </Modal>
 </template>
 
 <style scoped>
-.view, .edit { display: grid; gap: 8px; }
+.view { display: grid; gap: 8px; }
 .th { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: var(--r); background: var(--surface-2); }
 .labels { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
 /* Line breaks of the description are kept; it is never rendered as HTML. */
@@ -231,8 +136,5 @@ async function remove() {
 .tag-published { color: var(--brand); font-weight: 500; }
 .note { display: block; color: var(--muted); font-size: 0.85rem; }
 .muted { color: var(--muted); }
-.label { font-size: 0.85rem; font-weight: 500; }
-.spaced { margin-top: 8px; }
-.problem { color: var(--err); font-weight: 500; font-size: 0.85rem; }
 .error { padding: 8px 14px; border-radius: var(--r); background: var(--err-soft); color: var(--err); margin: 0; }
 </style>

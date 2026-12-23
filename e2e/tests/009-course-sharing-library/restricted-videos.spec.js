@@ -1,13 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
-import { createCompleteCourse, draftSteps, openCourse, saveCourse } from '../../helpers/course.js';
-import { choosePublishItem, libraryCard, shareCourse } from '../../helpers/sharing.js';
+import { createCompleteCourse, draftSteps, expectPublishState, openCourse, saveCourse } from '../../helpers/course.js';
+import { libraryCard, pickAvailability, shareCourse } from '../../helpers/sharing.js';
 import { uploadVideos } from '../../helpers/video-upload.js';
 
 // Spec 009, quickstart 6 en 7 (e2e-plan-spec-009): de waarschuwing noemt alleen de beperkte video's die nieuw
 // gedeeld worden, en bij een groter publiek alle beperkte video's. createCompleteCourse gebruikt twee video's
-// "Alleen eigen organisatie" (A en B).
+// Privé (A en B).
 
 const t = createTracker();
 test.afterEach(() => t.cleanup());
@@ -19,7 +19,7 @@ test('quickstart 6 + 7: waarschuwing bij een nieuwe beperkte video en bij een gr
   const c = await t.organisation({ name: uniqueName('E2E-009-6-C') });
   await shareCourse(api, course.id, { visibility: 'selective', accessOrganisationIds: [b.id] });
 
-  // Scenario 6: een derde beperkte video in plaats van video B, opslaan en publiceren.
+  // Scenario 6: een derde beperkte video in plaats van video B, opslaan en bijwerken.
   const newName = uniqueName('SC009-6 video C');
   await page.goto('/videos');
   await uploadVideos(page, [{ file: 'valid-512x256.mp4', name: newName, visibility: 'private' }]);
@@ -29,23 +29,18 @@ test('quickstart 6 + 7: waarschuwing bij een nieuwe beperkte video en bij een gr
   const current = await (await api.get(`/api/organisation/courses/${course.id}`)).json();
   await saveCourse(api, current, draftSteps(current).map((s) => (s.videoId === oldBId ? { ...s, videoId: newId } : s)));
 
-  await openCourse(page, course.id, { view: 'Canvas + paneel' });
-  await choosePublishItem(page, 'publish');
-  const confirm = page.getByRole('alertdialog', { name: 'Wijzigingen publiceren?' });
-  await confirm.locator('[data-test="publish-confirm"]').click();
-  const warning = page.getByRole('alertdialog', { name: "Video's die niet algemeen beschikbaar zijn" });
+  await openCourse(page, course.id);
+  await page.locator('[data-test="publish"]').click();
+  const warning = page.getByRole('alertdialog', { name: "Video's die niet Publiek zijn" });
   await expect(warning.locator('[data-test="warning-video"]')).toHaveText([newName]);
   await warning.locator('[data-test="warning-continue"]').click();
-  await expect(page.locator('[data-test="publication-status"]')).toHaveAttribute('data-status', 'published');
+  await expectPublishState(page, 'current');
   const published = await (await api.get(`/api/organisation/courses/${course.id}`)).json();
   expect(published.publication.versionNumber).toBe(2);
 
-  // Scenario 7: "Beschikbaarheid wijzigen" naar "Algemeen beschikbaar": groter publiek, dus beide beperkte video's
+  // Scenario 7: de beschikbaarheid naar "Publiek": groter publiek, dus beide beperkte video's
   // uit de live versie. Versie en datum veranderen niet; C ziet de cursus daarna wel.
-  await choosePublishItem(page, 'change-availability');
-  const dialog = page.getByRole('dialog', { name: 'Beschikbaarheid wijzigen' });
-  await dialog.locator('[data-test="visibility-public"]').check();
-  await dialog.locator('[data-test="availability-save"]').click();
+  await pickAvailability(page, 'public');
   await expect(warning.locator('[data-test="warning-video"]')).toHaveCount(2);
   await expect(warning).toContainText(videoNames[0]);
   await expect(warning).toContainText(newName);

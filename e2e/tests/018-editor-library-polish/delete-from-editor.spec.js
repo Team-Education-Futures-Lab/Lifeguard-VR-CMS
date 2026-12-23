@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { createTracker } from '../../helpers/org-api.js';
 import { uniqueName } from '../../helpers/admin.js';
-import { createCourse, createCompleteCourse, openCourse, publishCourse } from '../../helpers/course.js';
+import { createCourse, createCompleteCourse, openCourse, openCourseMenu, publishCourse } from '../../helpers/course.js';
 import { addReference, copyTakenOverCourse } from '../../helpers/references.js';
 import { shareCourse } from '../../helpers/sharing.js';
 
-// Spec 018, US4 (FR-014 t/m FR-019, SC-004, SC-005): een cursus verwijderen met de rode prullenbak in de kop van
-// de editor, met dezelfde bevestiging als het prullenbakje in "Mijn cursussen", en dan terug naar "Mijn cursussen".
+// Spec 018, US4 (FR-014 t/m FR-019, SC-004, SC-005): een cursus verwijderen vanuit de editor (sinds spec 021 met
+// "Cursus verwijderen" in het titelmenu), met dezelfde bevestiging als het prullenbakje in "Mijn cursussen", en dan terug naar "Mijn cursussen".
 
 const t = createTracker();
 test.afterEach(() => t.cleanup());
@@ -14,16 +14,14 @@ test.afterEach(() => t.cleanup());
 const row = (page, name) => page.locator('li.row').filter({ hasText: name });
 const mineCount = (page) => page.locator('[data-test="tab-mine"] [data-test="tab-count"]');
 
-/** Adds a question (an unsaved change); in the view "Canvas" that opens its window, which is closed. */
+/** Adds a question: an unsaved change. */
 async function addQuestion(page) {
-  await page.getByRole('button', { name: 'Vraag', exact: true }).click();
-  const done = page.locator('.modal').getByRole('button', { name: 'Klaar' });
-  if (await done.isVisible()) await done.click();
+  await page.getByRole('button', { name: 'Vraagblok', exact: true }).click();
 }
 
 async function openDeleteFromEditor(page) {
-  await page.locator('[data-test="delete-course"]').click();
-  return page.getByRole('alertdialog').filter({ hasText: 'Cursus verwijderen?' });
+  await (await openCourseMenu(page)).getByRole('button', { name: 'Cursus verwijderen' }).click();
+  return page.getByRole('alertdialog').filter({ hasText: 'Hele cursus verwijderen?' });
 }
 
 test('US4: gepubliceerde, gedeelde en overgenomen cursus verwijderen uit de editor', async ({ browser }) => {
@@ -38,7 +36,7 @@ test('US4: gepubliceerde, gedeelde en overgenomen cursus verwijderen uit de edit
   // De tekst van het prullenbakje in "Mijn cursussen".
   await page.goto('/course-library?tab=mine');
   await row(page, course.name).getByTitle('Verwijderen').click();
-  const listConfirm = page.getByRole('alertdialog').filter({ hasText: 'Cursus verwijderen?' });
+  const listConfirm = page.getByRole('alertdialog').filter({ hasText: 'Hele cursus verwijderen?' });
   const listText = await listConfirm.innerText();
   expect(listText).toContain('VR-brillen');
   expect(listText).toContain('cursusbibliotheek');
@@ -56,7 +54,7 @@ test('US4: gepubliceerde, gedeelde en overgenomen cursus verwijderen uit de edit
 
   // Verwijderen: terug naar "Mijn cursussen", met de melding en één cursus minder.
   confirm = await openDeleteFromEditor(page);
-  await confirm.getByRole('button', { name: 'Verwijderen' }).click();
+  await confirm.getByRole('button', { name: 'Cursus verwijderen' }).click();
   await expect(page).toHaveURL(/\/course-library\?tab=mine$/);
   await expect(page.getByText('Cursus verwijderd')).toBeVisible();
   await expect(row(page, course.name)).toHaveCount(0);
@@ -73,13 +71,14 @@ test('US4: een eigen kopie verwijderen, ook met niet-opgeslagen wijzigingen', as
   await addReference(apiB, owner.course.id);
   const page = await t.pageAs(browser, b.loginCode);
   const copyId = await copyTakenOverCourse(page, owner.course.name);
-  await expect(page.locator('[data-test="editor-origin"]')).toHaveAttribute('title', /^Gebaseerd op /);
+  await expect((await openCourseMenu(page)).locator('[data-test="course-menu-origin"]')).toHaveText(owner.org.name);
+  await page.keyboard.press('Escape');
 
   // Een niet-opgeslagen wijziging: na bevestigen komt er geen tweede vraag.
   await addQuestion(page);
-  await expect(page.locator('[data-test="save"]')).toHaveText('Opslaan als concept');
+  await expect(page.locator('[data-test="save"]')).toHaveText('Opslaan');
   const confirm = await openDeleteFromEditor(page);
-  await confirm.getByRole('button', { name: 'Verwijderen' }).click();
+  await confirm.getByRole('button', { name: 'Cursus verwijderen' }).click();
   await expect(page).toHaveURL(/\/course-library\?tab=mine$/);
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   const res = await apiB.get(`/api/organisation/courses/${copyId}`);
@@ -97,5 +96,5 @@ test('US4: verwijderen kan niet bij een nieuwe, lege cursus tijdens opslaan', as
   });
   await addQuestion(page);
   await page.locator('[data-test="save"]').click();
-  await expect(page.locator('[data-test="delete-course"]')).toBeDisabled();
+  await expect((await openCourseMenu(page)).locator('[data-test="delete-course"]')).toBeDisabled();
 });

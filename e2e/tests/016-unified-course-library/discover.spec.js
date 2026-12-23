@@ -18,19 +18,17 @@ test('US3/US4: kaarten, "Al overgenomen" en "Bekijken"', async ({ browser }) => 
   // Dezelfde kaart als op de andere tabbladen.
   const card = libraryCard(page, other.course.name);
   await expect(card.locator('.course-card')).toBeVisible();
-  await expect(card.locator('[data-test="shared-by"]')).toHaveText(`Gedeeld door ${other.org.name}`);
+  await expect(card.locator('[data-test="shared-by"]')).toHaveText(other.org.name);
   await expect(card.locator('[data-test="owner-logo"]')).toBeVisible();
-  await expect(card).toContainText('Op de Quest: versie 1');
   await expect(card.locator('[data-test="already-taken-over"]')).toHaveCount(0);
 
-  // De overgenomen cursus blijft op zijn plek, met "Al overgenomen"; "Bekijken" staat alleen in het venster.
+  // De overgenomen cursus blijft op zijn plek, met "Al overgenomen", en opent meteen het venster van
+  // de overgenomen cursus, zonder van tabblad te wisselen (spec 024).
   const takenCard = libraryCard(page, taken.course.name);
   await expect(takenCard.locator('[data-test="already-taken-over"]')).toHaveText('Al overgenomen');
-  await expect(takenCard.locator('[data-test="view-taken-over"]')).toHaveCount(0);
   await takenCard.locator('button.cc-main').click();
-  await page.getByRole('dialog', { name: taken.course.name }).locator('[data-test="view-taken-over"]').click();
-  await expect(page).toHaveURL(/tab=taken-over$/);
-  await expect(page.getByRole('dialog', { name: taken.course.name })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: taken.course.name }).locator('[data-test="taken-over-details"]')).toBeVisible();
+  await expect(page).toHaveURL(/tab=discover$/);
   await page.keyboard.press('Escape');
 
   // Overnemen vanuit "Ontdekken": het aantal op "Overgenomen" gaat omhoog.
@@ -38,9 +36,7 @@ test('US3/US4: kaarten, "Al overgenomen" en "Bekijken"', async ({ browser }) => 
   await libraryCard(page, other.course.name).locator('button.cc-main').click();
   const details = page.getByRole('dialog', { name: other.course.name });
   await details.locator('[data-test="add-course"]').click();
-  await page.getByRole('button', { name: 'Toevoegen', exact: true }).click();
-  await expect(page.getByText('Cursus toegevoegd aan jouw cursussen')).toBeVisible();
-  await expect(details.locator('[data-test="already-taken-over"]')).toBeVisible();
+  await expect(details.locator('[data-test="add-course"][data-state="done"]')).toHaveText('Overgenomen');
   await details.locator('[data-test="details-close"]').click();
   await expect(libraryCard(page, other.course.name).locator('[data-test="already-taken-over"]')).toBeVisible();
   await expect(tabCount(page, 'taken-over')).toHaveText('2');

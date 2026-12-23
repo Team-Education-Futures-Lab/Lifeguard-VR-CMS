@@ -105,8 +105,9 @@ cursus van A staat erin met de pil "Eigen". Als C openen: alleen de cursus van A
 
 1. **Given** gedeelde cursussen die voor de organisatie beschikbaar zijn, **When** de docent de
    cursusbibliotheek opent, **Then** staan ze in één lijst met per cursus de thumbnail (feature
-   008, of een neutrale afbeelding als er geen is), naam, beschrijving (ingekort), eigenaar,
-   versienummer en publicatiedatum van de live versie, en het aantal onderdelen.
+   008, of een neutrale afbeelding als er geen is), naam, beschrijving (ingekort), eigenaar
+   en het aantal video's en vragen van de live versie. Versienummer en publicatiedatum staan alleen in
+   het venster (gewijzigd door spec 024).
 2. **Given** een cursus van een andere organisatie, **When** hij in de bibliotheek staat,
    **Then** heeft hij een duidelijk zichtbare pil met de naam van de eigenaar, zoals bij video's
    (feature 003, FR-009); een eigen gedeelde cursus heeft de neutrale pil "Eigen".
@@ -191,10 +192,10 @@ na bevestiging ziet C hem niet meer en B wel, en versienummer en publicatiedatum
 2. **Given** de eigenaar maakt de beschikbaarheid ruimer, **When** hij opslaat, **Then** geldt de
    nieuwe beschikbaarheid direct, met eerst de waarschuwing van User Story 3 als de live versie
    video's bevat die niet algemeen beschikbaar zijn.
-3. **Given** de eigenaar maakt de beschikbaarheid beperkter, **When** daardoor organisaties de
-   cursus niet meer zien, **Then** vraagt het systeem eerst "<aantal> organisaties kunnen deze
-   cursus daarna niet meer zien in de cursusbibliotheek." (bij één: "1 organisatie kan …"), met
-   "Wijzigen" en "Annuleren", zoals bij video's (feature 003, FR-017a).
+3. **Given** de eigenaar maakt de beschikbaarheid beperkter, **When** daardoor organisaties die de
+   cursus hebben overgenomen de toegang verliezen, **Then** vraagt het systeem eerst om bevestiging
+   met het aantal, met "Wijzigen" en "Annuleren"; anders komt er geen vraag (gewijzigd door spec 026,
+   FR-054).
 4. **Given** een wijziging van de beschikbaarheid, **When** die is opgeslagen, **Then** blijven
    versienummer, publicatiedatum en de status van de cursus (feature 006, FR-018) gelijk, en
    verandert er niets voor de Quests van de eigen organisatie.
@@ -301,11 +302,12 @@ staat hij er weer. Verwijderen: hij staat er niet meer in en is ook niet meer op
   via "Beschikbaarheid wijzigen" in het publicatiemenu, zonder opnieuw te publiceren. Versienummer,
   publicatiedatum en status (feature 006, FR-018) MUST daarbij gelijk blijven. Bij een cursus zonder
   live versie MUST deze actie niet in het menu staan.
-- **FR-007**: Verliezen een of meer organisaties door een wijziging hun toegang, dan MUST het
-  systeem eerst om bevestiging vragen met het aantal: "<aantal> organisaties kunnen deze cursus
-  daarna niet meer zien in de cursusbibliotheek." (bij één: "1 organisatie kan deze cursus daarna
-  niet meer zien in de cursusbibliotheek."), met "Wijzigen" en "Annuleren". Bij annuleren MUST
-  niets veranderen.
+- **FR-007** *(gewijzigd door spec 026, FR-054)*: Verliezen een of meer organisaties die de cursus
+  hebben overgenomen door een wijziging hun toegang, dan MUST het systeem eerst om bevestiging vragen
+  met het aantal: "1 organisatie heeft deze cursus overgenomen. Die houdt de huidige versie, maar
+  krijgt geen nieuwe versies meer.", met "Wijzigen" en "Annuleren". Bij annuleren MUST niets
+  veranderen. Verliest alleen een organisatie zonder overgenomen versie de toegang, dan MUST er geen
+  vraag komen.
 - **FR-008**: Alleen de eigenaar van een cursus MUST de beschikbaarheid kunnen kiezen of wijzigen;
   elke poging van een andere organisatie MUST geweigerd worden alsof de cursus niet bestaat,
   ongeacht hoe het verzoek is samengesteld.
@@ -343,8 +345,9 @@ staat hij er weer. Verwijderen: hij staat er niet meer in en is ook niet meer op
   "Alleen eigen organisatie" MUST NOT in de bibliotheek staan, ook niet bij de eigenaar.
 - **FR-015**: Per cursus MUST de bibliotheek de thumbnail van de live versie (feature 008; een
   neutrale afbeelding als er geen is, of als de video van die thumbnail niet in de videobibliotheek
-  van de kijkende organisatie staat, zodat er geen beperkte video zichtbaar wordt, FR-018), naam, ingekorte beschrijving, eigenaar, versienummer,
-  publicatiedatum en het aantal onderdelen tonen. Een cursus van een andere organisatie MUST een
+  van de kijkende organisatie staat, zodat er geen beperkte video zichtbaar wordt, FR-018), naam, ingekorte beschrijving, eigenaar
+  en het aantal video's en vragen tonen. Versienummer en publicatiedatum MUST NOT in de lijst staan, wel
+  in het venster van FR-017 (gewijzigd door spec 024). Een cursus van een andere organisatie MUST een
   duidelijk zichtbare pil met de naam van de eigenaar hebben, een eigen gedeelde cursus de neutrale
   pil "Eigen", zoals in de videobibliotheek (feature 003, FR-009).
 - **FR-016**: Alles wat een andere organisatie van een cursus ziet, MUST uit de live versie komen;

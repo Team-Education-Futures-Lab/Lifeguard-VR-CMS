@@ -52,6 +52,8 @@ async function loadLibrary(organisationId, onlyId = null, trx = db) {
         .select('courseId')
     ).map((row) => row.courseId),
   )
+  // Whether the organisation itself already has an own copy (specs/011 FR-021, specs/027 FR-014).
+  const copied = await courses.originalsWithOwnCopy(organisationId, shown.map((row) => row.id), trx)
 
   const result = []
   for (const row of shown) {
@@ -83,6 +85,7 @@ async function loadLibrary(organisationId, onlyId = null, trx = db) {
       course.receivers = receiversByCourse.get(row.id) ?? []
     } else {
       course.takenOver = takenOver.has(row.id)
+      course.hasCopy = copied.has(row.id)
     }
     result.push({ course, imageKey })
   }
@@ -95,15 +98,11 @@ export async function listLibraryCourses(organisationId) {
   return (await loadLibrary(organisationId)).map((entry) => entry.course)
 }
 
-/**
- * One course of the library; anything else is "not found" (FR-021). For a course of another
- * organisation also `hasCopy`: the organisation already has an own copy of it (specs/011 FR-021).
- */
+/** One course of the library; anything else is "not found" (FR-021). */
 export async function getLibraryCourse(id, organisationId) {
   const [entry] = await loadLibrary(organisationId, id)
   if (!entry) throw notFound()
-  if (entry.course.owner.isOwn) return entry.course
-  return { ...entry.course, hasCopy: Boolean(await courses.findOwnCopyOf(organisationId, id)) }
+  return entry.course
 }
 
 /** The stored course image, with the same rule as thumbnailUrl; otherwise "not found". */

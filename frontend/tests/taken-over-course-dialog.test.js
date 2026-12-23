@@ -67,7 +67,7 @@ describe('TakenOverCourseDialog', () => {
     mockApi()
     const wrapper = await mountDialog(REFERENCE)
     const text = wrapper.text()
-    expect(text).toContain('Overgenomen van Brandweer Noord')
+    expect(text).toContain('Brandweer Noord')
     expect(text).toContain('Stroming.')
     expect(text).toContain("14 onderdelen")
     expect(text).toContain('Toegevoegd op')
@@ -82,7 +82,7 @@ describe('TakenOverCourseDialog', () => {
     store.replace(REFERENCE)
     const wrapper = await mountDialog(REFERENCE)
     await wrapper.get('[data-test="remove-reference"]').trigger('click')
-    expect(ui.confirm.body).toContain('De cursus van Brandweer Noord zelf blijft bestaan.')
+    expect(ui.confirm.body).not.toContain('blijft bestaan')
     expect(ui.confirm.body).not.toContain('niet opnieuw toevoegen')
     await answerConfirm(false)
     expect(calls.filter((c) => c.method === 'DELETE')).toEqual([])
@@ -155,9 +155,11 @@ describe('TakenOverCourseDialog', () => {
       mockApi()
       const wrapper = await mountDialog(REFERENCE)
       await wrapper.get('[data-test="copy-reference"]').trigger('click')
-      expect(ui.confirm.title).toBe('Deze cursus zelf aanpassen?')
-      expect(ui.confirm.body).toContain('versie 2 van “Redden in open water”')
-      expect(ui.confirm.confirmLabel).toBe('Aanpassen')
+      expect(ui.confirm).toMatchObject({
+        title: 'Cursus aanpassen',
+        body: 'Deze cursus is van Brandweer Noord. Wil je hem aanpassen, dan maak je een eigen kopie.',
+        confirmLabel: 'Kopie maken',
+      })
       expect([ui.confirm.title, ui.confirm.body, wrapper.text()].join(' ').toLowerCase()).not.toContain('verwijzing')
       await answerConfirm(false)
       expect(calls.filter((c) => c.url.endsWith('/copy'))).toEqual([])
@@ -178,6 +180,19 @@ describe('TakenOverCourseDialog', () => {
       expect(wrapper.emitted('copied')).toEqual([[87]])
       expect(store.references).toEqual([])
       expect(ui.toasts.map((t) => t.message)).toContain('Je eigen kopie is klaar. Je kunt hem nu aanpassen.')
+    })
+
+    it('explains a lost connection in Dutch and keeps the course (specs/024 R4)', async () => {
+      mockApi({ copy: () => Promise.reject(new TypeError('Failed to fetch')) })
+      const store = useCourseReferences()
+      store.replace(REFERENCE)
+      const wrapper = await mountDialog(REFERENCE)
+      await wrapper.get('[data-test="copy-reference"]').trigger('click')
+      await answerConfirm(true)
+      expect(ui.toasts.map((t) => t.message)).toEqual(['Kopie maken is niet gelukt. Controleer je internetverbinding en probeer het opnieuw.'])
+      expect(store.references).toHaveLength(1)
+      expect(wrapper.emitted('stale')).toBeUndefined()
+      expect(wrapper.get('[data-test="copy-reference"]').attributes('disabled')).toBeUndefined()
     })
 
     it('reports course_already_copied and asks for a reload', async () => {
@@ -202,15 +217,18 @@ describe('TakenOverCourseDialog', () => {
 })
 
 describe('the origin in the window (specs/018 US5, FR-022)', () => {
-  it('shows the link icon with "Overgenomen van …" on the first line, before the type', async () => {
+  it('shows the link icon with only the name of the organisation (specs/027 US4) on the first line, before the type', async () => {
     const wrapper = await mountDialog({ ...REFERENCE, videoMode: '360' })
     const pill = wrapper.get('[data-test="taken-over-pill"]')
-    expect(pill.text()).toBe('Overgenomen van Brandweer Noord')
-    const icon = pill.findComponent(Icon)
+    expect(pill.text()).toBe('Brandweer Noord')
+    const label = wrapper.get('.pill')
+    expect(label.attributes('title')).toBe('Brandweer Noord')
+    expect(label.text()).toBe('Overgenomen van Brandweer Noord')
+    const icon = label.findComponent(Icon)
     expect(icon.props('name')).toBe(ORIGIN_ICON.takenOver)
     expect(icon.props('size')).toBe(18)
     const line = wrapper.get('p.owner').element
-    expect(line.firstElementChild).toBe(pill.element)
+    expect(line.firstElementChild).toBe(label.element)
     expect(line.querySelector('[data-test="video-mode"]')).not.toBe(null)
   })
 })

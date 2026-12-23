@@ -47,6 +47,11 @@ describe('api client', () => {
     })
   })
 
+  it('keeps the number of organisations of video_in_use_warning (specs/026)', async () => {
+    globalThis.fetch.mockResolvedValue(jsonResponse(409, { error: { code: 'video_in_use_warning', message: 'x', organisationCount: 2 } }))
+    await expect(api('/api/organisation/videos/1', { method: 'PATCH', body: {} })).rejects.toMatchObject({ organisationCount: 2 })
+  })
+
   it('sends an expired session from /videos to /login with reason=expired', async () => {
     mockSession('organisation')
     const router = await routerAt('/videos')

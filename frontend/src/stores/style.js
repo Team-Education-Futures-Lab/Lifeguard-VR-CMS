@@ -36,12 +36,11 @@ export const useStyle = defineStore('style', () => {
   const loadStyle = () => update(api('/api/organisation/style'))
   const saveColours = (colours) => update(api('/api/organisation/style', { method: 'PUT', body: colours }))
   const removeLogo = () => update(api('/api/organisation/style/logo', { method: 'DELETE' }))
-  const resetStyle = () => update(api('/api/organisation/style', { method: 'DELETE' }))
   function uploadLogo(file) {
     const formData = new FormData()
     formData.append('logo', file)
     return update(api('/api/organisation/style/logo', { method: 'PUT', formData }))
   }
 
-  return { style, logoUrl, applyStyle, applyDefault, loadStyle, saveColours, uploadLogo, removeLogo, resetStyle }
+  return { style, logoUrl, applyStyle, applyDefault, loadStyle, saveColours, uploadLogo, removeLogo }
 })

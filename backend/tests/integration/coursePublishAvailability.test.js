@@ -72,7 +72,7 @@ describe('choosing the availability when publishing', () => {
 
   it.each([
     [{ visibility: 'x' }, 'visibility', 'Kies een beschikbaarheid.'],
-    [{ visibility: 'selective', accessOrganisationIds: [] }, 'accessOrganisationIds', 'Kies minstens één organisatie, of kies ‘Alleen eigen organisatie’.'],
+    [{ visibility: 'selective', accessOrganisationIds: [] }, 'accessOrganisationIds', 'Kies minstens één organisatie, of kies ‘Privé’.'],
     [{ visibility: 'selective', accessOrganisationIds: ['abc'] }, 'accessOrganisationIds', 'Kies alleen organisaties uit de lijst.'],
   ])('refuses %j and changes nothing', async (body, field, message) => {
     await saveRoute(agent, course.courseId, { first: open.id })
@@ -130,7 +130,7 @@ describe('the warning about restricted videos', () => {
     expect(response.status).toBe(409)
     expect(response.body.error).toEqual({
       code: 'shared_videos_warning',
-      message: "Deze cursus bevat video's die niet algemeen beschikbaar zijn.",
+      message: "Deze cursus bevat video's die niet Publiek zijn.",
       videos: [
         { id: own.id, name: 'Eigen' },
         { id: chosen.id, name: 'Selectief' },

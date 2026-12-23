@@ -1,8 +1,7 @@
 // One shape for the card of every kind of course (specs/015 data-model.md § Kaartobject), so
 // CourseCard.vue never has to tell an own course, an own copy and a taken-over course apart.
 import { defaultStyle } from '../config/defaultStyle'
-import { basedOnText } from './courseReference'
-import { ORIGIN_ICON } from './origin'
+import { ORIGIN_ICON, ORIGIN_MEANING } from './origin'
 
 // The icons live in origin.js since specs/018; exported here too for the existing imports.
 export { ORIGIN_ICON }
@@ -16,7 +15,8 @@ export function countsText(videoStepCount, questionStepCount) {
 
 /**
  * The card of an own course or an own copy (`basedOn`, specs/011). `logoUrl` is the logo of the
- * own organisation (the style store; the default logo without an own logo).
+ * own organisation (the style store; the default logo without an own logo). Only a copy names its
+ * origin: that an own course is own speaks for itself (specs/024 FR-019).
  */
 export function fromOwnCourse(course, { logoUrl, organisationName } = {}) {
   const kind = course.basedOn ? 'copy' : 'own'
@@ -24,7 +24,8 @@ export function fromOwnCourse(course, { logoUrl, organisationName } = {}) {
     kind,
     name: course.name,
     videoMode: course.videoMode ?? null,
-    origin: kind === 'copy' ? basedOnText(course.basedOn) : 'Eigen',
+    origin: course.basedOn?.ownerName ?? '',
+    originMeaning: ORIGIN_MEANING[kind] ?? '',
     icon: ORIGIN_ICON[kind],
     thumbnailUrl: course.thumbnailUrl ?? null,
     logoUrl: logoUrl || defaultStyle.logoUrl,
@@ -41,7 +42,8 @@ export function fromReference(reference) {
     kind: 'takenOver',
     name: reference.name,
     videoMode: reference.videoMode ?? null,
-    origin: `Overgenomen van ${reference.owner.name}`,
+    origin: reference.owner.name,
+    originMeaning: ORIGIN_MEANING.takenOver,
     owner: { id: reference.owner.id, name: reference.owner.name },
     icon: ORIGIN_ICON.takenOver,
     thumbnailUrl: reference.thumbnailUrl ?? null,
@@ -60,7 +62,8 @@ export function fromLibraryCourse(course) {
     kind: 'shared',
     name: course.name,
     videoMode: course.videoMode ?? null,
-    origin: `Gedeeld door ${course.owner.name}`,
+    origin: course.owner.name,
+    originMeaning: ORIGIN_MEANING.shared,
     owner: { id: course.owner.id, name: course.owner.name },
     icon: ORIGIN_ICON.shared,
     thumbnailUrl: course.thumbnailUrl ?? null,

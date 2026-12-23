@@ -5,19 +5,19 @@ import { docs } from './editorHarness'
 import { jsonResponse } from './helpers'
 import { choose, mountCourseEditor, openMenu, publication } from './publishHarness'
 
-// "Onpubliceren" in the editor (specs/006 US4, FR-015 – FR-017, contracts/ui.md).
+// "Van bril halen" in the editor (specs/006 US4, FR-015 – FR-017, specs/021 contracts/ui.md § 2).
 
 beforeEach(() => ui.toasts.splice(0))
 
 const complete = () => docs.doc(docs.video({ isStart: true }))
 const published = (extra = {}) => ({ ...complete(), status: 'published', publication: { ...publication(2), ...extra }, lastPublishedVersionNumber: 2 })
+const state = (wrapper) => wrapper.get('[data-test="publish-control"]').attributes('data-state')
 const dialog = (wrapper) => wrapper.find('[data-test="unpublish-dialog"]')
 
-describe('"Onpubliceren" in the publish menu', () => {
+describe('"Van bril halen" in the menu of the publish button', () => {
   it('is only there with a live version', async () => {
     const draft = (await mountCourseEditor(complete())).wrapper
-    await openMenu(draft)
-    expect(draft.find('[data-test="unpublish"]').exists()).toBe(false)
+    expect(draft.find('[data-test="publish-menu"]').exists()).toBe(false)
     const live = (await mountCourseEditor(published())).wrapper
     await openMenu(live)
     expect(live.find('[data-test="unpublish"]').exists()).toBe(true)
@@ -29,7 +29,8 @@ describe('the confirmation (FR-015)', () => {
     const { wrapper, calls } = await mountCourseEditor(published())
     await choose(wrapper, 'unpublish')
     expect(dialog(wrapper).attributes('role')).toBe('alertdialog')
-    expect(dialog(wrapper).text()).toContain('Cursus onpubliceren?')
+    expect(dialog(wrapper).text()).toContain('Cursus van de bril halen?')
+    expect(wrapper.get('[data-test="unpublish-confirm"]').text()).toBe('Van bril halen')
     expect(dialog(wrapper).text()).toContain('De cursus is daarna niet meer te downloaden op de VR-brillen.')
     expect(dialog(wrapper).text()).toContain('Brillen die hem al hebben, kunnen hem blijven gebruiken.')
     expect(dialog(wrapper).find('[data-test="unpublish-video-warning"]').exists()).toBe(false)
@@ -52,11 +53,33 @@ describe('after unpublishing', () => {
     await choose(wrapper, 'unpublish')
     await wrapper.get('[data-test="unpublish-confirm"]').trigger('click')
     await flushPromises()
-    const status = wrapper.get('[data-test="publication-status"]')
-    expect(status.attributes('data-status')).toBe('draft')
-    expect(status.text()).toBe('Concept')
-    expect(wrapper.get('[data-test="saved-flash"]').text()).toBe('Cursus is niet meer gepubliceerd')
-    expect(wrapper.get('[data-test="publish-menu"]').text()).toBe('Publiceren')
+    expect(state(wrapper)).toBe('off')
+    expect(wrapper.get('[data-test="saved-flash"]').text()).toBe('Cursus is van de bril gehaald')
+    expect(wrapper.get('[data-test="publish"]').text()).toContain('Publiceren')
+  })
+
+  it('works with unsaved changes, which stay in the editor (specs/021 FR-008)', async () => {
+    const after = { ...complete(), status: 'draft', publication: null, lastPublishedVersionNumber: 2 }
+    const { wrapper, calls } = await mountCourseEditor(published(), { unpublish: () => jsonResponse(200, after) })
+    const { course, ed } = wrapper.vm.$.setupState
+    course.nodes[0].x = 99
+    await flushPromises()
+    await choose(wrapper, 'unpublish')
+    await wrapper.get('[data-test="unpublish-confirm"]').trigger('click')
+    await flushPromises()
+    expect(state(wrapper)).toBe('off')
+    expect(calls.some((c) => c.action === 'PUT')).toBe(false)
+    expect(course.nodes[0].x).toBe(99)
+    expect(ed.blocksDirty).toBe(true)
+  })
+
+  it('says so when it fails', async () => {
+    const { wrapper } = await mountCourseEditor(published(), { unpublish: () => jsonResponse(500, {}) })
+    await choose(wrapper, 'unpublish')
+    await wrapper.get('[data-test="unpublish-confirm"]').trigger('click')
+    await flushPromises()
+    expect(ui.toasts.map((t) => t.message)).toContain('Van de bril halen is niet gelukt. Probeer het opnieuw.')
+    expect(state(wrapper)).toBe('current')
   })
 
   it('puts the same version back with its own message (FR-017)', async () => {
@@ -69,7 +92,7 @@ describe('after unpublishing', () => {
     // Same draft (same number): the editor stays and only the status changes.
     expect(wrapper.emitted('published')).toBeUndefined()
     expect(wrapper.get('[data-test="saved-flash"]').text()).toBe('Versie 2 staat weer op de VR-brillen')
-    expect(wrapper.get('[data-test="publication-status"]').attributes('data-status')).toBe('published')
+    expect(state(wrapper)).toBe('current')
   })
 
   it('shows the warning for a video that is no longer available once the live version is gone (FR-012, FR-013)', async () => {
@@ -82,6 +105,6 @@ describe('after unpublishing', () => {
     await choose(wrapper, 'unpublish')
     await wrapper.get('[data-test="unpublish-confirm"]').trigger('click')
     await flushPromises()
-    expect(wrapper.get('[data-test="todo"]').text()).toBe('1 nog te doen')
+    expect(wrapper.get('[data-test="todo"]').attributes('aria-label')).toBe('1 punt nog te doen')
   })
 })

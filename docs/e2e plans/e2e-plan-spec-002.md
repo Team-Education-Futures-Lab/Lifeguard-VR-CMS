@@ -1,5 +1,9 @@
 # E2E-plan spec 002: 360°-videobibliotheek
 
+> **Bijgewerkt voor spec 023** (2026-12-23): het uploadvenster heeft een stap per video, weigeringen staan bij het sleepvlak of in
+> de voortgang, en de voortgang sluit 5 seconden nadat alles gelukt is. De nieuwe tests staan in
+> `e2e/tests/023-video-library-cards/`.
+
 Bron: `specs/002-video-library/quickstart.md`. Dit document zegt per scenario of het met Playwright wordt geautomatiseerd, hoe, en in welk bestand. Opgebouwd zoals het plan voor spec 001 (`e2e-plan-spec-001.md`).
 
 ## Legenda
@@ -49,26 +53,26 @@ De opgeslagen upload staat in de `localStorage` van de browsercontext. "Browser 
 
 | # | Wat | Label | Aanpak in Playwright | Bestand |
 |---|---|---|---|---|
-| 1 | Lege bibliotheek | A | Eigen, lege organisatie; lege-bibliotheektekst en twee knoppen "Video toevoegen" in `main` (het knopje rechtsonder is een derde) | `video-upload.spec.js` |
-| 2 | Geldige video uploaden | A | `valid-512x256.mp4` kiezen via de bestandskiezer en uploaden; naam, duur (`00:00:02`), "Geüpload op" en "Eigen" in de lijst | `video-upload.spec.js` |
-| 3 | `clip.mov` wordt geweigerd | A | Melding (`role alert`) "Dit bestandstype kan niet worden gebruikt", "Uploaden" uit; met `page.on('request')` controleren dat niets naar `video-uploads` is verstuurd | `video-upload-validation.spec.js` |
+| 1 | Lege bibliotheek | A | Eigen, lege organisatie; lege-bibliotheektekst en het sleepvlak met één knop "Bestanden kiezen" | `video-upload.spec.js` |
+| 2 | Geldige video uploaden | A | `valid-512x256.mp4` kiezen via de bestandskiezer en uploaden; naam, duur (`00:00:02`) en "Eigen" op de card, geen "Geüpload op" | `video-upload.spec.js` |
+| 3 | `clip.mov` wordt geweigerd | A | Melding (`role alert`) in het sleepvlak met de bestandsnaam en "Dit bestandstype kan niet worden gebruikt"; er opent geen venster; met `page.on('request')` controleren dat niets naar `video-uploads` is verstuurd | `video-upload-validation.spec.js` |
 | 4 | H.265-video wordt geweigerd | A | Zelfde aanpak; melding noemt H.264 | `video-upload-validation.spec.js` |
 | 5 | MOV met `.mp4`-naam wordt geweigerd | A | Zelfde melding als scenario 3 | `video-upload-validation.spec.js` |
-| 6 | Geen 360° (twee bestanden tegelijk) | A | Beide met de melding "Dit is geen 360°-video"; "Uploaden" uit; na "Uit de lijst halen" van de eerste één melding over; na de tweede sluit het venster | `video-upload-validation.spec.js` |
+| 6 | Twee platte video's (sinds spec 012) | A | Beide bestanden hebben een eigen stap met "Platte video", zonder melding en met "Uploaden" aan | `video-upload-validation.spec.js` |
 | 7 | Te hoge resolutie, daarna maximale resolutie | A | Eerste geweigerd; venster sluiten met "Annuleren"; tweede kiezen: geen fout, "Uploaden" aan, de video komt in de bibliotheek | `video-upload-validation.spec.js` |
-| 8 | Opus-audio en stille video | A | Beide tegelijk: geen fout, "Uploaden" aan, beide in de bibliotheek | `video-upload-validation.spec.js` |
-| 9 | Alleen audio; corrupt bestand | A | `audio-only.mp4`: melding in het venster. `corrupt.mp4`: geen fout in het venster (de browser kan hem niet beoordelen); na de upload het venster "Video niet toegevoegd" met de melding en daarna een lege bibliotheek | `video-upload-validation.spec.js` |
+| 8 | Opus-audio en stille video | A | Beide tegelijk, elk een stap: geen fout, "Uploaden" aan, beide in de bibliotheek | `video-upload-validation.spec.js` |
+| 9 | Alleen audio; corrupt bestand | A | `audio-only.mp4`: melding in het venster. `corrupt.mp4`: geen fout in het venster (de browser kan hem niet beoordelen); na de upload staat de reden in de voortgang, zonder los venster, en is de bibliotheek leeg | `video-upload-validation.spec.js` |
 | 10 | Maximale bestandsgrootte (`VIDEO_MAX_SIZE_GB`) | H | Omgevingsvariabele wijzigen en API herstarten kan Playwright niet. Eerst nagaan of de backendtests dit al dekken (dan B) | n.v.t. |
 | 10b | Maximale resolutie (`VIDEO_MAX_WIDTH` en `_HEIGHT`) | H | Zelfde als 10 | n.v.t. |
 | 11 | Te weinig vrije opslagruimte | H | Zelfde als 10; mogelijk al B | n.v.t. |
 | 12 | Verbinding valt weg tijdens upload | A | `startHalfUpload`; het paneel toont "Verbinding verbroken…"; `resume()`; de upload rondt af en de video staat in de bibliotheek | `video-resume.spec.js` |
 | 13 | Browser sluiten en hervatten | A | `startHalfUpload`, `page.close()`, nieuwe pagina in dezelfde context; hetzelfde bestand kiezen (met `holdUploads`): "Hervat" in het paneel, het eerste verzoek is `HEAD`, de `Upload-Offset` is groter dan 0, de upload rondt af | `video-resume.spec.js` |
 | 14 | Andere browser begint bij 0% | A | Tweede browsercontext, zelfde organisatie, ingelogd: geen melding over een onderbroken upload; hetzelfde bestand begint met `POST` en zonder "Hervat" | `video-resume.spec.js` |
-| 15 | Drie bestanden tegelijk | A | Met `holdUploads`: één bezig, twee "Wacht…"; na `release()` alle drie in de bibliotheek | `video-upload.spec.js` |
-| 16 | Knopje rechtsonder zonder uploads | A | Op "Video's" aanwezig, opent de bestandskiezer; op "Huisstijl" niet | `video-upload.spec.js` |
-| 16b | Knopje tijdens upload | A+H | Automatiseren: het paneel blijft ingeklapt terwijl de upload loopt (`holdUploads`). Handmatig: het uiterlijk van ring en animatie, en de variant met verminderde beweging (FR-006d), die bewust niet geautomatiseerd is | `video-upload.spec.js` |
-| 16c | Lijst klapt vanzelf uit en in | A+H | Automatiseren: bij "Toegevoegd aan de bibliotheek" klapt het paneel uit en na ongeveer 4 s weer in; hetzelfde bij "Verbinding verbroken…" (alle uploadverzoeken afbreken met `route.abort`). Handmatig: het uiterlijk | `video-upload.spec.js` |
-| 16d | Knopje op "Huisstijl" tijdens upload | A | Upload loopt door (naam `1 bezig, 0 wachtend`); het knopje klapt niet vanzelf uit; klik opent de lijst en die blijft open na afronding (langer dan 4 s) tot je opnieuw klikt | `video-upload.spec.js` |
+| 15 | Drie bestanden tegelijk | A | Met `holdUploads` drie stappen doorlopen: één bezig, twee "Wacht…"; na `release()` alle drie in de bibliotheek | `video-upload.spec.js` |
+| 16 | Knopje rechtsonder zonder uploads | A | Op "Video's" aanwezig, opent het venster met uploads en niet de bestandskiezer (gewijzigd door spec 026); op "Huisstijl" niet | `video-upload.spec.js` |
+| 16b | Voortgang tijdens upload | A+H | Automatiseren: de voortgang opent bij het toevoegen; na sluiten loopt de upload door. Handmatig: het uiterlijk van ring en animatie, en de variant met verminderde beweging (FR-006d), die bewust niet geautomatiseerd is | `video-upload.spec.js` |
+| 16c | Voortgang bij een verbroken verbinding | A+H | Automatiseren: alle uploadverzoeken afbreken met `route.abort`; "Verbinding verbroken…" staat in de voortgang en die blijft langer dan 5 s open. Handmatig: het uiterlijk | `video-upload.spec.js` |
+| 16d | Voortgang op "Huisstijl" | A | De upload loopt door met de voortgang erbij; na de laatste gelukte upload sluit die en verdwijnt het knopje | `video-upload.spec.js` |
 | 17 | Tabblad sluiten tijdens upload | A | `page.on('dialog')` en `page.close({ runBeforeUnload: true })`; de dialoog heeft type `beforeunload`; na "Blijven" is het tabblad open en loopt de upload door. De tekst van de browserwaarschuwing is niet te controleren | `video-upload.spec.js` |
 | 18 | Uitloggen tijdens upload | A | Bevestigingsvraag (`alertdialog`); "Annuleren": ingelogd, upload loopt door; "Uitloggen": loginpagina, geen knopje meer. Hervatten staat in scenario 29 t/m 31 | `video-upload.spec.js` |
 | 19 | Upload annuleren | A+H | Automatiseren: "Annuleren" in het paneel; de regel verdwijnt en het knopje heet weer "Video toevoegen". Backend of handmatig: dat `incoming/` geen upload meer bevat | `video-upload.spec.js` |
@@ -98,8 +102,8 @@ De opgeslagen upload staat in de `localStorage` van de browsercontext. "Browser 
 
 - **Parallelle uploads:** `VIDEO_MAX_PARALLEL_UPLOADS` (standaard 1) wordt alleen door de browser afgedwongen, per tabblad. Tests die tegelijk draaien, hinderen elkaar daarmee niet.
 - **Vrije schijfruimte in CI:** `VIDEO_MIN_FREE_SPACE_GB` staat standaard op 20. Een CI-runner heeft vaak minder vrij en weigert dan elke upload met "niet genoeg opslagruimte". De `.env` van de e2e-job in `.github/workflows/ci.yml` bevat daarom `VIDEO_MIN_FREE_SPACE_GB=1`.
-- **Wachttijden:** de tests wachten op `expect` en op een vaste pauze van 5 s (scenario 16d: het paneel klapt niet in). Op een trage runner kunnen ze sporadisch falen; draai ze voor het opnemen in CI meermaals (`--repeat-each`).
-- **Standaardbeschikbaarheid (spec 003):** scenario 22, 23 en 24 kloppen zolang nieuwe video's "Alleen eigen organisatie" zijn. Dat is de standaard zonder `VIDEO_DEFAULT_VISIBILITY` in `.env`. Het uploadvenster bevat ook beschikbaarheid en beschrijving (spec 003); de uploadtests laten die op de standaard staan.
+- **Wachttijden:** de tests wachten op `expect` en op een vaste pauze van 6 s (scenario 16c: de voortgang blijft open). Op een trage runner kunnen ze sporadisch falen; draai ze voor het opnemen in CI meermaals (`--repeat-each`).
+- **Standaardbeschikbaarheid (spec 003):** scenario 22, 23 en 24 kloppen zolang nieuwe video's Privé zijn. Het venster begint altijd op Privé (spec 023). Het uploadvenster bevat ook beschikbaarheid en beschrijving (spec 003); de uploadtests laten die op de standaard staan.
 - **Afspelen:** zie de uitgangspunten; niet automatiseren.
 
 ## Beperkingen van de tests

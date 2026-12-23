@@ -30,13 +30,26 @@ export function courseIncomplete(issues) {
 
 /** Sharing a course with restricted videos needs the owner's confirmation (specs/009 FR-009, FR-012). */
 export function sharedVideosWarning(videos) {
-  const error = new AppError(409, 'shared_videos_warning', "Deze cursus bevat video's die niet algemeen beschikbaar zijn.")
+  const error = new AppError(409, 'shared_videos_warning', "Deze cursus bevat video's die niet Publiek zijn.")
   error.videos = videos
   return error
 }
 
-/** Changing the availability needs a live version (specs/009 FR-006, research R9). */
-export const courseNotLive = () => new AppError(409, 'course_not_live', 'Publiceer de cursus eerst.')
+/**
+ * Restricting a video that other organisations use in a course needs a confirmation (specs/026
+ * contracts/api.md). Only the number: the owner never learns which organisations or courses (FR-005).
+ */
+export function videoInUseWarning(organisationCount) {
+  const error = new AppError(
+    409,
+    'video_in_use_warning',
+    organisationCount === 1
+      ? '1 organisatie gebruikt deze video in een cursus en kan hem daarna niet meer zien.'
+      : `${organisationCount} organisaties gebruiken deze video in een cursus en kunnen hem daarna niet meer zien.`,
+  )
+  error.organisationCount = organisationCount
+  return error
+}
 
 /** The organisation already took over this course (specs/010 FR-005). */
 export const courseAlreadyAdded = () =>

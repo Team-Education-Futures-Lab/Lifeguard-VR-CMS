@@ -42,10 +42,9 @@ test('scenario 2: een nieuwe cursus met lege naam wordt niet aangemaakt', async 
   expect(courses).toHaveLength(0);
 });
 
-test('scenario 3: een nieuwe cursus opent in de editor met het voorbeeld', async ({ browser }) => {
-  // A. Aanmaken via het scherm met naam en beschrijving. De editor opent met het label "Concept", een blok
-  // "Wat doe je?" met "Start" en twee videoblokken "Kies een video". Terug naar /courses: de regel toont
-  // "2 video's · 1 vraag" en "Concept".
+test('scenario 3: een nieuwe cursus opent leeg in de editor', async ({ browser }) => {
+  // A. Aanmaken via het scherm met naam en beschrijving. De editor opent met het label "Concept" en
+  // een leeg canvas met een hint (spec 025). Terug naar /courses: de regel toont "0 video's · 0 vragen" en "Concept".
   const org = await t.organisation({ name: uniqueName('E2E-004-SC3') });
   const courseName = uniqueName('SC3-004 cursus');
   const page = await t.pageAs(browser, org.loginCode);
@@ -57,20 +56,17 @@ test('scenario 3: een nieuwe cursus opent in de editor met het voorbeeld', async
   await dialog.locator('[data-test="course-description"]').fill('Beschrijving van scenario 3');
   await dialog.getByRole('button', { name: 'Aanmaken' }).click();
 
-  // De editor met het voorbeeld.
+  // De editor met een leeg canvas.
   await expect(page).toHaveURL(/\/courses\/\d+$/);
-  await expect(page.getByText('Concept', { exact: true })).toBeVisible();
-  const blocks = page.locator('[data-test="block"]');
-  await expect(blocks).toHaveCount(3);
-  const question = blocks.filter({ hasText: 'Wat doe je?' });
-  await expect(question.locator('[data-test="badges"]')).toContainText('Start');
-  await expect(blocks.filter({ hasText: 'Kies een video' })).toHaveCount(2);
+  await expect(page.locator('[data-test="publish"]')).toContainText('Niet gepubliceerd');
+  await expect(page.locator('[data-test="canvas-hint"]')).toBeVisible();
+  await expect(page.locator('[data-test="block"]')).toHaveCount(0);
 
   // Terug naar de lijst: de regel van de nieuwe cursus.
-  await page.getByTitle('Terug naar de cursusbibliotheek').click();
+  await page.locator('[data-test="back"]').click();
   await expect(page).toHaveURL(/\/course-library\?tab=mine$/);
   const row = page.locator('li').filter({ hasText: courseName });
-  await expect(row).toContainText('2 video’s · 1 vraag'); // met een gekrulde apostrof, zoals in de app
+  await expect(row).toContainText('0 video’s · 0 vragen'); // met een gekrulde apostrof, zoals in de app
   await expect(row).toContainText('Concept');
 });
 
@@ -91,7 +87,7 @@ test('scenario 15: B opent het adres van de cursus van A', async ({ browser }) =
 
 test('scenario 16: een cursus verwijderen', async ({ browser }) => {
   // A. Cursus via createCourse; in /courses de verwijderknop (title "Verwijderen") bij de regel.
-  // alertdialog "Cursus verwijderen?", "Verwijderen": de regel is weg; /courses/<id> geeft "Cursus niet gevonden".
+  // alertdialog "Hele cursus verwijderen?", "Cursus verwijderen": de regel is weg; /courses/<id> geeft "Cursus niet gevonden".
   // Dat deletedAt gevuld is, is B (courseCrud.test.js).
   const org = await t.organisation({ name: uniqueName('E2E-004-SC16') });
   const course = await createCourse(await t.login(org.loginCode), { name: uniqueName('SC16-004 weg') });
@@ -102,8 +98,8 @@ test('scenario 16: een cursus verwijderen', async ({ browser }) => {
   await expect(row).toBeVisible();
   await row.getByTitle('Verwijderen').click();
   const confirm = page.getByRole('alertdialog');
-  await expect(confirm).toContainText('Cursus verwijderen?');
-  await confirm.getByRole('button', { name: 'Verwijderen' }).click();
+  await expect(confirm).toContainText('Hele cursus verwijderen?');
+  await confirm.getByRole('button', { name: 'Cursus verwijderen' }).click();
 
   await expect(confirm).toBeHidden();
   await expect(row).toHaveCount(0);

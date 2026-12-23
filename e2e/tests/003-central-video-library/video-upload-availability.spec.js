@@ -1,106 +1,69 @@
 import { test, expect } from '@playwright/test';
 import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
-import { videoFixture } from '../../helpers/video-upload.js';
+import { card, expectAvailability, fillStep, uploadDialog, uploadVideos, videoFixture } from '../../helpers/video-upload.js';
 
 // Scenario 1, 2 en 3: het uploadvenster met beschikbaarheid. Scenario 1 en 3 mogen in één test.
-// Tests met test.fixme worden overgeslagen en zijn nog niet geschreven. Haal ".fixme" weg zodra je
-// ze invult. Bron: docs/e2e plans/e2e-plan-spec-003.md.
+// Bron: docs/e2e plans/e2e-plan-spec-003.md.
 
 const t = createTracker();
 test.afterEach(() => t.cleanup());
 
-test('scenario 1: het uploadvenster toont "Alleen eigen organisatie" en de velden per bestand', async ({ page }) => {
-  // A. Eigen organisatie. /videos, bestand kiezen. [data-test="visibility-private"] is geselecteerd;
-  // het veld Beschrijving en de groep Beschikbaarheid staan bij het bestand.
-  await page.goto('/videos')
+test('scenario 1: het uploadvenster begint op "Privé" en heeft de velden bij de video', async ({ page }) => {
+  // Eigen organisatie. /videos, bestand kiezen: Beschrijving en het keuzemenu Beschikbaarheid staan bij de video.
+  await page.goto('/videos');
   await page.locator('[data-test="file-input"]').setInputFiles([videoFixture('valid-512x256.mp4')]);
-  const dialog = page.getByRole('dialog');
-await expect(dialog.locator('[data-test="description"]')).toBeVisible();
-await expect(dialog.locator('[data-test="availability"]')).toBeVisible();
-await expect(dialog.locator('[data-test="visibility-private"]')).toBeChecked();
-
+  const dialog = uploadDialog(page);
+  await expect(dialog.locator('[data-test="description"]')).toBeVisible();
+  await expect(dialog.locator('[data-test="availability-button"]')).toHaveText('Privé');
+  await expect(dialog.getByRole('radio')).toHaveCount(0);
 });
 
 test('scenario 2: drie video\'s met drie beschikbaarheden uploaden', async ({ browser }) => {
-  // A. Organisatie A en B (t.organisation twee keer). Drie bestanden in het uploadvenster:
-  // "Algemeen" (met beschrijving), "Selectief" voor B ([data-test="organisation-<id van B>"]) en "Alleen eigen".
-  // Alle drie in de lijst van A met de pil "Eigen" en de beschikbaarheid in [data-test="visibility"].
+  // Drie bestanden, een stap per video: Publiek (met beschrijving), Selectief voor B en Privé. Alle drie staan
+  // met de pil "Eigen" en het icoon van hun beschikbaarheid in de lijst van A.
   test.setTimeout(90_000);
-  // Namen die bij dit scenario horen, zodat de video's van andere tests er niet mee botsen.
-  const nameAll = 'SC2-003 algemeen';
+  const nameAll = 'SC2-003 publiek';
   const nameSelective = 'SC2-003 selectief';
   const namePrivate = 'SC2-003 eigen';
   const orgA = await t.organisation({ name: uniqueName('E2E-003-SC2-A') });
   const nameB = uniqueName('E2E-SC2-B');
-const orgB = await t.organisation({ name: nameB });
-
-  
+  await t.organisation({ name: nameB });
   const page = await t.pageAs(browser, orgA.loginCode);
-  await page.goto('/videos')
-  await page.locator('[data-test="file-input"]').setInputFiles([videoFixture('valid-512x256.mp4'),
-    videoFixture('valid-max-5760x2880.mp4'),
-    videoFixture('valid-opus-audio-512x256.mp4'),]);
+  await page.goto('/videos');
 
+  await uploadVideos(page, [
+    { file: 'valid-512x256.mp4', name: nameAll, description: 'Beschrijving van de publieke video', visibility: 'public' },
+    { file: 'valid-max-5760x2880.mp4', name: nameSelective, visibility: 'selective', organisation: nameB },
+    { file: 'valid-opus-audio-512x256.mp4', name: namePrivate },
+  ]);
 
-     await page.locator('[data-test="visibility-public"]').first().check();
-  await page.locator('[data-test="visibility-selective"]').nth(1).check();
-  await page.getByLabel(nameB, { exact: true }).check();
+  for (const name of [nameAll, nameSelective, namePrivate]) await expect(card(page, name).locator('[data-test="owner"]')).toHaveText('Eigen');
+  await expectAvailability(page, nameAll, 'Publiek');
+  await expectAvailability(page, nameSelective, 'Selectief');
+  await expectAvailability(page, namePrivate, 'Privé');
+  await expect(card(page, nameAll).locator('[data-test="description"]')).toHaveText('Beschrijving van de publieke video');
 
-  await expect(page.locator('[data-test="visibility-public"]').first()).toBeChecked();
-  await expect(page.locator('[data-test="visibility-selective"]').nth(1)).toBeChecked();
-  await expect(page.locator('[data-test="visibility-private"]').nth(2)).toBeChecked();
-
-  // Beschrijving bij de algemene video, dan uploaden en wachten tot alle drie in de lijst staan.
-  await page.locator('[data-test="entry"]').nth(0).getByLabel('Naam').fill(nameAll);
-  await page.locator('[data-test="entry"]').nth(1).getByLabel('Naam').fill(nameSelective);
-  await page.locator('[data-test="entry"]').nth(2).getByLabel('Naam').fill(namePrivate);
-  await page.locator('[data-test="entry"]').first().getByLabel('Beschrijving').fill('Beschrijving van de algemene video');
-  await page.getByRole('dialog').getByRole('button', { name: 'Uploaden' }).click();
-
-  const own = page.locator('[data-test="video"]').filter({
-  has: page.locator('[data-test="owner"]', { hasText: /^Eigen$/ }),
-});
-
-  await expect(own.getByText(nameAll, { exact: true })).toBeVisible({ timeout: 30_000 });
-  await expect(own.getByText(nameSelective, { exact: true })).toBeVisible({ timeout: 30_000 });
-  await expect(own.getByText(namePrivate, { exact: true })).toBeVisible({ timeout: 30_000 });
-
-  const card1 = own.filter({ hasText: nameAll });
-await expect(card1.locator('[data-test="owner"]')).toHaveText('Eigen');
-await expect(card1.locator('[data-test="visibility"]')).toHaveText('Algemeen');
-await expect(card1.locator('[data-test="description"]')).toHaveText('Beschrijving van de algemene video');
-
-const card2 = own.filter({ hasText: nameSelective });
-await expect(card2.locator('[data-test="owner"]')).toHaveText('Eigen');
-await expect(card2.locator('[data-test="visibility"]')).toHaveText('Selectief');
-
-await card2.getByRole('button', { name: `${nameSelective} openen` }).click();
-await expect(page.locator('[data-test="availability-text"]')).toHaveText(`Selectief beschikbaar: ${nameB}`);
- await page.getByLabel('Sluiten').click();
-
-const card3 = own.filter({ hasText: namePrivate });
-await expect(card3.locator('[data-test="owner"]')).toHaveText('Eigen');
-await expect(card3.locator('[data-test="visibility"]')).toHaveText('Alleen eigen organisatie');
-
+  // De gekozen organisatie is echt bewaard.
+  const { videos } = await (await page.request.get('/api/organisation/videos')).json();
+  const video = await (await page.request.get(`/api/organisation/videos/${videos.find((v) => v.name === nameSelective).id}`)).json();
+  expect(video.accessOrganisations.map((o) => o.name)).toEqual([nameB]);
 });
 
 test('scenario 3: "Selectief" zonder organisatie geeft een melding en zet Uploaden uit', async ({ browser }) => {
-  // A. [data-test="visibility-selective"] kiezen zonder organisatie: [data-test="no-organisation"] met
-  // "Kies minstens één organisatie", "Uploaden" uit. Daarna een organisatie kiezen: "Uploaden" aan.
-    const orgA = await t.organisation({ name: uniqueName('E2E-003-SC3-A') });
-    const nameB = uniqueName('E2E-003-SC3-B');
-  const orgB = await t.organisation({ name: nameB });
+  const orgA = await t.organisation({ name: uniqueName('E2E-003-SC3-A') });
+  const nameB = uniqueName('E2E-003-SC3-B');
+  await t.organisation({ name: nameB });
   const page = await t.pageAs(browser, orgA.loginCode);
-    await page.goto('/videos')
+  await page.goto('/videos');
   await page.locator('[data-test="file-input"]').setInputFiles([videoFixture('valid-512x256.mp4')]);
-  
-  
-  await page.locator('[data-test="visibility-selective"]').check();
+  const dialog = uploadDialog(page);
 
-  const dialog = page.getByRole('dialog');
-    await expect(page.locator('[data-test="no-organisation"]')).toContainText('Kies minstens één organisatie, of kies ‘Alleen eigen organisatie’.');
+  await fillStep(page, { visibility: 'selective' });
+  await expect(dialog.locator('[data-test="no-organisation"]')).toContainText('Kies minstens één organisatie');
+  await expect(dialog.getByRole('button', { name: 'Uploaden' })).toBeDisabled();
 
-await expect(dialog.getByRole('button', { name: 'Uploaden' })).toBeDisabled();
+  await fillStep(page, { organisation: nameB });
+  await expect(dialog.locator('[data-test="no-organisation"]')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Uploaden' })).toBeEnabled();
 });
-

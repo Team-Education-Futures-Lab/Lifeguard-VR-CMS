@@ -145,6 +145,61 @@ describe('uploads store: queue', () => {
   })
 })
 
+describe('uploads store: what the progress window needs (specs/023 data-model.md)', () => {
+  it('counts every time the user adds videos', async () => {
+    const store = useUploads()
+    await store.addFiles([fakeFile('a.mp4')])
+    await store.addFiles([fakeFile('b.mp4')])
+    expect(store.addedByUserCount).toBe(2)
+    await store.addFiles([])
+    expect(store.addedByUserCount).toBe(2)
+  })
+
+  it('counts every failure, also before anything was sent, but no cancelled upload', async () => {
+    const store = useUploads()
+    await store.addFiles([fakeFile('groot.mp4', 10 * 1024 ** 3 + 1)])
+    expect(store.failedCount).toBe(1)
+    await store.addFiles([fakeFile('a.mp4'), fakeFile('b.mp4'), fakeFile('c.mp4')])
+    await flushPromises()
+    instances[0].options.onError(tusError(422, { error: { code: 'x', message: 'Nee.' } }))
+    await flushPromises()
+    expect(store.failedCount).toBe(2)
+    instances[1].options.onError(tusError(401))
+    await flushPromises()
+    expect(store.failedCount).toBe(3)
+    await store.cancel(store.items.at(-1).id)
+    expect(store.failedCount).toBe(3)
+  })
+
+  it('keeps what succeeded, without counting it in the progress (specs/026 FR-022, FR-025)', async () => {
+    const store = useUploads()
+    await store.addFiles([fakeFile('a.mp4', 100), fakeFile('b.mp4', 100)])
+    await flushPromises()
+    instances[0].options.onSuccess(successPayload({ id: 1 }))
+    await flushPromises()
+    expect(states(store)).toEqual([['a', 'done'], ['b', 'uploading']])
+    expect(store.overallProgress).toBe(0)
+    instances[1].options.onSuccess(successPayload({ id: 2 }))
+    await flushPromises()
+    expect(store.hasActive).toBe(false)
+    expect(store.overallProgress).toBe(0)
+  })
+
+  it('is of one organisation: another one never sees the list (specs/026 FR-022)', async () => {
+    const store = useUploads()
+    store.claim(3)
+    await store.addFiles([fakeFile('a.mp4'), fakeFile('b.mp4')])
+    await flushPromises()
+    instances[0].options.onSuccess(successPayload({ id: 1 }))
+    await flushPromises()
+    store.claim(3) // logged in again after the session expired
+    expect(states(store)).toEqual([['a', 'done'], ['b', 'uploading']])
+    store.claim(4)
+    expect(store.items).toEqual([])
+    expect(instances[1].aborted).toEqual({ shouldTerminate: false })
+  })
+})
+
 describe('uploads store: leaving the page', () => {
   it('registers beforeunload only while something runs or waits', async () => {
     const add = vi.spyOn(window, 'addEventListener')

@@ -33,7 +33,7 @@ vernieuwen van de koppelcode) en het contract `specs/007-quest-api/contracts/que
 ## Begrippen
 
 - **Koppelcode**: de bestaande code van 8 tekens van een organisatie (spec 007) waarmee een Quest
-  aan die organisatie gekoppeld wordt. Niet de code waarmee je inlogt in het CMS.
+  aan die organisatie gekoppeld wordt. Niet de code waarmee je inlogt.
 - **QR-code**: een vierkant plaatje met zwarte en witte vlakjes dat een camera kan lezen. In deze
   feature bevat het de koppelcode met het vaste voorvoegsel `LIFEGUARDVR:` (zie FR-002).
 - **Inhoud van de QR-code**: de tekst die een lezer uit de QR-code haalt. Dit is het afgesproken
@@ -95,10 +95,10 @@ is gekoppeld aan deze organisatie.
 **Acceptance Scenarios**:
 
 1. **Given** een ingelogde gebruiker van een organisatie, **When** zij "Quest koppelen" opent,
-   **Then** ziet zij de koppelcode en daarnaast een QR-code waarvan de inhoud precies overeenkomt
-   met FR-002 voor die koppelcode.
-2. **Given** de pagina "Quest koppelen" is open, **When** de gebruiker de koppelcode kopieert of
-   overtypt, **Then** werkt dat zoals nu (de QR-code verandert niets aan de bestaande functies).
+   **Then** ziet zij de QR-code met daaronder de koppelcode (gewijzigd door spec 025), waarbij de inhoud van de QR-code precies
+   overeenkomt met FR-002 voor die koppelcode.
+2. **Given** de pagina "Quest koppelen" is open, **When** de gebruiker de koppelcode overtypt,
+   **Then** werkt dat zoals nu; de knop "Kopiëren" is er niet meer (gewijzigd door spec 025) (de QR-code verandert niets aan de bestaande functies).
 3. **Given** een Quest 3 of 3S met de Quest-app die QR-scannen ondersteunt, **When** de gebruiker de
    QR-code van 30–60 cm van een laptopscherm scant, **Then** koppelt de Quest aan deze organisatie,
    net als bij intypen van de code.
@@ -188,7 +188,7 @@ in eenvoudige taal (korte zinnen, geen vaktermen zoals "passthrough", "API" of "
 
 **QR-code**
 
-- **FR-001**: De pagina "Quest koppelen" MUST naast (of op een smal scherm onder) de koppelcode een
+- **FR-001**: De pagina "Quest koppelen" MUST boven de koppelcode (gewijzigd door spec 025) een
   QR-code tonen zodra de koppelcode geladen is, voor iedereen die de koppelcode op die pagina nu ook
   ziet. Er komen geen nieuwe rechten of pagina's bij.
 - **FR-002**: De inhoud van de QR-code MUST precies zijn: het vaste voorvoegsel `LIFEGUARDVR:`
@@ -209,7 +209,7 @@ in eenvoudige taal (korte zinnen, geen vaktermen zoals "passthrough", "API" of "
   lezen. Dit geldt ongeacht de kleuren van de rest van de pagina.
 - **FR-006**: Kan de QR-code niet gemaakt worden, dan MUST de pagina in plaats daarvan een korte
   melding tonen ("De QR-code kan niet getoond worden. Typ de code in op de Quest.") en MUST de
-  koppelcode, kopiëren en vernieuwen gewoon blijven werken. Kan de koppelcode niet geladen worden,
+  koppelcode en vernieuwen gewoon blijven werken (gewijzigd door spec 025). Kan de koppelcode niet geladen worden,
   dan MUST er geen QR-code staan (alleen de bestaande foutmelding).
 
 **Uitleg**
@@ -220,7 +220,7 @@ in eenvoudige taal (korte zinnen, geen vaktermen zoals "passthrough", "API" of "
   - hoe het werkt: open de app LifeGuard VR op de bril en kies "QR-code scannen" en houd de bril voor
     het scherm, of typ de code in;
   - dat scannen alleen kan op een Quest 3 of 3S, en dat de code intypen altijd werkt;
-  - dat dit niet de code is waarmee je inlogt in het CMS (bestaande tekst blijft).
+  - bij de koppelcode: "Met deze code log je niet in op deze website." (gewijzigd door spec 025).
 
   De uitleg zegt niets over toestemming voor de camera; die vraag, en een melding als de gebruiker
   weigert, regelt de Quest-app zelf.
@@ -234,8 +234,8 @@ in eenvoudige taal (korte zinnen, geen vaktermen zoals "passthrough", "API" of "
   MUST NOT veranderen. `POST /link` blijft de enige manier om te koppelen.
 - **FR-011**: De QR-code staat alleen op het scherm. De pagina MUST NOT een knop krijgen om de
   QR-code te printen of als afbeelding te downloaden (buiten scope).
-- **FR-012**: Bestaande functies van de pagina (code tonen, kopiëren, nieuwe code maken met
-  bevestiging, toast) MUST ongewijzigd blijven werken.
+- **FR-012**: Bestaande functies van de pagina (code tonen, nieuwe code maken met
+  bevestiging, toast) MUST ongewijzigd blijven werken. De knop "Kopiëren" is vervallen (gewijzigd door spec 025).
 - **FR-013**: De QR-code en de uitleg staan altijd op de pagina, zonder schakelaar of aparte
   instelling per omgeving. Wanneer dit in productie komt, valt buiten deze feature (Clarifications).
 

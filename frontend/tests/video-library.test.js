@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterVideos, libraryView, matchesVideoMode, normalizeForSearch, sortVideos } from '../src/lib/videoLibrary'
+import { DEFAULT_SORT, SORT_OPTIONS, filterVideos, libraryView, matchesVideoMode, normalizeForSearch, sortVideos } from '../src/lib/videoLibrary'
 
 const own = { id: 1, name: 'Zwembad A', isOwn: true }
 const other = { id: 2, name: 'Café de Kade', isOwn: false }
@@ -57,9 +57,13 @@ describe('filterVideos (FR-023, FR-025)', () => {
 })
 
 describe('sortVideos (FR-024)', () => {
+  it('has no sorting on the upload date; the name is the default (specs/023 FR-040)', () => {
+    expect(SORT_OPTIONS.map((o) => o.key)).toEqual(['name-asc', 'name-desc', 'longest', 'shortest', 'largest', 'smallest'])
+    expect(DEFAULT_SORT).toBe('name-asc')
+    expect(ids(libraryView(VIDEOS, {}))).toEqual([4, 1, 2, 3])
+  })
+
   it('sorts on every field in both directions, then on id', () => {
-    expect(ids(sortVideos(VIDEOS, { field: 'uploadedAt', direction: 'desc' }))).toEqual([2, 3, 1, 4])
-    expect(ids(sortVideos(VIDEOS, { field: 'uploadedAt', direction: 'asc' }))).toEqual([4, 1, 3, 2])
     expect(ids(sortVideos(VIDEOS, { field: 'name', direction: 'asc' }))).toEqual([4, 1, 2, 3])
     expect(ids(sortVideos(VIDEOS, { field: 'name', direction: 'desc' }))).toEqual([3, 2, 1, 4])
     expect(ids(sortVideos(VIDEOS, { field: 'durationSeconds', direction: 'desc' }))).toEqual([1, 4, 3, 2])

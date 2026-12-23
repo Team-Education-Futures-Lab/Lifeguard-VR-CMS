@@ -101,7 +101,7 @@ in het testplan.
 | ROC Sport en Bewegen | `ROC-SPORT-EN-BEWEGEN` | 1 cursus, 6 video's |
 | Zwembad De Hoven | `ZWEMBAD-DE-HOVEN` | 2 cursussen, 9 video's, plus de echte cursus **Kinderen in het grote bad** (taak 1.5) |
 
-- Alle cursussen en video's van de andere organisaties zijn gepubliceerd en "Algemeen beschikbaar".
+- Alle cursussen en video's van de andere organisaties zijn gepubliceerd en Publiek.
 - De cursussen uit het vulscript: startvideo → vraag met drie antwoorden (het eerste goed, met
   feedback) → per antwoord een eindvideo. Die video's spelen niet af; de thumbnails zijn gekleurde
   vlakken. Alleen "Kinderen in het grote bad" heeft echte video's.
@@ -111,7 +111,7 @@ in het testplan.
 | Snapshot | Wat erin staat | Wanneer gebruiken |
 | --- | --- | --- |
 | `start` | De begintoestand hierboven | Vóór elke tester: `reset-test.bat start /y` |
-| `reserve` | Als `start`, plus bij Yonder kopgroep de video's en de gepubliceerde cursus "Gevaren rondom het zwembad" (alleen eigen organisatie), dus de toestand na taak 1.4 | Loopt een tester vast bij taak 1.2–1.4: `reset-test.bat reserve /y`, tester logt opnieuw in en gaat verder met 1.5 |
+| `reserve` | Als `start`, plus bij Yonder kopgroep de video's en de gepubliceerde cursus "Gevaren rondom het zwembad" (Privé), dus de toestand na taak 1.4 | Loopt een tester vast bij taak 1.2–1.4: `reset-test.bat reserve /y`, tester logt opnieuw in en gaat verder met 1.5 |
 | `gevuld` | Alleen wat het vulscript maakt, zonder "Kinderen in het grote bad" | Als je de eigen cursussen opnieuw wilt maken |
 
 Een reservecursus bij een andere organisatie werkt niet: overnemen geeft een cursus die je niet
@@ -123,7 +123,7 @@ kunt wijzigen, en een aangepaste kopie kan niet gedeeld worden (spec 011 FR-013)
 Vóór de testdag (gedaan op 08-12-2026):
 
 1. `klaarzetten-test.bat`.
-2. Als Zwembad De Hoven de cursus "Kinderen in het grote bad" maken en publiceren (algemeen beschikbaar).
+2. Als Zwembad De Hoven de cursus "Kinderen in het grote bad" maken en publiceren (Publiek).
 3. `snapshot-test.bat start`.
 4. Als Yonder kopgroep taak 1.2–1.4 zelf doen, dan `snapshot-test.bat reserve`.
 5. `reset-test.bat start /y`.
@@ -138,7 +138,7 @@ Per tester:
 
 1. `reset-test.bat start /y`.
 2. Browser opschonen (zie hieronder) en het inlogscherm `https://localhost:8443/login` klaarzetten.
-3. Quest: `adb shell pm clear com.Futureslab.LifeGuardVRDEV` (koppeling en downloads weg), en met
+3. Quest: `adb shell pm clear com.NRZ.LifeGuardVRDEV` (koppeling en downloads weg), en met
    `adb reverse --list` controleren dat `tcp:8443 tcp:8443` er nog staat.
 
 Midden in een test vastgelopen bij taak 1.2–1.4: `reset-test.bat reserve /y`, de tester logt
@@ -153,14 +153,13 @@ het commando opnieuw uitvoeren.
 
 ## Wat de reset níet terugzet
 
-- **De browser.** De cursuseditor onthoudt de gekozen weergave in de browser
-  (`localStorage`), en de browser kan ingevulde formulieren en wachtwoorden onthouden. Gebruik
+- **De browser.** Die kan ingevulde formulieren en wachtwoorden onthouden. Gebruik
   een apart browserprofiel voor de test en wis tussen testers de sitegegevens van
   `localhost:8443` (of het hele profiel). Accepteer de certificaatwaarschuwing vooraf in dat
   profiel, zodat de tester die niet ziet.
 - **De bestanden op het bureaublad** die de tester zelf uploadt (die staan buiten de app).
 - **De Quest.** Koppeling en gedownloade cursussen blijven op de bril staan; wis ze met
-  `adb shell pm clear com.Futureslab.LifeGuardVRDEV`.
+  `adb shell pm clear com.NRZ.LifeGuardVRDEV`.
 - **De app-code.** Als je na het maken van een snapshot nieuwe code met een databasemigratie
   in de testomgeving zet, past de oude snapshot daar niet meer bij. Maak dan een nieuwe
   snapshot.

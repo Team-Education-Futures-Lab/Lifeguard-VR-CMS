@@ -52,9 +52,9 @@ test('US7: tabblad en filters blijven bewaard, ook na de editor; na uitloggen ni
   await page.locator('[data-test="search"]').fill(own.name);
 
   // Naar de editor en terug: "Mijn cursussen" met de zoekterm.
-  await page.locator('li.row').filter({ hasText: own.name }).locator('.cc-main').click();
+  await page.locator('li.row').filter({ hasText: own.name }).locator('.cc-open').click();
   await expect(page).toHaveURL(/\/courses\/\d+$/);
-  await page.getByTitle('Terug naar de cursusbibliotheek').click();
+  await page.locator('[data-test="back"]').click();
   await expect(page).toHaveURL(/tab=mine$/);
   await expect(page.locator('[data-test="search"]')).toHaveValue(own.name);
 

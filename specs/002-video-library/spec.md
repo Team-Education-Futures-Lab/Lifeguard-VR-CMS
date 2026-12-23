@@ -318,7 +318,9 @@ niet meer in de bibliotheek staat, terwijl het bestand en de gegevens nog bestaa
   dan geen naam over (bijv. een bestand dat `.mp4` heet), dan MUST de naam "Video" zijn.
 - **FR-006**: Tijdens het uploaden MUST de docent de voortgang kunnen zien (percentage en
   geüploade/totale grootte) en de upload kunnen annuleren.
-- **FR-006a**: Een upload MUST doorlopen als de docent binnen het CMS naar een andere pagina
+- **FR-006a** *(gewijzigd door spec 026: een klik op het rondje opent of sluit altijd de uploads en nooit de bestandskiezer, ook zonder
+  uploads; gelukte uploads blijven in de lijst; op andere pagina's staat het er alleen bij een upload die loopt, wacht of mislukt
+  is, en zolang het venster open is; zie spec 026, FR-020 t/m FR-026)*: Een upload MUST doorlopen als de docent binnen het CMS naar een andere pagina
   gaat. Rechtsonder MUST een klein rondje met het uploadpictogram staan, met de totale voortgang
   als ring: op de videopagina altijd, ook als er geen uploads zijn; op andere CMS-pagina's alleen
   zolang er uploads in de lijst staan. Het rondje MUST ingeklapt beginnen en ingeklapt blijven als

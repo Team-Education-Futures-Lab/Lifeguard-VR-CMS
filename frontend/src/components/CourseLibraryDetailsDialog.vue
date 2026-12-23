@@ -1,47 +1,47 @@
 <script setup>
 // Course window over the tab "Ontdekken" (specs/009 FR-017, FR-018, contracts/ui.md § Details van
 // een cursus): a summary of the live version of a course another organisation shares, with a
-// "Sluiten" button. The organisation can add the course (specs/010 US1); with an own copy already, a
-// hint (specs/011 FR-021). Own courses are no longer in "Ontdekken" (specs/016 FR-008); who took
-// an own course over is on its card in "Mijn cursussen" (specs/016 FR-031).
-import { ref } from 'vue'
-import { addReference } from '../api/courseReferences'
-import { HAS_COPY_HINT, addConfirmationBody } from '../lib/courseReference'
+// "Sluiten" button. The organisation can take the course over at once; the button shows how that goes
+// (specs/024 US1). With an own copy already, a notice above that button (specs/027 US3). Own courses are
+// no longer in "Ontdekken" (specs/016 FR-008); who took an own course over is on its card in "Mijn
+// cursussen" (specs/016 FR-031).
+import { computed, ref, useId } from 'vue'
+import { HAS_COPY_NOTICE } from '../lib/courseReference'
 import { formatPublishedAt } from '../lib/publication'
-import { confirmDialog, toast } from '../lib/ui'
-import { useCourseReferences } from '../stores/courseReferences'
+import Icon from './Icon.vue'
 import Modal from './Modal.vue'
-import { ORIGIN_ICON } from '../lib/origin'
+import { ORIGIN_ICON, ORIGIN_MEANING, ownerFilterLabel } from '../lib/origin'
 import OriginIcon from './OriginIcon.vue'
+import TakeOverButton from './TakeOverButton.vue'
 import VideoModePill from './VideoModePill.vue'
 
-const props = defineProps({ course: { type: Object, required: true } })
-const emit = defineEmits(['close', 'filter-owner', 'added', 'unavailable'])
-const references = useCourseReferences()
-const busy = ref(false)
+const props = defineProps({
+  // With `takenOver`: whether the organisation has the course now.
+  course: { type: Object, required: true },
+  // () => Promise<{ outcome, message }>; the tab does it, so it goes on when this window closes (specs/024 R1).
+  takeOver: { type: Function, required: true },
+  // The course is being taken over, also when an earlier window asked for it.
+  busy: { type: Boolean, default: false },
+})
+const emit = defineEmits(['close', 'filter-owner'])
+
+const outcome = ref(null) // of the attempt in this window: null, 'done', 'already', 'failed', …
+const error = ref('')
+const working = ref(false)
+const taken = computed(() => props.course.takenOver || ['done', 'already'].includes(outcome.value))
+const state = computed(() => (taken.value ? 'done' : props.busy || working.value ? 'busy' : 'idle'))
+const announcement = computed(() => (['done', 'already'].includes(outcome.value) ? `“${props.course.name}” is overgenomen.` : ''))
+// After taking over the notice is hidden but keeps its room: the button must not move (specs/027 R4).
+const withNotice = props.course.hasCopy && !props.course.takenOver
+const noticeId = useId()
 
 async function add() {
-  const c = props.course
-  const ok = await confirmDialog({
-    title: 'Cursus toevoegen aan jouw organisatie?',
-    body: addConfirmationBody(c),
-    confirmLabel: 'Toevoegen',
-  })
-  if (!ok) return
-  busy.value = true
-  try {
-    references.add(await addReference(c.id))
-    toast('Cursus toegevoegd aan jouw cursussen')
-    emit('added', c.id)
-  } catch (error) {
-    if (error.status === 404) emit('unavailable', c.id)
-    else if (error.code === 'course_already_added') {
-      toast(error.message)
-      emit('added', c.id)
-    } else if (error.status !== 401) toast(error.message)
-  } finally {
-    busy.value = false
-  }
+  error.value = ''
+  working.value = true
+  const result = await props.takeOver()
+  working.value = false
+  outcome.value = result.outcome
+  error.value = result.message ?? ''
 }
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
@@ -54,16 +54,15 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
       <div v-else class="th placeholder" aria-hidden="true" />
       <!-- The origin at the same place as in the window of a taken-over course (specs/018 FR-022). -->
       <p class="owner">
-        <span class="pill" data-test="library-origin">
+        <span class="pill" :title="course.owner.name" data-test="library-origin">
           <OriginIcon :origin="{ icon: ORIGIN_ICON.shared, text: '' }" :size="18" decorative />
-          <span class="truncate">Gedeeld door
-            <button
-              type="button"
-              class="org"
-              :title="`Toon alleen cursussen van ${course.owner.name}`"
-              data-test="owner"
-              @click.stop="emit('filter-owner', course.owner)"
-            >{{ course.owner.name }}</button></span>
+          <button
+            type="button"
+            class="org truncate"
+            :aria-label="ownerFilterLabel(ORIGIN_MEANING.shared, course.owner.name)"
+            data-test="owner"
+            @click.stop="emit('filter-owner', course.owner)"
+          >{{ course.owner.name }}</button>
         </span>
         <VideoModePill :mode="course.videoMode" />
       </p>
@@ -78,27 +77,31 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
         <dt>Video's</dt>
         <dd>{{ plural(course.videoCount, 'video', "video's") }}</dd>
       </dl>
+      <!-- Always there, so a screen reader hears the change. -->
+      <p class="sr-only" role="status">{{ announcement }}</p>
     </div>
     <template #foot>
-      <template v-if="course.takenOver">
-        <span class="added" data-test="already-taken-over">Al overgenomen</span>
+      <div class="foot">
+        <p v-if="withNotice" :id="noticeId" class="has-copy" :style="{ visibility: taken ? 'hidden' : undefined }" data-test="has-copy-notice">
+          <Icon name="copy" :size="18" />
+          <span><strong>{{ HAS_COPY_NOTICE.title }}</strong> {{ HAS_COPY_NOTICE.text }}</span>
+        </p>
+        <p v-if="error" class="error add-error" role="alert" data-test="add-error">{{ error }}</p>
+        <TakeOverButton class="take-over-button" :state="state" :celebrate="outcome === 'done'" :aria-describedby="withNotice && !taken ? noticeId : undefined" @take-over="add" />
         <RouterLink
+          v-if="taken"
           :to="{ path: '/course-library', query: { tab: 'taken-over', open: String(course.id) } }"
           class="btn btn-ghost"
           data-test="view-taken-over"
         >Bekijken</RouterLink>
-      </template>
-      <template v-else>
-        <span v-if="course.hasCopy" class="has-copy" data-test="has-copy-hint">{{ HAS_COPY_HINT }}</span>
-        <button type="button" class="btn" :disabled="busy" data-test="add-course" @click="add">Toevoegen aan mijn organisatie</button>
-      </template>
-      <button type="button" class="btn btn-primary" data-test="details-close" @click="emit('close')">Sluiten</button>
+        <button type="button" class="btn btn-primary" data-test="details-close" @click="emit('close')">Sluiten</button>
+      </div>
     </template>
   </Modal>
 </template>
 
 <style scoped>
-.view { display: grid; gap: 8px; }
+.view { position: relative; display: grid; gap: 8px; }
 .th { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: var(--r); background: var(--surface-2); }
 .owner { margin: 0; }
 /* Same look as the pill in the window of a taken-over course. */
@@ -122,6 +125,23 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 4px 0 0; font-size: 0.9rem; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
-.has-copy { align-self: center; font-size: 0.85rem; color: var(--muted); }
-.added { align-self: center; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: var(--surface-2); color: var(--muted); }
+.foot { display: flex; flex: 1; flex-wrap: wrap; justify-content: flex-end; gap: 8px; min-width: 0; }
+.has-copy {
+  display: flex;
+  flex-basis: 100%;
+  gap: 10px;
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--todo);
+  border-radius: var(--r-sm);
+  background: var(--todo-soft);
+  font-size: 0.9rem;
+}
+.has-copy > svg { flex-shrink: 0; margin-top: 1px; color: var(--todo); }
+.add-error { flex-basis: 100%; margin: 0; }
+/* On the left, so "Bekijken" never moves it (specs/024 FR-003). */
+.take-over-button { margin-right: auto; }
+@media (max-width: 600px) {
+  .take-over-button { flex-basis: 100%; }
+}
 </style>

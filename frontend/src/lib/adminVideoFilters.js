@@ -96,16 +96,6 @@ export function usageText(count, published = null) {
   return `${courses} (${published} gepubliceerd)`
 }
 
-/** The availability in the list (contracts/ui.md § Lijst). */
-export function availabilityText(video) {
-  if (video.visibility === 'public') return 'Algemeen beschikbaar'
-  if (video.visibility === 'selective') {
-    const n = video.accessOrganisations.length
-    return `Selectief beschikbaar (${n} ${n === 1 ? 'organisatie' : 'organisaties'})`
-  }
-  return 'Alleen eigen organisatie'
-}
-
 /** The confirmation text before the administrator deletes a video (FR-010, contracts/ui.md § Verwijderen). */
 export function deleteConfirmationText({ name, owner, courseCount }) {
   if (courseCount === 0) return `“${name}” van ${owner.name} verdwijnt uit de videobibliotheek van alle organisaties.`

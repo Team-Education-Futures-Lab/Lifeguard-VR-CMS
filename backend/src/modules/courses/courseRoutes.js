@@ -59,10 +59,17 @@ courseRoutes.delete('/courses/:id', async (req, res) => {
   res.status(204).end()
 })
 
-// "Opslaan als concept": the whole draft at once (research R3). Only these fields are read.
+// "Opslaan": the whole draft at once (research R3). Only these fields are read.
 courseRoutes.put('/courses/:id', async (req, res) => {
   const { draftVersionNumber, name, description, steps } = req.body ?? {}
   res.json(await service.saveDraft(courseId(req), getOrganisationId(req), { draftVersionNumber, name, description, steps }))
+})
+
+// Only the title and description, saved by themselves while typing (specs/021 contracts/api.md).
+// Only these fields are read, so steps are never stored along.
+courseRoutes.put('/courses/:id/details', async (req, res) => {
+  const { draftVersionNumber, name, description } = req.body ?? {}
+  res.json(await service.saveDetails(courseId(req), getOrganisationId(req), { draftVersionNumber, name, description }))
 })
 
 // Publishes the saved draft (specs/006 contracts/api.md) with who sees it in the course library
@@ -72,7 +79,8 @@ courseRoutes.post('/courses/:id/publish', async (req, res) => {
   res.json(await service.publishCourse(courseId(req), getOrganisationId(req), { visibility, accessOrganisationIds, acknowledgedVideoIds }))
 })
 
-// "Beschikbaarheid wijzigen" of a live course, without publishing again (specs/009 FR-006).
+// "Beschikbaarheid wijzigen" of a course, live or not, without publishing again (specs/009 FR-006,
+// specs/020 FR-016).
 courseRoutes.put('/courses/:id/availability', async (req, res) => {
   const { visibility, accessOrganisationIds, acknowledgedVideoIds } = req.body ?? {}
   res.json(await service.changeAvailability(courseId(req), getOrganisationId(req), { visibility, accessOrganisationIds, acknowledgedVideoIds }))

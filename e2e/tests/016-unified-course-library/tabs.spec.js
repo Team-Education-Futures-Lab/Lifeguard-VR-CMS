@@ -59,7 +59,7 @@ test('US2: oude links blijven werken', async ({ browser }) => {
   await expect(
     page.getByRole('navigation', { name: 'Hoofdmenu', exact: true }).getByRole('link', { name: 'Cursusbibliotheek' }),
   ).toHaveAttribute('aria-current', 'page');
-  await page.getByTitle('Terug naar de cursusbibliotheek').click();
+  await page.locator('[data-test="back"]').click();
   await expect(page).toHaveURL(/\/course-library\?tab=mine$/);
 });
 

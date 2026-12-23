@@ -25,9 +25,9 @@ test('US2: in een platte cursus staan 360°-video\'s onderaan, uitgeschakeld, me
 
   await openCourse(page, course.id);
   await expect(page.locator('[data-test="editor-video-mode"]')).toHaveText('Plat');
-  const dialog = await openStep(page, 'Kies een video');
-  await expect(dialog.locator('[data-test="video-option"]').filter({ hasText: videos.flatB.name })).toBeVisible();
-  const off = dialog.locator('[data-test="video-option-off"]').filter({ hasText: videos.round.name });
+  const panel = await openStep(page, 'Kies een video');
+  await expect(panel.locator('[data-test="video-option"]').filter({ hasText: videos.flatB.name })).toBeVisible();
+  const off = panel.locator('[data-test="video-option-off"]').filter({ hasText: videos.round.name });
   await expect(off).toBeVisible();
   await expect(off).toHaveAttribute('aria-disabled', 'true');
   await expect(off.locator('[data-test="video-mode"]')).toHaveText('360°');
@@ -58,12 +58,11 @@ test('US2/US3/US5: gemengd wordt geweigerd; wisselen van soort in een nieuwe ver
   expect(switched.status()).toBe(200);
   expect((await questModes(t, org.questLinkCode)).get(course.id)).toBe('flat');
 
-  // Het cursusoverzicht toont het soort van het concept en dat er nog een platte versie op de Quest staat.
+  // Het cursusoverzicht toont het soort van het concept (spec 024: niet meer dat van de Quest).
   const page = await t.pageAs(browser, org.loginCode);
   await page.goto('/courses');
   const row = page.locator('.row').filter({ hasText: course.name });
   await expect(row.locator('[data-test="video-mode"]')).toHaveText('360°');
-  await expect(row.locator('[data-test="publication-detail"]')).toContainText('· Plat');
 
   const published = await publishCourse(api, course.id);
   expect(published.publication.versionNumber).toBe(2);

@@ -1,8 +1,19 @@
 # UI-contract: cursussen delen en de cursusbibliotheek
 
+> **Gewijzigd in spec 023** ([../../023-video-library-cards/contracts/ui.md](../../023-video-library-cards/contracts/ui.md)) §8:
+> de beschikbaarheid heet overal Privé, Selectief en Publiek, ook in de waarschuwing "Video's die niet Publiek zijn".
+> `CourseAvailabilityDialog` heet nu `AvailabilityDialog` en wordt ook voor video's gebruikt.
+
 Dit is een aanvulling op [specs/006 ui.md](../../006-course-publishing/contracts/ui.md) en
 [specs/003 ui.md](../../003-central-video-library/contracts/ui.md). Alle teksten zijn in het
 Nederlands en in eenvoudige taal (NFR-03). Kleur is nooit het enige signaal.
+
+> [specs/020 ui.md](../../020-editor-topbar/contracts/ui.md) wijzigt voor cursussen de namen van de keuzes
+> ("Publiek", "Selectief", "Privé"), en geeft de beschikbaarheid een eigen knop in de editor, ook vóór het publiceren.
+>
+> [specs/021 ui.md](../../021-publish-title-menu/contracts/ui.md) haalt de keuze uit de bevestiging bij publiceren en
+> "Beschikbaarheid wijzigen" uit het publicatiemenu. De beschikbaarheid staat alleen nog op de eigen knop, in de topbar
+> en in het titelmenu. "Annuleren" bij de waarschuwing stopt het publiceren.
 
 ## Beschikbaarheid kiezen (`AvailabilityPicker`, `subject="course"`)
 
@@ -26,10 +37,9 @@ organisatie’." en is de knop om te bevestigen uitgeschakeld.
 - **Zin onder de picker**, afhankelijk van de keuze:
   - bij `public`: "De cursus komt ook in de cursusbibliotheek, voor alle organisaties."
   - bij `selective`: "De cursus komt ook in de cursusbibliotheek, voor de gekozen organisaties."
-- **Beperken**: staat de cursus live en verliezen organisaties door de keuze toegang (research R5),
-  dan vraagt een tweede venster eerst "{n} organisaties kunnen deze cursus daarna niet meer zien in
-  de cursusbibliotheek." (bij één: "1 organisatie kan …"). Daarbij horen de knoppen "Wijzigen" en
-  "Annuleren", zoals bij video's (spec FR-007).
+- **Beperken**: staat de cursus live en verliezen organisaties die hem hebben overgenomen door de
+  keuze toegang, dan vraagt een tweede venster dat eerst, met de knoppen "Wijzigen" en "Annuleren"
+  (spec FR-007; tekst en regel gewijzigd door spec 026, contracts/ui.md §1).
 - Na bevestigen wordt het verzoek met de keuze verstuurd.
 
 ## Waarschuwing bij beperkte video's (`SharedVideosWarningDialog`, `role="alertdialog"`)

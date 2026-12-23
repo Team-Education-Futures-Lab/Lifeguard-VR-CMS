@@ -5,7 +5,7 @@ import { createCompleteCourse } from '../../helpers/course.js';
 import { libraryCard, openCourseLibrary, shareCourse } from '../../helpers/sharing.js';
 
 // Spec 009, US2 (quickstart 1, 3, 9, 10, 11; e2e-plan-spec-009): de centrale cursusbibliotheek. Organisatie A deelt
-// één cursus algemeen en houdt een tweede voor zichzelf; een derde organisatie deelt ook een cursus (om te sorteren);
+// één cursus Publiek en houdt een tweede voor zichzelf; een derde organisatie deelt ook een cursus (om te sorteren);
 // organisatie B zoekt en bekijkt de gedeelde cursus.
 
 const t = createTracker();
@@ -24,13 +24,13 @@ test('US2: gedeelde cursussen vinden en bekijken', async ({ browser }) => {
   const page = await t.pageAs(browser, b.loginCode);
   await openCourseLibrary(page);
 
-  // De gedeelde cursus staat erin met de pil van de eigenaar; de cursus "Alleen eigen organisatie" niet.
+  // De gedeelde cursus staat erin met de pil van de eigenaar; de cursus op Privé niet.
   const card = libraryCard(page, shared.course.name);
   await expect(card).toBeVisible();
-  await expect(card.locator('[data-test="shared-by"]')).toHaveText(`Gedeeld door ${shared.org.name}`);
-  await expect(card).toContainText('Op de Quest: versie 1');
+  await expect(card.locator('[data-test="shared-by"]')).toHaveText(shared.org.name);
+  await expect(card).not.toContainText('versie 1'); // alleen in het venster (spec 024)
   await expect(libraryCard(page, own.course.name)).toHaveCount(0);
-  // De afbeelding komt van een video "Alleen eigen organisatie", dus B ziet de neutrale afbeelding (research R6).
+  // De afbeelding komt van een video op Privé, dus B ziet de neutrale afbeelding (research R6).
   await expect(card.locator('[data-test="thumbnail-placeholder"]')).toBeVisible();
   await expect(card.locator('img.cc-thumb')).toHaveCount(0);
 
@@ -66,7 +66,7 @@ test('US2: gedeelde cursussen vinden en bekijken', async ({ browser }) => {
   await details.locator('[data-test="details-close"]').click();
   await expect(page.locator('[data-test="owner-filter"]')).toBeVisible();
 
-  // Buiten de interface: de cursus "Alleen eigen organisatie" en het bewerken van de gedeelde cursus geven 404.
+  // Buiten de interface: de cursus op Privé en het bewerken van de gedeelde cursus geven 404.
   const api = await t.login(b.loginCode);
   expect((await api.get(`/api/organisation/course-library/${own.course.id}`)).status()).toBe(404);
   expect((await api.get(`/api/organisation/courses/${shared.course.id}`)).status()).toBe(404);

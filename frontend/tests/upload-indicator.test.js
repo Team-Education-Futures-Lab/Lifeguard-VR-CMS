@@ -10,12 +10,14 @@ vi.mock('tus-js-client', async () => (await import('./tusMock')).tusModule())
 vi.mock('../src/api/videos', async () => (await import('./tusMock')).videosModule())
 
 let pinia
+let mounted
 beforeEach(() => {
   resetInstances()
   pinia = createPinia()
   setActivePinia(pinia)
 })
 afterEach(() => {
+  mounted?.unmount()
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -27,7 +29,7 @@ async function mountAt(path) {
     routes: [{ path: '/videos', component: Blank }, { path: '/settings/style', component: Blank }],
   })
   await router.push(path)
-  return mount(UploadIndicator, { global: { plugins: [pinia, router] } })
+  return (mounted = mount(UploadIndicator, { global: { plugins: [pinia, router] }, attachTo: document.body }))
 }
 
 async function startUpload(name = 'a.mp4') {
@@ -48,94 +50,194 @@ describe('visibility (FR-006a)', () => {
     expect(panel(wrapper).exists()).toBe(false)
   })
 
-  it('is only visible on other pages while uploads are listed', async () => {
+  it('is on other pages while an upload did not succeed, or the window is open (specs/026 FR-024)', async () => {
     const wrapper = await mountAt('/settings/style')
     expect(circle(wrapper).exists()).toBe(false)
-    await startUpload()
+    const store = await startUpload()
+    await wrapper.get('[data-test="close-panel"]').trigger('click')
     expect(circle(wrapper).exists()).toBe(true)
+    instances[0].options.onError(rejection())
+    await flushPromises()
+    await wrapper.get('[data-test="close-panel"]').trigger('click')
+    expect(circle(wrapper).exists()).toBe(true)
+    store.dismiss(store.items[0].id)
+    await flushPromises()
+    expect(circle(wrapper).exists()).toBe(false)
   })
 })
 
-describe('collapsed while uploading (FR-006a)', () => {
-  it('stays a round button when an upload starts and while it progresses', async () => {
+describe('the window opens and closes', () => {
+  const tick = async (ms) => {
+    vi.advanceTimersByTime(ms)
+    await flushPromises()
+  }
+  const succeed = async (index = 0) => {
+    instances[index].options.onSuccess(successPayload({ id: index + 1 }))
+    await flushPromises()
+  }
+
+  it.each(['/videos', '/settings/style'])('opens when the user adds a video, on %s', async (path) => {
+    const wrapper = await mountAt(path)
+    await startUpload()
+    expect(panel(wrapper).text()).toContain('Uploads')
+    expect(panel(wrapper).findAll('[data-test="upload-row"]')).toHaveLength(1)
+  })
+
+  it('stays open while uploads run, and closes 5 seconds after all succeeded; they stay in the list', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountAt('/settings/style')
+    const store = await startUpload()
+    await tick(60_000)
+    expect(panel(wrapper).exists()).toBe(true)
+    await succeed()
+    expect(panel(wrapper).text()).toContain('Toegevoegd aan de bibliotheek')
+    await tick(4900)
+    expect(panel(wrapper).exists()).toBe(true)
+    await tick(100)
+    expect(panel(wrapper).exists()).toBe(false)
+    expect(store.items.map((i) => i.state)).toEqual(['done'])
+    // On another page than /videos the button goes too.
+    expect(circle(wrapper).exists()).toBe(false)
+  })
+
+  // The history (specs/026 data-model.md § Uploadvenster).
+  it('shows what succeeded at a click, and a window the user opened stays open', async () => {
+    vi.useFakeTimers()
     const wrapper = await mountAt('/videos')
     await startUpload()
-    for (const sent of [10, 20, 50, 90]) instances[0].options.onProgress(sent, 100)
+    await succeed()
+    await tick(5000)
+    expect(circle(wrapper).attributes('aria-label')).toBe('Uploads tonen')
+    await circle(wrapper).trigger('click')
+    expect(panel(wrapper).text()).toContain('Toegevoegd aan de bibliotheek')
+    expect(circle(wrapper).attributes('aria-label')).toBe('Uploads verbergen')
+    await tick(60_000)
+    expect(panel(wrapper).exists()).toBe(true)
+  })
+
+  it.each(['circle', 'close-panel'])('stops the clock when the user closes it in those 5 seconds with %s', async (button) => {
+    vi.useFakeTimers()
+    const wrapper = await mountAt('/videos')
+    await startUpload()
+    await succeed()
+    await tick(2000)
+    await wrapper.get(`[data-test="${button}"]`).trigger('click')
+    expect(panel(wrapper).exists()).toBe(false)
+    await circle(wrapper).trigger('click')
+    await tick(60_000)
+    expect(panel(wrapper).exists()).toBe(true)
+  })
+
+  it('closes when its last line is taken away', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountAt('/videos')
+    const store = await startUpload()
+    await succeed()
+    await tick(5000)
+    await circle(wrapper).trigger('click')
+    store.dismiss(store.items[0].id)
     await flushPromises()
     expect(panel(wrapper).exists()).toBe(false)
   })
 
-  it('shows the progress in the ring', async () => {
+  it('counts again after a new upload in those 5 seconds', async () => {
+    vi.useFakeTimers()
     const wrapper = await mountAt('/videos')
     await startUpload()
+    await succeed()
+    await tick(3000)
+    await startUpload('b.mp4')
+    await tick(10_000)
+    expect(panel(wrapper).exists()).toBe(true)
+    await succeed(1)
+    await tick(4900)
+    expect(panel(wrapper).exists()).toBe(true)
+    await tick(100)
+    expect(panel(wrapper).exists()).toBe(false)
+  })
+
+  it('stays open with a failed upload, with the reason', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountAt('/videos')
+    await startUpload()
+    await startUpload('b.mp4')
+    instances[0].options.onError(rejection())
+    await flushPromises()
+    await succeed(1)
+    await tick(60_000)
+    expect(panel(wrapper).text()).toContain('Dit is geen 360°-video.')
+  })
+
+  it('closes with "Sluiten" without stopping the upload, and opens again with the round button', async () => {
+    const wrapper = await mountAt('/settings/style')
+    const store = await startUpload()
+    expect(wrapper.get('[data-test="close-panel"]').attributes('title')).toBe('Uploads verbergen')
+    await wrapper.get('[data-test="close-panel"]').trigger('click')
+    expect(panel(wrapper).exists()).toBe(false)
+    expect(store.items[0].state).toBe('uploading')
+    expect(instances[0].aborted).toBeNull()
+    expect(circle(wrapper).attributes('aria-label')).toBe('Uploads tonen (Uploaden: 1 bezig, 0 wachtend)')
+    await circle(wrapper).trigger('click')
+    expect(panel(wrapper).exists()).toBe(true)
+  })
+
+  it('gives the focus to the round button when it closes around the focus', async () => {
+    const wrapper = await mountAt('/videos')
+    await startUpload()
+    wrapper.get('[data-test="close-panel"]').element.focus()
+    await wrapper.get('[data-test="close-panel"]').trigger('click')
+    expect(document.activeElement).toBe(circle(wrapper).element)
+  })
+
+  it('stays closed when a waiting upload starts, and opens when one fails', async () => {
+    const wrapper = await mountAt('/settings/style')
+    await startUpload()
+    await startUpload('b.mp4')
+    await wrapper.get('[data-test="close-panel"]').trigger('click')
+    await succeed()
+    expect(useUploads().items[1].state).toBe('uploading')
+    expect(panel(wrapper).exists()).toBe(false)
+    instances[1].options.onError(rejection())
+    await flushPromises()
+    expect(panel(wrapper).text()).toContain('Dit is geen 360°-video.')
+  })
+
+  it('does not count a cancelled upload as failed', async () => {
+    const wrapper = await mountAt('/videos')
+    const store = await startUpload()
+    await store.cancel(store.items[0].id)
+    await flushPromises()
+    expect(panel(wrapper).exists()).toBe(false)
+    expect(store.failedCount).toBe(0)
+  })
+
+  it('shows the progress in the ring, and tells screen readers the states but no percents', async () => {
+    const wrapper = await mountAt('/videos')
+    const status = () => wrapper.get('[data-test="upload-status"]').text()
+    await startUpload()
+    expect(status()).toBe('a: uploaden is bezig')
     instances[0].options.onProgress(40, 100)
     await flushPromises()
     expect(circle(wrapper).attributes('style')).toContain('--progress: 40%')
+    expect(status()).toBe('a: uploaden is bezig')
+    instances[0].options.onProgress(100, 100)
+    await flushPromises()
+    expect(status()).toBe('a: Video wordt gecontroleerd…')
   })
 })
 
-describe('opens by itself for events to notice, then collapses after 4 s', () => {
-  it.each([
-    ['the upload finished', () => instances[0].options.onSuccess(successPayload({ id: 1 })), 'Toegevoegd aan de bibliotheek'],
-    ['a rejection', () => instances[0].options.onError(rejection()), 'Dit is geen 360°-video.'],
-    ['a lost connection', () => instances[0].options.onShouldRetry(tusError(0)), 'Verbinding verbroken, opnieuw proberen…'],
-  ])('on the video page: %s', async (_event, trigger, text) => {
-    vi.useFakeTimers()
+describe('clicking the round button without uploads', () => {
+  it('opens the window with an explanation, never the file picker (specs/026 FR-020)', async () => {
     const wrapper = await mountAt('/videos')
-    await startUpload()
-    trigger()
-    await flushPromises()
-    expect(panel(wrapper).text()).toContain(text)
-
-    vi.advanceTimersByTime(3900)
-    await flushPromises()
-    expect(panel(wrapper).exists()).toBe(true)
-    vi.advanceTimersByTime(200)
-    await flushPromises()
-    expect(panel(wrapper).exists()).toBe(false)
-  })
-
-  it('does not open by itself on other pages', async () => {
-    const wrapper = await mountAt('/settings/style')
-    await startUpload()
-    instances[0].options.onShouldRetry(tusError(0))
-    instances[0].options.onError(rejection())
-    await flushPromises()
-    expect(panel(wrapper).exists()).toBe(false)
-  })
-})
-
-describe('clicking the round button', () => {
-  it('opens the file picker of the video page when no uploads are listed', async () => {
-    const wrapper = await mountAt('/videos')
-    const picker = vi.fn()
-    useUploads().registerFilePicker(picker)
+    const choose = vi.fn()
+    useUploads().registerUploader({ choose })
+    expect(circle(wrapper).attributes()).toMatchObject({ 'aria-label': 'Uploads tonen', 'aria-expanded': 'false' })
     await circle(wrapper).trigger('click')
-    expect(picker).toHaveBeenCalledTimes(1)
-    expect(circle(wrapper).attributes('aria-label')).toBe('Video toevoegen')
-  })
-
-  it('opens and closes the list while uploads are listed, without opening the file picker', async () => {
-    const wrapper = await mountAt('/settings/style')
-    const picker = vi.fn()
-    useUploads().registerFilePicker(picker)
-    await startUpload()
-    await circle(wrapper).trigger('click')
-    expect(panel(wrapper).text()).toContain('Uploaden: 1 bezig, 0 wachtend')
+    expect(choose).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-test="uploads-empty"]').text()).toBe('Nog geen uploads. Wat je in dit tabblad uploadt, zie je hier terug.')
+    expect(circle(wrapper).attributes()).toMatchObject({ 'aria-label': 'Uploads verbergen', 'aria-expanded': 'true' })
     await circle(wrapper).trigger('click')
     expect(panel(wrapper).exists()).toBe(false)
-    expect(picker).not.toHaveBeenCalled()
-  })
-
-  it('keeps a list opened by a click open, also after news', async () => {
-    vi.useFakeTimers()
-    const wrapper = await mountAt('/videos')
-    await startUpload()
-    await circle(wrapper).trigger('click')
-    instances[0].options.onShouldRetry(tusError(0))
-    vi.advanceTimersByTime(10_000)
-    await flushPromises()
-    expect(panel(wrapper).exists()).toBe(true)
   })
 })
 

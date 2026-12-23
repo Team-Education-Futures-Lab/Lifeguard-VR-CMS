@@ -43,7 +43,7 @@ laptop; wifi is dan niet nodig voor het CMS.
    cursussen):
 
    ```powershell
-   adb shell pm clear com.Futureslab.LifeGuardVR
+   adb shell pm clear com.NRZ.LifeGuardVR
    ```
 
    Een APK zonder Unity installeren (`-r` vervangt een bestaande versie en houdt de koppeling en
@@ -53,17 +53,18 @@ laptop; wifi is dan niet nodig voor het CMS.
    adb install -r "<pad>\LifeGuardVR.apk"
    ```
 
-   Twee builds naast elkaar (lokaal en live) kan alleen met een andere packagenaam: de lokale
-   Development Build tijdelijk `com.Futureslab.LifeGuardVRDEV` (Unity staat precies drie delen toe,
-   dus geen `.dev` erachter), de live build `com.Futureslab.LifeGuardVR`. Gebruik in de
-   `adb`-commando's dan de naam van de app die je bedoelt. Zet de naam daarna terug en commit hem
-   niet.
+   De Quest-app heeft twee build-profielen (sinds 2026-12-21, app-naam "NRZ Lifeguard vr"): *Meta Quest
+   DEV* (Development Build, `com.NRZ.LifeGuardVRDEV`, voor het lokale CMS) en *Meta Quest Stable* (live
+   build, `com.NRZ.LifeGuardVR`). Het zijn twee aparte apps op de bril, elk met een eigen koppeling en
+   eigen cursussen. Gebruik in de `adb`-commando's de naam van de app die je bedoelt. Daarvoor heette
+   de app `com.Futureslab.LifeGuardVR(DEV)`; die oude app kan van de bril
+   (`adb uninstall com.Futureslab.LifeGuardVRDEV`).
 
 5. De app op de Quest starten vanaf de laptop (staat hij er al op, dan is een nieuwe build niet
    nodig):
 
    ```powershell
-   adb shell monkey -p com.Futureslab.LifeGuardVR -c android.intent.category.LAUNCHER 1
+   adb shell monkey -p com.NRZ.LifeGuardVR -c android.intent.category.LAUNCHER 1
    ```
 
 6. Na afloop de doorverwijzing weghalen (of de kabel eruit):

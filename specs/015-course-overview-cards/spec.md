@@ -60,7 +60,8 @@ HEX-codes).
   (User Story 2, FR-013).
 - Q: Welke extra gegevens komen op de kaart, naast de vier hoofdonderdelen? → A: Elke kaart toont klein
   "N video's · N vragen" (bij een overgenomen cursus van de gekozen versie); alleen eigen cursussen en
-  eigen kopieën tonen ook "bewerkt … geleden", de beschikbaarheid en de verwijderknop (FR-006).
+  eigen kopieën tonen ook "bewerkt … geleden", de beschikbaarheid en de verwijderknop (FR-006). Later
+  gewijzigd door spec 024: "bewerkt … geleden" vervalt.
 - Q: Welke versie van het NRZ-logo komt op de kleine plekken (logovak op de kaart, vierkant logo in de
   navigatie)? → A: Op kleine plekken alleen het schild, uitgesneden uit het aangeleverde logo; op de
   inlogpagina's het volledige logo met tekst (FR-019).
@@ -87,14 +88,14 @@ onderdelen op dezelfde plek en dezelfde hoogte; klikken werkt zoals voorheen.
 
 1. **Given** een eigen cursus, **When** de docent de pagina "Cursussen" opent, **Then** staat de cursus in
    een kaart met (van links naar rechts) de thumbnail met naam, label 360°/Plat en herkomst "Eigen", het
-   logo van de eigen organisatie, de publicatiestatus (zoals nu: "Concept", "Op de Quest: versie N · datum",
-   gepubliceerd met wijzigingen) en de beschrijving.
+   logo van de eigen organisatie, de publicatiestatus ("Concept", "Gepubliceerd" of gepubliceerd met
+   wijzigingen, zonder versienummer en datum; gewijzigd door spec 024) en de beschrijving.
 2. **Given** een eigen kopie (feature 011), **When** de docent de pagina opent, **Then** heeft de kaart
    dezelfde indeling, met als herkomst "Gebaseerd op <cursus> van <organisatie>" en het logo van de eigen
    organisatie.
 3. **Given** een overgenomen cursus (feature 010), **When** de docent de pagina opent, **Then** heeft de
-   kaart dezelfde indeling, met als herkomst "Overgenomen van <organisatie>", het logo van die organisatie,
-   "Op de Quest: versie N · datum" en dezelfde meldingen als nu (nieuwe versie beschikbaar, ingetrokken of
+   kaart dezelfde indeling, met als herkomst "Overgenomen van <organisatie>", het logo van die organisatie
+   (zonder versienummer en datum; gewijzigd door spec 024) en dezelfde meldingen als nu (nieuwe versie beschikbaar, ingetrokken of
    geen nieuwe versies meer), plus klein het aantal video's en vragen van de gekozen versie.
 4. **Given** de herkomst van een kaart, **When** de docent ernaar kijkt, **Then** staat er naast de tekst
    een icoon dat per soort verschilt (eigen, eigen kopie, overgenomen), op dezelfde plek op elke kaart.
@@ -253,21 +254,21 @@ onderdelen staan erop en niets loopt buiten de kaart.
 - **FR-002**: Op een scherm breder dan 900 px MUST kaarten van alle soorten op dezelfde pagina even hoog
   zijn, en MUST elk onderdeel op elke kaart dezelfde breedte en plek hebben. Smaller lopen de onderdelen
   onder elkaar (User Story 5) en mag de hoogte per kaart verschillen.
-- **FR-003**: De herkomst MUST per soort een tekst en een icoon tonen: "Eigen" bij een eigen cursus,
+- **FR-003** *(gewijzigd door spec 027: zichtbaar zijn alleen het icoon en de naam van de organisatie; de betekenis is er voor schermlezers)*: De herkomst MUST per soort een tekst en een icoon tonen: "Eigen" bij een eigen cursus,
   "Gebaseerd op <cursus> van <organisatie>" bij een eigen kopie (feature 011), "Overgenomen van
   <organisatie>" bij een overgenomen cursus (feature 010). Het icoon MUST per soort verschillen en op elke
   kaart op dezelfde plek staan; de betekenis MUST ook als tekst beschikbaar zijn (niet alleen als icoon).
-- **FR-004**: Het onderdeel Quest-status MUST per soort hetzelfde tonen als nu: bij eigen cursussen en
-  eigen kopieën de publicatiestatus (feature 006, inclusief "gepubliceerd met wijzigingen" en de
-  waarschuwing bij een andere videomodus, feature 012); bij overgenomen cursussen "Op de Quest: versie N ·
-  datum" en de bestaande meldingen (nieuwe versie beschikbaar, ingetrokken, geen nieuwe versies meer).
+- **FR-004**: Het onderdeel status MUST per soort tonen: bij eigen cursussen en eigen kopieën de
+  publicatiestatus (feature 006, inclusief "gepubliceerd met wijzigingen"); bij overgenomen cursussen de
+  bestaande meldingen (nieuwe versie beschikbaar, ingetrokken, geen nieuwe versies meer). Versienummer,
+  datum en het type op de Quest MUST NOT op de kaart staan (gewijzigd door spec 024, FR-018).
 - **FR-005**: De beschrijving MUST afgekapt worden op hoogstens drie regels; de volledige tekst MUST
   beschikbaar zijn via een tooltip (muis en toetsenbordfocus).
 - **FR-006**: Elke kaart MUST daarnaast klein het aantal video's en vragen tonen ("N video's · N
   vragen"); bij een overgenomen cursus die van de gekozen versie. De kaart van een eigen cursus en een
-  eigen kopie MUST bovendien tonen: "bewerkt … geleden", de beschikbaarheid (Alleen eigen organisatie /
-  Selectief / Algemeen) bij een gepubliceerde cursus, en de verwijderknop. Deze gegevens MUST rustig en
-  klein getoond worden, zodat de vier hoofdonderdelen de aandacht houden (NFR-03).
+  eigen kopie MUST bovendien de beschikbaarheid (Privé, Selectief of Publiek) tonen, ook bij een concept,
+  en de verwijderknop. "Bewerkt … geleden" MUST NOT meer op de kaart staan (gewijzigd door spec 024,
+  FR-011 en FR-018). De aantallen MUST rustig en klein getoond worden, zodat de vier hoofdonderdelen de aandacht houden (NFR-03).
 - **FR-007**: De kaart MUST een eigen, herbruikbaar onderdeel zijn dat niet afhangt van de pagina
   "Cursussen", zodat hij later in de cursusbibliotheek en de editor gebruikt kan worden.
 

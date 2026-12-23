@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
   COPY_NOT_SHARED,
-  HAS_COPY_HINT,
-  addConfirmationBody,
-  basedOnText,
+  HAS_COPY_LABEL,
+  HAS_COPY_NOTICE,
   copyConfirmation,
-  losingReceiversSentence,
+  losingReceiversQuestion,
   newVersionLabel,
   noticeCountLabel,
   receiversSentence,
   videoModeChangeText,
+  withdrawnCardText,
   withdrawnText,
 } from '../src/lib/courseReference'
 
@@ -32,10 +32,18 @@ describe('withdrawnText', () => {
   })
 })
 
+// The card names no version (specs/024 FR-018); the window does.
+describe('withdrawnCardText', () => {
+  it('has the reason without a version number', () => {
+    expect(withdrawnCardText(ref({ withdrawn: 'no_access' }))).toBe('De eigenaar deelt deze cursus niet meer met jullie. Jullie houden de huidige versie.')
+    expect(withdrawnCardText(ref({}))).toBe('')
+  })
+})
+
 describe('newVersionLabel', () => {
   it('is the notice, or the quiet text after keeping the version', () => {
-    expect(newVersionLabel(ref({ newVersion: { versionNumber: 3 }, notice: true }))).toBe('Nieuwe versie beschikbaar (versie 3)')
-    expect(newVersionLabel(ref({ newVersion: { versionNumber: 3 }, notice: false }))).toBe('Nieuwere versie beschikbaar (versie 3)')
+    expect(newVersionLabel(ref({ newVersion: { versionNumber: 3 }, notice: true }))).toBe('Nieuwe versie beschikbaar')
+    expect(newVersionLabel(ref({ newVersion: { versionNumber: 3 }, notice: false }))).toBe('Nieuwere versie beschikbaar')
     expect(newVersionLabel(ref({}))).toBe('')
   })
 })
@@ -45,9 +53,8 @@ describe('sentences for the owner', () => {
     expect(receiversSentence(0)).toBe('')
     expect(receiversSentence(1)).toBe('1 organisatie heeft deze cursus overgenomen en houdt haar huidige versie.')
     expect(receiversSentence(2)).toBe('2 organisaties hebben deze cursus overgenomen en houden hun huidige versie.')
-    expect(losingReceiversSentence(1)).toBe('1 daarvan heeft deze cursus overgenomen en houdt haar huidige versie.')
-    expect(losingReceiversSentence(3)).toBe('3 daarvan hebben deze cursus overgenomen en houden hun huidige versie.')
-    expect(losingReceiversSentence(0)).toBe('')
+    expect(losingReceiversQuestion(1)).toBe('1 organisatie heeft deze cursus overgenomen. Die houdt de huidige versie, maar krijgt geen nieuwe versies meer.')
+    expect(losingReceiversQuestion(3)).toBe('3 organisaties hebben deze cursus overgenomen. Die houden hun huidige versie, maar krijgen geen nieuwe versies meer.')
   })
 
   it('labels the notice counter', () => {
@@ -59,30 +66,17 @@ describe('sentences for the owner', () => {
 describe('copy texts (specs/011)', () => {
   const reference = { name: 'Redden', owner: { name: 'Zwembad A' }, version: { versionNumber: 2 } }
 
-  it('basedOnText', () => {
-    expect(basedOnText({ courseName: 'Redden', ownerName: 'Zwembad A' })).toBe('Gebaseerd op Redden van Zwembad A')
-    expect(basedOnText(null)).toBe('')
+  it('copyConfirmation is short and names the owner (specs/024 FR-009)', () => {
+    expect(copyConfirmation(reference)).toEqual({
+      title: 'Cursus aanpassen',
+      body: 'Deze cursus is van Zwembad A. Wil je hem aanpassen, dan maak je een eigen kopie.',
+      confirmLabel: 'Kopie maken',
+    })
   })
 
-  it('copyConfirmation names version, course and owner, and never "verwijzing"', () => {
-    const { title, body, confirmLabel } = copyConfirmation(reference)
-    expect(title).toBe('Deze cursus zelf aanpassen?')
-    expect(confirmLabel).toBe('Aanpassen')
-    expect(body).toContain('Je krijgt een eigen kopie van versie 2 van “Redden”.')
-    expect(body).toContain('De kopie krijgt geen nieuwe versies meer van Zwembad A, en de cursus van Zwembad A verandert niet.')
-    expect(body).toContain('downloaden hem de volgende keer opnieuw')
-    expect(body).toContain('Dit kun je niet ongedaan maken.')
-    expect(`${title} ${body}`.toLowerCase()).not.toContain('verwijzing')
-  })
-
-  it('addConfirmationBody points to an own copy', () => {
-    const body = addConfirmationBody({ name: 'Redden', owner: { name: 'Zwembad A' } })
-    expect(body).toContain('De cursus blijft van Zwembad A. Wil je hem aanpassen, dan maak je later een eigen kopie.')
-    expect(body).not.toContain('niet zelf aanpassen')
-  })
-
-  it('hint and sharing texts', () => {
-    expect(HAS_COPY_HINT).toBe('Jullie hebben al een aangepaste kopie van deze cursus.')
+  it('own copy and sharing texts', () => {
+    expect(HAS_COPY_LABEL).toBe('Al een eigen kopie')
+    expect(HAS_COPY_NOTICE.title).toBe('Jullie hebben al een aangepaste kopie van deze cursus.')
     expect(COPY_NOT_SHARED).toBe('Een aangepaste cursus is alleen voor jouw organisatie en kan niet gedeeld worden.')
   })
 })

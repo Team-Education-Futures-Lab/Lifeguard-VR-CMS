@@ -30,6 +30,7 @@ test('scenario 6: /admin zonder sessie stuurt naar /admin/login', async ({ page 
 
   // 2. Uitloggen.
   await page.getByRole('button', { name: 'Uitloggen' }).click();
+  await expect(page).toHaveURL(/\/admin\/login/); // anders breekt de volgende stap het uitloggen af
   await page.goto('/admin');
   await expect(page).toHaveURL(/\/admin\/login/);
 });

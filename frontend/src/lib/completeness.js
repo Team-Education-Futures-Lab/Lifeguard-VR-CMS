@@ -113,7 +113,7 @@ export function checkCourse(course, stepVideos = {}) {
 export const ISSUE_GROUPS = [
   { key: 'course', label: 'Cursus', courseLevel: true, codes: ['empty', 'noStart', 'noEnd', 'mixedVideoModes'] },
   { key: 'answers', label: 'Antwoorden zonder vervolg', codes: ['answerOpen'] },
-  { key: 'videos', label: 'Video-onderdelen zonder video', codes: ['noVideo', 'videoUnavailable'] },
+  { key: 'videos', label: 'Videoblokken zonder video', codes: ['noVideo', 'videoUnavailable'] },
   { key: 'unreachable', label: 'Onbereikbare onderdelen', codes: ['unreachable'] },
   { key: 'loops', label: 'Lussen zonder uitgang', codes: ['neverEnds'] },
   { key: 'texts', label: 'Lege vragen en antwoorden', codes: ['noQuestion', 'emptyAnswer'] },

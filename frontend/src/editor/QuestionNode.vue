@@ -6,6 +6,8 @@ import { Handle, Position } from '@vue-flow/core'
 import { useEditor } from './context'
 import { incoming } from '../lib/course'
 import { LETTERS } from '../lib/util'
+import { BLOCK_TYPES } from '../lib/blockTypes'
+import BlockTypeIcon from '../components/BlockTypeIcon.vue'
 import Icon from '../components/Icon.vue'
 import StepBadges from './StepBadges.vue'
 
@@ -28,12 +30,12 @@ const seg = (i) => ({ left: (i / props.node.answers.length) * 100 + '%', width: 
   <div class="qnode" :class="{ selected, todo: issue, flagged: issue && ed.isFlagged(issue), 'focus-end': focusEnd, dimmed }" :title="tooltip" data-test="block">
     <Handle id="in" type="target" :position="Position.Top" :connectable-start="false" class="h-in" />
     <div class="head">
-      <span class="kind"><Icon name="question" :size="13" />Vraag</span>
+      <span class="kind" data-test="block-type"><BlockTypeIcon type="question" :size="18" />{{ BLOCK_TYPES.question.label }}</span>
     </div>
     <StepBadges :node="node" />
     <strong class="q" :class="{ empty: !node.question }">{{ node.question || 'Nieuwe vraag' }}</strong>
     <ul class="answers">
-      <li v-for="(a, i) in node.answers" :key="a.id">
+      <li v-for="(a, i) in node.answers" :key="a.id" :data-correct="a.correct">
         <span class="l">{{ LETTERS[i] }}</span>
         <span class="at" :class="{ empty: !a.text }">{{ a.text || 'Antwoord' }}</span>
         <Icon v-if="a.correct" name="check" :size="14" class="ok" />
@@ -72,11 +74,12 @@ const seg = (i) => ({ left: (i / props.node.answers.length) * 100 + '%', width: 
 .qnode.dimmed { opacity: 0.45; }
 .head { display: flex; align-items: center; gap: 6px; }
 .kind { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--muted); font-weight: 500; }
-.kind :deep(svg) { color: var(--brand-2-ink); background: var(--brand-2); border-radius: 50%; padding: 2px; width: 18px; height: 18px; }
 .q { font-size: 0.9rem; font-weight: 500; line-height: 1.3; }
 .q.empty { color: var(--faint); font-weight: 400; }
 .answers { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
-.answers li { display: flex; gap: 8px; align-items: center; font-size: 0.82rem; }
+/* Every row has the same border, so nothing moves when another answer becomes correct (specs/022 FR-012). */
+.answers li { display: flex; gap: 8px; align-items: center; font-size: 0.82rem; margin: 0 -6px; padding: 0 5px; border: 1.5px solid transparent; border-radius: 5px; }
+.answers li[data-correct='true'] { border-color: var(--ok); }
 .l { width: 18px; color: var(--muted); font-weight: 600; flex-shrink: 0; }
 .at { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .at.empty { color: var(--faint); }

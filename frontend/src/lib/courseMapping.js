@@ -130,7 +130,7 @@ export function applyKeyChanges(course, changes) {
 }
 
 /**
- * The request body for "Opslaan als concept". Only keys that exist in the last saved draft
+ * The request body for "Opslaan". Only keys that exist in the last saved draft
  * (`saved`) are sent as ids; everything else is new, also a step that came back through undo
  * after its removal was saved (research R10). `draftVersionNumber` is the number of the draft the
  * editor loaded; the server refuses the save when the course was published since (specs/006 R14).

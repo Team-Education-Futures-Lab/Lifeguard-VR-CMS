@@ -3,7 +3,7 @@ import { expect } from '@playwright/test';
 
 /**
  * Publiceert een cursus via de API met een beschikbaarheid (spec 009): `body` is
- * { visibility, accessOrganisationIds }. Komt er een waarschuwing over video's die niet algemeen beschikbaar zijn
+ * { visibility, accessOrganisationIds }. Komt er een waarschuwing over video's die niet Publiek zijn
  * (409 shared_videos_warning), dan worden precies die video's bevestigd en wordt opnieuw gepubliceerd.
  * Geeft het concept-document terug.
  */
@@ -39,8 +39,8 @@ export async function openLibraryCard(page, name) {
   await libraryCard(page, name).locator('button.cc-main').click();
 }
 
-/** Opent in de editor het publicatiemenu en kiest een item ('publish', 'unpublish', 'change-availability'). */
-export async function choosePublishItem(page, item) {
-  await page.locator('[data-test="publish-menu"]').click();
-  await page.locator(`[data-test="${item}"]`).click();
+/** Kiest een beschikbaarheid met de knop in de topbar van de editor: 'private', 'selective' of 'public' (spec 020). */
+export async function pickAvailability(page, value) {
+  await page.locator('[data-test="availability-button"]').click();
+  await page.locator(`[data-test="pick-${value}"]`).click();
 }

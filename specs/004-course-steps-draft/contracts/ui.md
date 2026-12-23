@@ -3,6 +3,10 @@
 Uitgangspunt is het prototype (`CoursesView.vue`, `EditorView.vue`, `frontend/src/editor/`).
 Wat hier niet staat, blijft zoals in het prototype. Alle teksten Nederlands.
 
+> [specs/022 ui.md](../../022-editor-sidebar-blocks/contracts/ui.md) vervangt in de editor de namen "Video" en "Vraag" (nu "Videoblok" en "Vraagblok"),
+> de weergave van goede en foute antwoorden, het feedbackveld (weg; de gegevens blijven), de plek van "Startonderdeel" en
+> de tekst van een lege videolijst (uploaden kan nu in het blok zelf).
+
 ## Cursussen (`/courses`)
 
 - Lijst uit `GET /courses`: naam; "<n> video('s) · <n> vraag/vragen · bewerkt <tijd geleden>";

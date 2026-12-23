@@ -44,10 +44,9 @@ videoRoutes.get('/videos/:id', async (req, res) => {
 
 // Only the editable fields are read; the owner and the video's organisation never come from input.
 videoRoutes.patch('/videos/:id', async (req, res) => {
-  const { name, description, visibility, accessOrganisationIds } = req.body ?? {}
-  res.json(
-    await service.updateVideo(videoId(req), getOrganisationId(req), { name, description, visibility, accessOrganisationIds }),
-  )
+  const { name, description, visibility, accessOrganisationIds, acknowledgedOrganisationCount } = req.body ?? {}
+  const changes = { name, description, visibility, accessOrganisationIds, acknowledgedOrganisationCount }
+  res.json(await service.updateVideo(videoId(req), getOrganisationId(req), changes))
 })
 
 // Access check only; nginx delivers the bytes via X-Accel-Redirect (specs/002 research R8).

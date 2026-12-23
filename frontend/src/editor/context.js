@@ -1,7 +1,9 @@
-// Shared editor state for the three editor variants. The editor works on a local copy of the
-// draft; nothing is stored until "Opslaan als concept" (specs/004 FR-009, research R10).
+// Shared editor state of the course editor. The editor works on a local copy of the
+// draft; blocks are not stored until "Opslaan" (specs/004 FR-009, research R10), the title and
+// description are saved by themselves (specs/021 research R2, R3).
 import { ref, computed, inject, provide, reactive, watch } from 'vue'
 import * as C from '../lib/course'
+import { createAutosave } from '../lib/autosave'
 import { checkCourse } from '../lib/completeness'
 import {
   answerKeyOf,
@@ -14,9 +16,9 @@ import {
   toEditor,
   toPayload,
 } from '../lib/courseMapping'
-import { snapCourse } from '../lib/history'
+import { snapBlocks, snapContent } from '../lib/history'
+import { renameTaskId } from '../lib/taskList'
 import { modeOfVideos } from '../lib/videoMode'
-import { getEditorVariant, setEditorVariant } from '../lib/editorPreference'
 import { confirmDialog, toast } from '../lib/ui'
 
 const KEY = Symbol('editor')
@@ -24,32 +26,54 @@ const KEY = Symbol('editor')
 /**
  * `course` is a ref with the editor model, `stepVideos` a reactive map videoId → video details,
  * `doc` the draft document the course was loaded from, `save(payload)` stores a draft and returns
- * the saved document. `publish()` and `unpublish()` call the API and return the draft document
+ * the saved document, `saveDetails(details)` only the title and description. `publish()` and `unpublish()` call the API and return the draft document
  * (specs/006 contracts/api.md).
  */
-export function provideEditor({ course, stepVideos: initialVideos, doc, history, save, publish: publishRequest, unpublish: unpublishRequest }) {
+export function provideEditor({ course, stepVideos: initialVideos, doc, history, save, saveDetails, publish: publishRequest, unpublish: unpublishRequest }) {
   const stepVideos = reactive(initialVideos)
   const selectedId = ref(null)
   const selectedEdge = ref(null) // '<sourceId>__<handle>' of a selected connection
   const hoverEdge = ref(null) // the connection under the pointer
-  const modalId = ref(null) // variant "Canvas": the part open in the dialog
   const focusRequest = ref(null) // { id, t } – the canvas centres on this part
-  const showSettings = ref(false)
-  const variant = ref(getEditorVariant())
-  const lastCanvas = ref(variant.value === 'list' ? 'inspector' : variant.value)
-  watch(variant, (v) => {
-    setEditorVariant(v)
-    if (v !== 'list') lastCanvas.value = v
-  })
+  const detailsOpen = ref(false) // the title menu
 
-  // What was last saved: its snapshot (for "unsaved changes") and its keys (for the payload).
-  const savedSnapshot = ref(snapCourse(course.value))
+  // What was last saved: its blocks (for "unsaved changes") and its keys (for the payload).
+  const savedSnapshot = ref(snapBlocks(course.value))
   let saved = savedKeys(doc)
   // The video of every saved video step, and the steps that came back through undo without the
   // video they had, because it can no longer be picked (FR-020d, research R5b).
   let savedVideoOf = savedVideos(doc)
   const lostVideoNotices = reactive(new Set())
-  const dirty = computed(() => snapCourse(course.value) !== savedSnapshot.value)
+  const blocksDirty = computed(() => snapBlocks(course.value) !== savedSnapshot.value)
+  // The title and description, apart from the blocks (specs/021 data-model.md § Editorstatus). An
+  // empty field is no change: what was last saved stays, also when it is sent along.
+  const trimmed = (value) => (value ?? '').trim()
+  const savedDetails = ref({ name: trimmed(doc.name), description: trimmed(doc.description) })
+  const detailsToSave = () => ({
+    name: trimmed(course.value.name) || savedDetails.value.name,
+    description: trimmed(course.value.description) || savedDetails.value.description,
+  })
+  const detailsDirty = computed(() => {
+    const now = detailsToSave()
+    return now.name !== savedDetails.value.name || now.description !== savedDetails.value.description
+  })
+  const detailsState = ref('idle') // idle | saving | saved | failed
+  const dirty = computed(() => blocksDirty.value || detailsDirty.value)
+  // A change that asks for an update on the VR headsets: a moved block does not (specs/027 US2).
+  const savedContent = computed(() => snapContent(JSON.parse(savedSnapshot.value)))
+  const contentDirty = computed(() => detailsDirty.value || (blocksDirty.value && snapContent(course.value) !== savedContent.value))
+  // Typing a title saves itself; "Opslaan" is only for that when it failed (specs/021 FR-028), also
+  // while it is tried again: the click takes the focus out of the field, and that is another try.
+  const detailsFailed = ref(false)
+  watch(
+    [detailsState, detailsDirty],
+    ([state, unsaved]) => {
+      if (state === 'saved' || !unsaved) detailsFailed.value = false
+      else if (state === 'failed') detailsFailed.value = true
+    },
+    { flush: 'sync' },
+  )
+  const canSave = computed(() => blocksDirty.value || (detailsDirty.value && detailsFailed.value))
   const saving = ref(false)
   const fieldErrors = ref({})
   // The draft this editor works on, and the publication status of the course (specs/006 FR-018,
@@ -63,21 +87,42 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
   const publishing = ref(false)
   const publishIssues = ref(null)
   // Who sees the course in the course library (specs/009 FR-001), and a refused sharing that
-  // waits for the owner's confirmation: { videos, choices } (409 shared_videos_warning, FR-009).
+  // waits for the owner's confirmation: { videos } (409 shared_videos_warning, FR-009).
   const availability = reactive({ ...(doc.availability ?? { visibility: 'private', accessOrganisations: [] }) })
   // The organisations that took this course over from the course library (specs/010 FR-019).
   const receivers = ref(doc.receivers ?? [])
-  // "Gebaseerd op …" of an own copy of a taken-over course (specs/011 FR-012); never saved.
+  // Where an own copy of a taken-over course comes from (specs/011 FR-012); never saved.
   const basedOn = doc.basedOn ?? null
   const shareWarning = ref(null)
 
   const ordered = computed(() => C.orderedNodes(course.value))
 
   // The live completeness check (specs/005 FR-017). Issues present at the last click on
-  // "Opslaan als concept" are red, newer ones orange (FR-022a, research R5).
+  // "Opslaan" are red, newer ones orange (FR-022a, research R5).
   const issues = computed(() => checkCourse(course.value, stepVideos))
   const flaggedIssueIds = reactive(new Set())
   const isFlagged = (issue) => flaggedIssueIds.has(issue.id)
+
+  // The open block, with the tasks it had when it was opened: the list in the side panel stands still
+  // (specs/027 US1, research R1). `key` stays the same when a save gives the block another id.
+  const openBlock = ref(null) // { key, tasks: [{ id, msg }] }
+  const tasksOf = (id) => (issues.value.byNode[id] ?? []).map(({ id: taskId, msg }) => ({ id: taskId, msg }))
+  function setSelected(id) {
+    selectedId.value = id
+    openBlock.value = id ? { key: id, tasks: tasksOf(id) } : null
+  }
+  function refreshTasks() {
+    if (openBlock.value) openBlock.value.tasks = tasksOf(selectedId.value)
+  }
+  // The letter of an answer can change; a solved task keeps the text it had last.
+  watch(issues, ({ issues: list }) => {
+    for (const task of openBlock.value?.tasks ?? []) task.msg = list.find((issue) => issue.id === task.id)?.msg ?? task.msg
+  })
+  // Undo can take the open block away and redo can bring it back: that opens it again.
+  watch(
+    () => [selectedId.value, Boolean(C.findNode(course.value, selectedId.value))],
+    ([id, there], [previousId, wasThere]) => id === previousId && there && !wasThere && refreshTasks(),
+  )
 
   // The connection in focus (hovered, else selected) and its two steps: they come to the front,
   // the rest dims, so crossing lines stay apart (verbeterronde 005, punt 4).
@@ -88,23 +133,23 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
     return [source, C.targetOf(course.value, source, handle)]
   })
 
+  /** A click on the block that is already open is not opening it again (specs/027 FR-005). */
   function select(id) {
-    selectedId.value = id
+    if (id !== selectedId.value) setSelected(id)
     selectedEdge.value = null
   }
   function selectEdge(id) {
     selectedEdge.value = id
-    selectedId.value = null
+    setSelected(null)
   }
   function clearSelection() {
-    selectedId.value = null
+    setSelected(null)
     selectedEdge.value = null
   }
-  /** Show a part for editing, whatever the current variant. */
+  /** Show a part for editing: selected, and in the middle of the canvas. */
   function open(id) {
-    if (variant.value === 'list') variant.value = lastCanvas.value
     select(id)
-    if (variant.value === 'popover') modalId.value = id
+    refreshTasks()
     focusRequest.value = { id, t: Date.now() }
   }
 
@@ -167,8 +212,7 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
   async function removeNode(id) {
     if (!(await confirmLosingVideo(C.findNode(course.value, id)))) return false
     C.deleteNode(course.value, id)
-    if (selectedId.value === id) selectedId.value = null
-    if (modalId.value === id) modalId.value = null
+    if (selectedId.value === id) setSelected(null)
     toast('Onderdeel verwijderd', { actionLabel: 'Ongedaan maken', action: () => history.undo() })
     return true
   }
@@ -214,32 +258,67 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
     }
   }
 
-  /** "Opslaan als concept". Returns true when saved. */
-  async function saveDraft() {
+  // Saving the title and description by themselves. Everything that writes the draft or changes its
+  // publication runs in the same row, so a late answer never overwrites a newer one (research R3).
+  async function sendDetails() {
+    const sent = detailsToSave()
+    try {
+      const result = await saveDetails({ draftVersionNumber, ...sent })
+      savedDetails.value = sent
+      // Not the availability: that has its own request (specs/021 FR-018).
+      Object.assign(publication, publicationOf(result))
+    } catch (error) {
+      if (error.code === 'draft_replaced') {
+        draftReplaced.value = error.message
+        autosave.stop()
+      } else if (error.code === 'validation_failed') fieldErrors.value = error.fields ?? {}
+      // The title menu shows the failure itself; a closed one cannot (research R9).
+      if (!detailsOpen.value && !draftReplaced.value && error.status !== 401) {
+        toast('De titel en beschrijving zijn niet opgeslagen. Probeer het opnieuw.')
+      }
+      throw error
+    }
+  }
+  const autosave = createAutosave({
+    isDirty: () => detailsDirty.value,
+    save: sendDetails,
+    onState: (state) => (detailsState.value = state),
+  })
+  watch(
+    () => [course.value.name, course.value.description],
+    () => {
+      if (detailsState.value === 'saved') detailsState.value = 'idle'
+      if (fieldErrors.value.name || fieldErrors.value.description) fieldErrors.value = {}
+      autosave.schedule()
+    },
+  )
+  /** Puts the last saved text back in an empty field, when the title menu closes (FR-027). */
+  function restoreEmptyDetails() {
+    if (!trimmed(course.value.name)) course.value.name = savedDetails.value.name
+    if (!trimmed(course.value.description)) course.value.description = savedDetails.value.description
+  }
+
+  /** "Opslaan". Returns true when saved. */
+  function saveDraft() {
+    saving.value = true
+    return autosave.exclusive(sendDraft).finally(() => (saving.value = false))
+  }
+
+  async function sendDraft() {
     history.flush()
     fieldErrors.value = {}
     // FR-022a: what is still to do at this click turns red, whether or not the save succeeds.
     flaggedIssueIds.clear()
     for (const issue of issues.value.issues) flaggedIssueIds.add(issue.id)
-    // A course needs a name and a description (FR-005): no request, the dialog opens instead.
-    const missing = {}
-    if (!course.value.name?.trim()) missing.name = 'Vul een naam en een beschrijving in.'
-    if (!course.value.description?.trim()) missing.description = 'Vul een naam en een beschrijving in.'
-    if (Object.keys(missing).length) {
-      fieldErrors.value = missing
-      showSettings.value = true
-      return false
-    }
-    saving.value = true
-    const sent = JSON.parse(snapCourse(course.value))
+    const sent = JSON.parse(snapBlocks(course.value))
+    const details = detailsToSave()
     try {
-      const result = await save(toPayload(course.value, saved, draftVersionNumber))
+      const result = await save({ ...toPayload(course.value, saved, draftVersionNumber), ...details })
       // Keep the editor's own keys stable: map the keys that were sent to the saved ones.
       const changes = keyChanges(sent, result, saved)
       history.replaceKeys(changes)
       applyKeyChanges(course.value, changes)
       if (changes[selectedId.value]) selectedId.value = changes[selectedId.value]
-      if (changes[modalId.value]) modalId.value = changes[modalId.value]
       Object.assign(stepVideos, toEditor(result).stepVideos)
       saved = savedKeys(result)
       savedVideoOf = savedVideos(result)
@@ -250,30 +329,34 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
       }
       // Issue ids contain step and answer keys; keep flagged issues red under their new keys.
       for (const id of [...flaggedIssueIds]) {
-        const renamed = id.split(':').map((part) => changes[part] ?? part).join(':')
+        const renamed = renameTaskId(id, changes)
         if (renamed === id) continue
         flaggedIssueIds.delete(id)
         flaggedIssueIds.add(renamed)
       }
+      for (const task of openBlock.value?.tasks ?? []) task.id = renameTaskId(task.id, changes)
       // What was sent, with the new keys, is what is stored now; later edits stay unsaved.
       savedSnapshot.value = JSON.stringify(applyKeyChanges(sent, changes))
-      applyPublication(result)
+      savedDetails.value = details
+      if (detailsState.value === 'failed') detailsState.value = 'idle'
+      // Not the availability: a late answer would put back one that was just changed (specs/021 FR-018).
+      Object.assign(publication, publicationOf(result))
       return true
     } catch (error) {
       if (error.code === 'draft_replaced') {
         draftReplaced.value = error.message
+        autosave.stop()
         return false
       }
       if (error.code === 'validation_failed') fieldErrors.value = error.fields ?? {}
+      if (fieldErrors.value.name || fieldErrors.value.description) detailsOpen.value = true
       // A mixed course is refused with its own message (specs/012 FR-008).
       if (error.status !== 401) toast(error.fields?.steps ?? 'De cursus is niet opgeslagen. Probeer het opnieuw.')
       return false
-    } finally {
-      saving.value = false
     }
   }
 
-  /** Marks these issues red, as a click on "Opslaan als concept" does (specs/005 FR-022a). */
+  /** Marks these issues red, as a click on "Opslaan" does (specs/005 FR-022a). */
   function flagIssues(list) {
     flaggedIssueIds.clear()
     for (const issue of list) flaggedIssueIds.add(issue.id)
@@ -287,35 +370,51 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
   }
 
   /**
-   * "Publiceren" after the confirmation (specs/006 FR-001 – FR-007, research R7). Publishing works on
-   * the saved draft only (verbeterronde V4): with unsaved changes nothing happens (the menu says
-   * "Sla eerst je wijzigingen op"). With messages of the editor check nothing is sent: the dialog
-   * shows them. The server checks again; its messages go to the same dialog. `choices` sets who sees
-   * the course in the course library (specs/009 FR-002); a warning about restricted videos is kept in
-   * `shareWarning` (FR-009). Returns the new draft document, or null when nothing was published.
+   * The first half of "Publiceren" and "Bijwerken" (specs/021 FR-004, research R4): saves everything,
+   * and shows the messages of the editor check that keep the course from being published. Returns
+   * 'ready', 'nothing' (live, and nothing new) or null when it stops here.
    */
-  async function publish(choices) {
+  async function preparePublish() {
+    detailsOpen.value = false
     history.flush()
-    if (dirty.value) return null
+    if (dirty.value) {
+      // `publishing` keeps the canvas and the buttons still: publishing loads the editor again.
+      publishing.value = true
+      const done = await saveDraft()
+      publishing.value = false
+      if (!done) return null
+    }
     const own = issues.value.issues
     if (own.length) {
       flagIssues(own)
       publishIssues.value = own
+      refreshTasks()
       return null
     }
+    return publication.status === 'published' ? 'nothing' : 'ready'
+  }
+
+  /**
+   * Publishes the saved draft with its stored availability (specs/006 FR-001 – FR-007, research R7).
+   * The server checks again; its messages go to the "Nog niet klaar" dialog. A warning about
+   * restricted videos is kept in `shareWarning` (specs/009 FR-009); `acknowledgedVideoIds` confirms
+   * them. Returns the new draft document, or null when nothing was published.
+   */
+  async function publish(acknowledgedVideoIds) {
     publishing.value = true
     try {
-      const result = await publishRequest(choices)
+      const result = await autosave.exclusive(() => publishRequest(acknowledgedVideoIds ? { acknowledgedVideoIds } : undefined))
       shareWarning.value = null
       return result
     } catch (error) {
-      if (error.code === 'shared_videos_warning') shareWarning.value = { videos: error.videos, choices }
+      if (error.code === 'shared_videos_warning') shareWarning.value = { videos: error.videos }
       else if (error.code === 'course_incomplete') {
         const list = (error.issues ?? []).map(fromServerIssue)
         flagIssues(list)
         publishIssues.value = list
+        refreshTasks()
       } else if (error.code === 'draft_replaced') draftReplaced.value = error.message
-      else if (error.status !== 401) toast('Publiceren is niet gelukt. Probeer het opnieuw.')
+      else if (error.status !== 401) toast(`${publication.publication ? 'Bijwerken' : 'Publiceren'} is niet gelukt. Probeer het opnieuw.`)
       return null
     } finally {
       publishing.value = false
@@ -340,14 +439,14 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
     if (result.receivers) receivers.value = result.receivers
   }
 
-  /** "Onpubliceren" after the confirmation (specs/006 FR-015, FR-016). Returns true when done. */
+  /** "Van bril halen" after the confirmation (specs/006 FR-015, FR-016). Returns true when done. */
   async function unpublish() {
     publishing.value = true
     try {
-      applyPublication(await unpublishRequest())
+      applyPublication(await autosave.exclusive(unpublishRequest))
       return true
     } catch (error) {
-      if (error.status !== 401) toast('Onpubliceren is niet gelukt. Probeer het opnieuw.')
+      if (error.status !== 401) toast('Van de bril halen is niet gelukt. Probeer het opnieuw.')
       return false
     } finally {
       publishing.value = false
@@ -355,13 +454,14 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
   }
 
   const ctx = reactive({
-    course, stepVideos, history, ordered, variant, issues, videoMode, videoModeFor,
-    selectedId, selectedEdge, hoverEdge, focusEdge, focusEnds, modalId, focusRequest, showSettings,
-    dirty, saving, fieldErrors, lostVideoNotices, draftVersionNumber, publication, draftReplaced, publishing, publishIssues,
+    course, stepVideos, history, ordered, issues, videoMode, videoModeFor,
+    selectedId, openBlock, selectedEdge, hoverEdge, focusEdge, focusEnds, focusRequest, detailsOpen,
+    blocksDirty, detailsDirty, savedDetails, detailsState, dirty, contentDirty, canSave, saving, fieldErrors, lostVideoNotices, draftVersionNumber, publication, draftReplaced, publishing, publishIssues,
     availability, receivers, shareWarning, basedOn,
     select, selectEdge, clearSelection, open, isFlagged,
     addNode, addLinked, connect, disconnect, tidyCanvas, removeNode, setStart, clearVideo, chooseVideo, confirmLosingVideo, saveDraft,
-    publish, unpublish, applyPublication, applyAvailability,
+    flushDetails: autosave.flush, cancelDetails: autosave.cancel, resumeDetails: autosave.resume, stopDetails: autosave.stop, restoreEmptyDetails,
+    preparePublish, publish, unpublish, applyPublication, applyAvailability,
   })
   provide(KEY, ctx)
   return ctx

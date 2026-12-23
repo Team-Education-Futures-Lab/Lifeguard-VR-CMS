@@ -7,17 +7,26 @@
 // A course is never mixed (specs/012 FR-007): videos of the other type are listed last, switched
 // off, with only their type label ("360°" or "Plat"); the reason is the tooltip (handmatige test
 // 2026-11-30: no extra text). The step a video is chosen for does not count for the type.
-import { ref, computed, onMounted } from 'vue'
+// Uploading works as in the library, with the same store (specs/022 US2): uploads are listed above the
+// videos, and a new video joins the list without losing the search term or the focus.
+import { ref, computed, onMounted, watch } from 'vue'
 import { listVideos } from '../api/videos'
 import { filterVideos } from '../lib/videoLibrary'
 import { videoOrigin } from '../lib/origin'
 import { formatDuration } from '../lib/util'
+import { uploadsToShow } from '../lib/uploadStatus'
+import { useUploads } from '../stores/uploads'
+import Icon from '../components/Icon.vue'
+import ResumeNotice from '../components/ResumeNotice.vue'
+import UploadRefusals from '../components/UploadRefusals.vue'
+import UploadRows from '../components/UploadRows.vue'
 import VideoModePill from '../components/VideoModePill.vue'
 import OriginIcon from '../components/OriginIcon.vue'
 import { useEditor } from './context'
 
 const props = defineProps({ node: Object, idBase: { type: String, default: 'vp' } })
 const ed = useEditor()
+const uploads = useUploads()
 const picking = ref(!props.node.videoId)
 const videos = ref([])
 const loadState = ref('loading') // loading | ready | error
@@ -35,16 +44,34 @@ const notFittingReason = computed(() =>
     : "360°-video: deze cursus gebruikt platte video's.",
 )
 
-async function load() {
-  loadState.value = 'loading'
+const doneIds = () => uploads.items.filter((i) => i.state === 'done').map((i) => i.id)
+// Uploads that were finished before the list was loaded; the history of this tab is not shown here,
+// also not while the list loads (specs/026 FR-025).
+const settled = ref(new Set(doneIds()))
+const uploadRows = computed(() => uploadsToShow(uploads.items, videos.value, settled.value))
+const reloadFailed = ref(false)
+let lastRequest = 0
+
+/** Loads the library. `silent` keeps the list on screen: a finished upload only adds a video. */
+async function load({ silent = false } = {}) {
+  const request = ++lastRequest
+  const done = doneIds()
+  if (!silent) loadState.value = 'loading'
   try {
-    videos.value = await listVideos()
+    const list = await listVideos()
+    if (request !== lastRequest) return
+    videos.value = list
+    settled.value = new Set(done)
+    reloadFailed.value = false
     loadState.value = 'ready'
   } catch {
-    loadState.value = 'error'
+    if (request !== lastRequest) return
+    if (silent) reloadFailed.value = true
+    else loadState.value = 'error'
   }
 }
-onMounted(load)
+onMounted(() => load())
+watch(() => uploads.addedCount, () => load({ silent: loadState.value === 'ready' }))
 
 // Replacing a video that can no longer be picked asks first (FR-020b); cancel closes the list.
 async function choose(video) {
@@ -70,16 +97,20 @@ function cancel() {
       </div>
       <button class="btn btn-sm" @click="picking = true">Wijzig</button>
     </div>
-    <input
-      v-if="(!current || picking) && loadState === 'ready' && videos.length"
-      v-model="query"
-      class="input search"
-      type="search"
-      placeholder="Zoek op naam of organisatie"
-      aria-label="Video zoeken op naam, beschrijving of organisatie"
-      :id="idBase + '-search'"
-      data-test="video-search"
-    />
+    <div v-if="!current || picking" class="find">
+      <input
+        v-if="loadState === 'ready' && videos.length"
+        v-model="query"
+        class="input search"
+        type="search"
+        placeholder="Zoek op naam of organisatie"
+        aria-label="Video zoeken op naam, beschrijving of organisatie"
+        :id="idBase + '-search'"
+        data-test="video-search"
+      />
+      <button type="button" class="btn upload" title="Video uploaden" aria-label="Video uploaden" data-test="upload-video" @click="uploads.chooseFiles()"><Icon name="upload" /></button>
+    </div>
+    <UploadRefusals v-if="(!current || picking) && !uploads.windowOpen" class="refusals" />
     <p
       v-if="(!current || picking) && loadState === 'ready' && !courseMode && videos.some((v) => v.videoMode === 'flat') && videos.some((v) => v.videoMode === '360')"
       class="hint muted small"
@@ -87,10 +118,15 @@ function cancel() {
     >
       Je kunt 360°-video's of platte video's kiezen. Een cursus gebruikt één soort.
     </p>
+    <ResumeNotice v-if="!current || picking" class="resume" />
+    <p v-if="(!current || picking) && reloadFailed" class="hint err" data-test="reload-failed">
+      De nieuwe video kon niet worden geladen. <button type="button" class="btn btn-sm btn-ghost" @click="load({ silent: true })">Opnieuw</button>
+    </p>
     <ul v-if="!current || picking" class="options">
+      <UploadRows :items="uploadRows" />
       <li v-if="loadState === 'loading'" class="muted small empty">Video's laden…</li>
       <li v-else-if="loadState === 'error'" class="muted small empty">
-        De video's konden niet worden geladen. <button class="btn btn-sm btn-ghost" @click="load">Opnieuw</button>
+        De video's konden niet worden geladen. <button class="btn btn-sm btn-ghost" @click="load()">Opnieuw</button>
       </li>
       <template v-else>
         <li v-for="v in fitting" :key="v.id">
@@ -126,8 +162,8 @@ function cancel() {
             </button>
           </li>
         </template>
-        <li v-if="!videos.length" class="muted small empty">Nog geen video’s. Upload ze bij Video’s.</li>
-        <li v-else-if="!shown.length" class="muted small empty" data-test="video-search-empty">
+        <li v-if="!videos.length && !uploadRows.length" class="muted small empty">Nog geen video's. Upload er een met de knop hierboven.</li>
+        <li v-else-if="videos.length && !shown.length" class="muted small empty" data-test="video-search-empty">
           Geen video’s gevonden voor “{{ query.trim() }}”.
         </li>
       </template>
@@ -145,7 +181,12 @@ function cancel() {
 .info { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-width: 0; }
 .name { font-size: 0.9rem; }
 .meta { display: flex; gap: 8px; align-items: center; min-width: 0; }
-.search { width: 100%; margin-bottom: 6px; }
+.find { display: flex; gap: 6px; margin-bottom: 6px; }
+.search { flex: 1; min-width: 0; }
+.upload { width: 38px; min-height: 38px; padding: 0; justify-content: center; flex-shrink: 0; }
+.refusals,
+.resume { margin-bottom: 6px; }
+.resume :deep(.notice) { flex-direction: column; align-items: flex-start; }
 .options {
   list-style: none;
   margin: 0;

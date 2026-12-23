@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
-import { createCourse, openCourse, openStep } from '../../helpers/course.js';
+import { createCourse, openCourse, openCourseMenu, openStep } from '../../helpers/course.js';
 
 // Scenario 9, 10, 11, 12 en 17: ongedaan maken, niet-opgeslagen wijzigingen, opslaan zonder netwerk, twee tabbladen.
 // Elke test begint met een nieuwe cursus (via de API) met het voorbeeld: vraag "Wat doe je?" en twee videoblokken.
@@ -20,8 +20,8 @@ test('scenario 9: een onderdeel verwijderen en met Ctrl+Z terugzetten', async ({
   const blocks = page.locator('[data-test="block"]');
   await expect(blocks).toHaveCount(3);
 
-  const dialog = await openStep(page, 'Kies een video');
-  await dialog.locator('[data-test="remove-step"]').click();
+  const panel = await openStep(page, 'Kies een video');
+  await panel.locator('[data-test="remove-step"]').click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(blocks).toHaveCount(2);
 
@@ -32,17 +32,17 @@ test('scenario 9: een onderdeel verwijderen en met Ctrl+Z terugzetten', async ({
 });
 
 test('scenario 10: weggaan met niet-opgeslagen wijzigingen', async ({ browser }) => {
-  // A. Iets wijzigen (knop "Vraag"), de terugknop (title "Terug naar cursussen"):
+  // A. Iets wijzigen (knop "Vraag"), de terugknop "Cursusbibliotheek":
   // alertdialog "Wijzigingen niet opgeslagen"; "Annuleren": de editor blijft open.
   const org = await t.organisation({ name: uniqueName('E2E-004-SC10') });
   const course = await createCourse(await t.login(org.loginCode), { name: uniqueName('SC10-004 cursus') });
   const page = await t.pageAs(browser, org.loginCode);
   await openCourse(page, course.id);
 
-  await page.getByRole('button', { name: 'Vraag', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Klaar' }).click(); // een nieuw onderdeel opent meteen zijn venster
+  await page.getByRole('button', { name: 'Vraagblok', exact: true }).click();
+  await page.locator('aside.panel').getByRole('button', { name: 'Sluiten' }).click(); // een nieuw onderdeel opent meteen zijn paneel
   await expect(page.locator('[data-test="block"]')).toHaveCount(4);
-  await page.getByTitle('Terug naar de cursusbibliotheek').click();
+  await page.locator('[data-test="back"]').click();
 
   const confirm = page.getByRole('alertdialog');
   await expect(confirm).toContainText('Wijzigingen niet opgeslagen');
@@ -51,7 +51,7 @@ test('scenario 10: weggaan met niet-opgeslagen wijzigingen', async ({ browser })
   await expect(confirm).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`/courses/${course.id}$`));
   await expect(page.locator('[data-test="block"]')).toHaveCount(4);
-  await expect(page.locator('[data-test="save"]')).toHaveText('Opslaan als concept');
+  await expect(page.locator('[data-test="save"]')).toHaveText('Opslaan');
 });
 
 test('scenario 11: herladen met niet-opgeslagen wijzigingen', async ({ browser }) => {
@@ -62,8 +62,8 @@ test('scenario 11: herladen met niet-opgeslagen wijzigingen', async ({ browser }
   const page = await t.pageAs(browser, org.loginCode);
   await openCourse(page, course.id);
 
-  await page.getByRole('button', { name: 'Vraag', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Klaar' }).click(); // een nieuw onderdeel opent meteen zijn venster
+  await page.getByRole('button', { name: 'Vraagblok', exact: true }).click();
+  await page.locator('aside.panel').getByRole('button', { name: 'Sluiten' }).click(); // een nieuw onderdeel opent meteen zijn paneel
   await expect(page.locator('[data-test="block"]')).toHaveCount(4);
 
   const dialogPromise = page.waitForEvent('dialog');
@@ -87,15 +87,15 @@ test('scenario 12: opslaan zonder netwerk', async ({ browser }) => {
   const blocks = page.locator('[data-test="block"]');
   const save = page.locator('[data-test="save"]');
 
-  await page.getByRole('button', { name: 'Video', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Klaar' }).click(); // een nieuw onderdeel opent meteen zijn venster
+  await page.getByRole('button', { name: 'Videoblok', exact: true }).click();
+  await page.locator('aside.panel').getByRole('button', { name: 'Sluiten' }).click(); // een nieuw onderdeel opent meteen zijn paneel
   await expect(blocks).toHaveCount(4);
 
   await page.context().setOffline(true);
   await save.click();
   await expect(page.getByText('De cursus is niet opgeslagen. Probeer het opnieuw.')).toBeVisible();
   await expect(blocks).toHaveCount(4);
-  await expect(save).toHaveText('Opslaan als concept');
+  await expect(save).toHaveText('Opslaan');
 
   await page.context().setOffline(false);
   await save.click();
@@ -107,8 +107,8 @@ test('scenario 12: opslaan zonder netwerk', async ({ browser }) => {
 });
 
 test('scenario 17: twee tabbladen, de laatste opslag wint', async ({ browser }) => {
-  // A. Twee pagina's in één context met dezelfde cursus. In tabblad 1 en 2 een andere naam via de cursustitel,
-  // eerst 1 opslaan en dan 2. Herladen: de naam van 2 staat er; geen waarschuwing.
+  // A. Twee pagina's in één context met dezelfde cursus. In tabblad 1 en 2 een andere titel via het titelmenu,
+  // eerst 1 en dan 2; die slaat zichzelf op (spec 021). Herladen: de titel van 2 staat er; geen waarschuwing.
   const org = await t.organisation({ name: uniqueName('E2E-004-SC17') });
   const course = await createCourse(await t.login(org.loginCode), { name: uniqueName('SC17-004 cursus') });
   const name1 = uniqueName('SC17-004 tabblad 1');
@@ -119,14 +119,9 @@ test('scenario 17: twee tabbladen, de laatste opslag wint', async ({ browser }) 
   await openCourse(page2, course.id);
 
   for (const [page, name] of [[page1, name1], [page2, name2]]) {
-    // Spec 018: the name opens a menu with "Naam en beschrijving…".
-    await page.locator('[data-test="course-menu"]').click();
-    await page.locator('[data-test="course-menu-settings"]').click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByRole('textbox', { name: 'Naam' }).fill(name);
-    await dialog.getByRole('button', { name: 'Klaar' }).click();
-    await page.locator('[data-test="save"]').click();
-    await expect(page.locator('[data-test="save"]')).toHaveText('Opgeslagen');
+    const menu = await openCourseMenu(page);
+    await menu.getByRole('textbox', { name: 'Titel' }).fill(name);
+    await expect(menu.locator('[data-test="details-state"]')).toHaveText('Opgeslagen');
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
     await expect(page.getByText('De cursus is niet opgeslagen. Probeer het opnieuw.')).toHaveCount(0);
   }

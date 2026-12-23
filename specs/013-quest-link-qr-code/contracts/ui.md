@@ -10,6 +10,10 @@ spec 007 die niet genoemd worden, blijven zoals ze zijn.
 
 Altijd, in elke build; er is geen schakelaar.
 
+> **Gewijzigd door spec 025**: de indeling, de uitleg en de zin bij de code staan nu in
+> [025 contracts/ui.md](../../025-usability-improvements/contracts/ui.md) § 2. De knop "Kopiëren" is vervallen. Hieronder staat
+> de oude opbouw; het deel over de QR-code zelf geldt nog.
+
 ## Opbouw (van boven naar beneden)
 
 1. Kop `Quest koppelen` (bestaand).

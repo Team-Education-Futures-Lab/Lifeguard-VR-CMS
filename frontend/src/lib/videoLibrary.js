@@ -15,8 +15,6 @@ export const VIDEO_MODE_OPTIONS = [
 ]
 
 export const SORT_OPTIONS = [
-  { key: 'newest', label: 'Nieuwste eerst', field: 'uploadedAt', direction: 'desc' },
-  { key: 'oldest', label: 'Oudste eerst', field: 'uploadedAt', direction: 'asc' },
   { key: 'name-asc', label: 'Naam (A–Z)', field: 'name', direction: 'asc' },
   { key: 'name-desc', label: 'Naam (Z–A)', field: 'name', direction: 'desc' },
   { key: 'longest', label: 'Langste eerst', field: 'durationSeconds', direction: 'desc' },
@@ -25,7 +23,7 @@ export const SORT_OPTIONS = [
   { key: 'smallest', label: 'Kleinste eerst', field: 'fileSizeBytes', direction: 'asc' },
 ]
 
-export const DEFAULT_SORT = 'newest'
+export const DEFAULT_SORT = 'name-asc'
 
 /** Lower case without accents, so "cafe" finds "Café" and "ZWEMBAD a" finds "Zwembad A". */
 export function normalizeForSearch(text) {
@@ -71,14 +69,13 @@ const collator = new Intl.Collator('nl', { sensitivity: 'base', numeric: true })
 
 const COMPARE = {
   name: (a, b) => collator.compare(a.name, b.name),
-  uploadedAt: (a, b) => Date.parse(a.uploadedAt) - Date.parse(b.uploadedAt),
   durationSeconds: (a, b) => (a.durationSeconds ?? 0) - (b.durationSeconds ?? 0),
   fileSizeBytes: (a, b) => a.fileSizeBytes - b.fileSizeBytes,
 }
 
 /** A sorted copy; equal values are ordered by id, so the order is always the same. */
-export function sortVideos(videos, { field = 'uploadedAt', direction = 'desc' } = {}) {
-  const compare = COMPARE[field] ?? COMPARE.uploadedAt
+export function sortVideos(videos, { field = 'name', direction = 'asc' } = {}) {
+  const compare = COMPARE[field] ?? COMPARE.name
   const sign = direction === 'asc' ? 1 : -1
   return [...videos].sort((a, b) => sign * (compare(a, b) || a.id - b.id))
 }

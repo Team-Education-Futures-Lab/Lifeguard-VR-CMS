@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_STATE,
   adminLibraryView,
-  availabilityText,
   filterAdminVideos,
   hasFilters,
   ownerOptions,
@@ -108,15 +107,11 @@ describe('texts', () => {
     ])
   })
 
-  it('describes usage and availability', () => {
+  it('describes the usage', () => {
     expect([0, 1, 3].map((n) => usageText(n))).toEqual(['Niet in gebruik', 'In 1 cursus', 'In 3 cursussen'])
     expect(usageText(0, 0)).toBe('Niet in gebruik')
     expect(usageText(1, 0)).toBe('In 1 cursus (concept)')
     expect(usageText(2, 2)).toBe('In 2 cursussen (gepubliceerd)')
     expect(usageText(2, 1)).toBe('In 2 cursussen (1 gepubliceerd)')
-    expect(availabilityText(video(1, 'x', { visibility: 'public' }))).toBe('Algemeen beschikbaar')
-    expect(availabilityText(video(1, 'x', { visibility: 'selective', accessOrganisations: [b] }))).toBe('Selectief beschikbaar (1 organisatie)')
-    expect(availabilityText(video(1, 'x', { visibility: 'selective', accessOrganisations: [a, b] }))).toBe('Selectief beschikbaar (2 organisaties)')
-    expect(availabilityText(video(1, 'x'))).toBe('Alleen eigen organisatie')
   })
 })

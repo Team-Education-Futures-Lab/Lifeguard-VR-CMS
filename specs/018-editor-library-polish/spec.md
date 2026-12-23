@@ -412,11 +412,11 @@ Er komt één knop bij in de kop: de prullenbak (wijziging na de handmatige test
 - **FR-020**: Elke soort herkomst MUST overal hetzelfde icoon hebben: gebouw = eigen (cursus of video),
   kopie = eigen kopie, link = overgenomen, wereldbol = gedeeld door of van een andere organisatie (cursus
   of video). De grootte MAY per plek verschillen; het icoon niet.
-- **FR-021**: Een herkomsticoon MUST altijd samen met de herkomsttekst getoond worden, als zichtbare tekst
+- **FR-021** *(gewijzigd door spec 027: bij een cursus is de zichtbare tekst alleen de naam van de organisatie; een schermlezer hoort ook de betekenis)*: Een herkomsticoon MUST altijd samen met de herkomsttekst getoond worden, als zichtbare tekst
   ernaast of als tooltip, en MUST voor een schermlezer de herkomsttekst hebben.
 - **FR-022**: De kop van de editor MUST het herkomsticoon van de cursus tonen op een vaste plek direct voor
   de naam (zie "Indeling van de kop").
-- **FR-023**: Het venster van een gedeelde cursus in "Ontdekken" en het venster van een overgenomen cursus
+- **FR-023** *(gewijzigd door spec 027: de herkomsttekst is alleen de naam van de organisatie)*: Het venster van een gedeelde cursus in "Ontdekken" en het venster van een overgenomen cursus
   MUST het herkomsticoon met de herkomsttekst bovenaan tonen, in beide vensters op dezelfde plek. Wat nu in
   die vensters kan (filteren op de organisatie, overnemen, aanpassen, een nieuwe versie gebruiken) MUST
   blijven werken; de rest van de indeling van die vensters verandert niet.

@@ -30,8 +30,7 @@ hebben bewaard; die moeten opnieuw koppelen.
 |---|---|
 | Menu | "Quest koppelen" |
 | Paginatitel | "Quest koppelen" |
-| Uitleg | "Met deze code koppel je een Quest aan jullie organisatie. Vul hem in op de Quest. Dit is niet de code waarmee je inlogt in het CMS." |
-| Knop | "Kopiëren" → na een klik "Gekopieerd" |
+| Uitleg | Zie [025 contracts/ui.md](../../025-usability-improvements/contracts/ui.md) § 2 (gewijzigd door spec 025) |
 | Knop | "Nieuwe koppelcode maken" |
 | Bevestiging titel | "Nieuwe koppelcode maken?" |
 | Bevestiging tekst | "De oude code werkt daarna niet meer. Alle Quests van jullie organisatie moeten opnieuw gekoppeld worden met de nieuwe code." |

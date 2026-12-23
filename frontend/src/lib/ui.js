@@ -13,10 +13,14 @@ export function dismiss(id) {
   if (i >= 0) ui.toasts.splice(i, 1)
 }
 
-export function confirmDialog({ title, body, confirmLabel = 'Bevestigen', danger = false }) {
+/**
+ * Asks a question; resolves true or false ("Annuleren", Escape). With `extraLabel` there is a third
+ * choice that resolves 'extra' (specs/021 research R7).
+ */
+export function confirmDialog({ title, body, confirmLabel = 'Bevestigen', extraLabel = '', danger = false }) {
   return new Promise((resolve) => {
     ui.confirm = {
-      title, body, confirmLabel, danger,
+      title, body, confirmLabel, extraLabel, danger,
       resolve: (v) => {
         ui.confirm = null
         resolve(v)

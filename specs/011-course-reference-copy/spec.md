@@ -121,17 +121,15 @@ Bij A en bij C (die dezelfde cursus heeft overgenomen) is niets veranderd.
    **Then** staat daar de knop "Aanpassen", naast "Verwijderen uit mijn organisatie" en, waar van
    toepassing, de keuze voor een nieuwe versie.
 2. **Given** die knop, **When** de docent erop klikt, **Then** vraagt het systeem eerst om
-   bevestiging in eenvoudige taal: de organisatie krijgt een eigen kopie van versie <N> die zij zelf
-   kan aanpassen; de kopie krijgt geen nieuwe versies meer van <eigenaar>; de cursus van <eigenaar>
-   verandert niet; dit kan niet ongedaan gemaakt worden; en de VR-brillen downloaden de cursus bij
-   de volgende synchronisatie opnieuw. Met "Aanpassen" en "Annuleren".
+   bevestiging met "Deze cursus is van <eigenaar>. Wil je hem aanpassen, dan maak je een eigen kopie."
+   en de knoppen "Annuleren" en "Kopie maken" (gewijzigd door spec 024).
 3. **Given** de docent annuleert, **When** het venster sluit, **Then** is er niets veranderd.
 4. **Given** de docent bevestigt, **When** het aanpassen gelukt is, **Then** opent de editor meteen
    met het concept van de kopie, met dezelfde naam, beschrijving, onderdelen, vragen, antwoorden,
    verbindingen, video's en thumbnail als de gekozen versie.
 5. **Given** de kopie bestaat, **When** de docent het cursusoverzicht opent, **Then** staat de kopie
    er als eigen cursus (zonder de pil "Overgenomen van"), met de tekst "Gebaseerd op <naam cursus>
-   van <naam eigenaar>" en de status "Op de Quest: versie 1 · <datum van aanpassen>"; de
+   van <naam eigenaar>" en de status "Gepubliceerd", zonder versienummer en datum (gewijzigd door spec 024); de
    overgenomen cursus staat er niet meer.
 6. **Given** de overgenomen cursus had een melding over een nieuwe versie (feature 010, FR-012),
    **When** de docent "Aanpassen" kiest, **Then** wordt de gekozen versie gekopieerd, niet de nieuwe
@@ -295,7 +293,7 @@ van B staat, veranderen niet en B krijgt geen meldingen.
   ongeacht of de eigenaar zelf nog bestaat. Bij eigen cursussen en kopieën MUST de knop er niet
   staan.
 - **FR-002**: Aanpassen MUST eerst om bevestiging vragen in eenvoudige taal (User Story 1, scenario
-  2), met "Aanpassen" en "Annuleren". Bij annuleren MUST er niets veranderen.
+  2), met "Kopie maken" en "Annuleren" (gewijzigd door spec 024, FR-009). Bij annuleren MUST er niets veranderen.
 - **FR-003**: Aanpassen MUST één nieuwe cursus maken waarvan de organisatie de enige eigenaar is, die
   onthoudt op welk origineel hij gebaseerd is, en waarvan de inhoud precies gelijk is aan de gekozen
   versie op het moment van aanpassen: naam, beschrijving, onderdelen, vragen, antwoorden,
@@ -329,7 +327,7 @@ van B staat, veranderen niet en B krijgt geen meldingen.
 - **FR-011**: De kopie MUST voor de organisatie in alles werken als een eigen cursus: openen in de
   editor, opslaan, publiceren, onpubliceren en verwijderen (feature 004 t/m 006), en op de Quests
   van de organisatie volgens de regels voor eigen cursussen (feature 007).
-- **FR-012**: In het cursusoverzicht en in de editor MUST bij de kopie de tekst "Gebaseerd op <naam
+- **FR-012** *(gewijzigd door spec 027: alleen het icoon en de naam van de eigenaar)*: In het cursusoverzicht en in de editor MUST bij de kopie de tekst "Gebaseerd op <naam
   cursus> van <naam eigenaar>" staan, met de naam van de nieuwste gepubliceerde versie van het
   origineel (nooit de naam uit een concept van de eigenaar) en de huidige naam van de eigenaar. Ook
   als het origineel of de eigenaar verwijderd is, MUST de tekst blijven staan met de laatste namen.
@@ -370,7 +368,7 @@ van B staat, veranderen niet en B krijgt geen meldingen.
 - **FR-020**: Aanpassen MUST alleen werken voor de overgenomen cursussen van de eigen organisatie uit
   de sessie; elk ander verzoek MUST geweigerd worden alsof de cursus niet bestaat. De beheerder MUST
   NOT functies voor aanpassen of kopieën krijgen.
-- **FR-021**: Heeft een organisatie een (niet verwijderde) kopie van een cursus die voor haar in de
+- **FR-021** *(gewijzigd door spec 027: een label op de kaart en een duidelijke melding bij de knop, die uitlegt wat opnieuw overnemen doet)*: Heeft een organisatie een (niet verwijderde) kopie van een cursus die voor haar in de
   cursusbibliotheek staat, dan MUST het venster van die cursus in de bibliotheek naast de knop
   "Toevoegen aan mijn organisatie" de tekst "Jullie hebben al een aangepaste kopie van deze cursus"
   tonen. Opnieuw toevoegen MUST toegestaan blijven (feature 010, FR-001 t/m FR-005).

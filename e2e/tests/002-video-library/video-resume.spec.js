@@ -47,7 +47,6 @@ test('scenario 13: browser sluiten en hervatten', async ({ browser }) => {
 
   await page2.locator('[data-test="file-input"]').setInputFiles([videoFixture('valid-512x256.mp4')]);
   await page2.getByRole('dialog').getByRole('button', { name: 'Uploaden' }).click();
-  await page2.locator('[data-test="circle"]').click();
   await expect(panel).toContainText('Hervat');
 
   release();
@@ -76,7 +75,6 @@ test('scenario 14: een andere browser begint bij 0%', async ({ browser }) => {
   await expect(page2.locator('[data-test="resume-notice"]')).toHaveCount(0);
   await page2.locator('[data-test="file-input"]').setInputFiles([videoFixture('valid-512x256.mp4')]);
   await page2.getByRole('dialog').getByRole('button', { name: 'Uploaden' }).click();
-  await page2.locator('[data-test="circle"]').click();
 
   await expect(panel).toContainText('0%');
   await expect(panel).not.toContainText('Hervat');
@@ -149,7 +147,6 @@ test('scenario 31: hetzelfde bestand opnieuw kiezen hervat de upload', async ({ 
   await page2.getByRole('dialog').getByRole('button', { name: 'Uploaden' }).click();
 
   await expect(notice).toHaveCount(0);
-  await page2.locator('[data-test="circle"]').click();
   await expect(panel).toContainText('Hervat');
 
   release();

@@ -1,0 +1,6 @@
+/* Kleine knop: icoon (SVG inline) + tekst */
+.beschikbaarheid { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border:0; border-radius:8px; color:#fff; font-size:14px; cursor:pointer; }
+.beschikbaarheid svg { width:22px; height:22px; }
+.beschikbaarheid.prive     { background:#3f434a; }
+.beschikbaarheid.selectief { background:#1e4570; }
+.beschikbaarheid.publiek   { background:#4f3a75; } /* groen: #24533a */

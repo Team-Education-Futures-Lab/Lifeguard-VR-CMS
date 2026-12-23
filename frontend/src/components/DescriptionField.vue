@@ -17,12 +17,19 @@ const props = defineProps({
   invalid: { type: Boolean, default: false },
   subject: { type: String, default: 'De beschrijving' },
   testId: { type: String, default: 'description' },
+  placeholder: { type: String, default: undefined },
+  // The id of a message about this field that the parent shows (specs/021 FR-027).
+  errorId: { type: String, default: '' },
 })
 const emit = defineEmits(['update:modelValue'])
 
 const cutOff = ref(false)
 const remaining = computed(() => props.max - characterCount(props.modelValue))
 const counterText = computed(() => (remaining.value === 1 ? '1 teken over' : `${remaining.value} tekens over`))
+const messages = computed(() => ({
+  'aria-describedby': [props.errorId, `${props.id}-counter`].filter(Boolean).join(' '),
+  'aria-invalid': props.errorId ? 'true' : undefined,
+}))
 const atLimit = computed(() => remaining.value <= 0)
 
 function onInput(event) {
@@ -45,7 +52,8 @@ function onInput(event) {
       :class="{ invalid }"
       :rows="rows"
       :value="modelValue"
-      :aria-describedby="`${id}-counter`"
+      :placeholder="placeholder"
+      v-bind="messages"
       :data-test="testId"
       @input="onInput"
     ></textarea>
@@ -55,7 +63,8 @@ function onInput(event) {
       class="input"
       :class="{ invalid }"
       :value="modelValue"
-      :aria-describedby="`${id}-counter`"
+      :placeholder="placeholder"
+      v-bind="messages"
       :data-test="testId"
       @input="onInput"
     />

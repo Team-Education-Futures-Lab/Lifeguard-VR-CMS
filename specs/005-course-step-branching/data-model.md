@@ -55,6 +55,9 @@ Volgorde in de transactie: (1) onderdelen en antwoorden zoals in feature 004, me
 
 ## Nieuwe cursus (FR-028, research R3)
 
+> **Gewijzigd door spec 025**: een nieuwe cursus heeft geen onderdelen meer. Dit voorbeeld staat alleen nog in cursussen
+> van daarvoor.
+
 ```text
 [Vraag "Wat doe je?" · Start]  (0, 0)
    A "Ik grijp in" (goed) ──▶ [Video zonder video · Einde]  (−130, 260)

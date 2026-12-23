@@ -6,10 +6,10 @@
 import { computed, ref } from 'vue'
 import { copyReference, removeReference, useNewVersion, keepVersion } from '../api/courseReferences'
 import { formatPublishedAt } from '../lib/publication'
-import { COPY_DONE, COPY_GONE, copyConfirmation, videoModeChangeText, withdrawnText } from '../lib/courseReference'
+import { COPY_DONE, COPY_GONE, COPY_NO_CONNECTION, copyConfirmation, videoModeChangeText, withdrawnText } from '../lib/courseReference'
 import { confirmDialog, toast } from '../lib/ui'
 import { useCourseReferences } from '../stores/courseReferences'
-import { ORIGIN_ICON } from '../lib/origin'
+import { ORIGIN_ICON, ORIGIN_MEANING } from '../lib/origin'
 import Icon from './Icon.vue'
 import OriginIcon from './OriginIcon.vue'
 import Modal from './Modal.vue'
@@ -73,7 +73,8 @@ async function copy() {
       toast(error.status === 404 ? COPY_GONE : error.message)
       emit('stale', r.courseId)
     } else {
-      toast(error.message)
+      // Without a status there was no answer at all.
+      toast(error.status ? error.message : COPY_NO_CONNECTION)
     }
   } finally {
     busy.value = false
@@ -85,7 +86,7 @@ async function remove() {
   const ok = await confirmDialog({
     title: 'Cursus verwijderen uit jouw organisatie?',
     body:
-      `“${r.name}” verdwijnt uit jouw cursussen en is na de volgende synchronisatie niet meer te downloaden op de VR-brillen. De cursus van ${r.owner.name} zelf blijft bestaan.` +
+      `“${r.name}” verdwijnt uit jouw cursussen en is na de volgende synchronisatie niet meer te downloaden op de VR-brillen.` +
       (r.withdrawn ? ' Je kunt hem daarna niet opnieuw toevoegen, omdat hij niet meer in de cursusbibliotheek staat.' : ''),
     confirmLabel: 'Verwijderen',
     danger: true,
@@ -107,7 +108,7 @@ async function remove() {
     <div class="view" data-test="taken-over-details">
       <img v-if="current.thumbnailUrl" class="th" :src="current.thumbnailUrl" :alt="current.name" />
       <div v-else class="th placeholder" aria-hidden="true" />
-      <p class="owner"><span class="pill" data-test="taken-over-pill"><OriginIcon :origin="{ icon: ORIGIN_ICON.takenOver, text: '' }" :size="18" decorative /><span class="truncate">Overgenomen van {{ current.owner.name }}</span></span> <VideoModePill :mode="current.videoMode" /></p>
+      <p class="owner"><span class="pill" :title="current.owner.name"><OriginIcon :origin="{ icon: ORIGIN_ICON.takenOver, text: '' }" :size="18" decorative /><span class="sr-only">{{ `${ORIGIN_MEANING.takenOver} ` }}</span><span class="truncate" data-test="taken-over-pill">{{ current.owner.name }}</span></span> <VideoModePill :mode="current.videoMode" /></p>
       <p v-if="current.description" class="description">{{ current.description }}</p>
       <dl class="facts">
         <dt>Versie</dt>
@@ -152,6 +153,7 @@ async function remove() {
 .owner { margin: 0; }
 .mode-change { margin: 0 0 8px; font-weight: 600; }
 .pill {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;

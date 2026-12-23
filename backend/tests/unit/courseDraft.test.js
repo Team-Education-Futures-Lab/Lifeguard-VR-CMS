@@ -72,7 +72,7 @@ describe('steps', () => {
   })
 
   it('only knows video and question', () => {
-    expect(fieldsOf(draft({ steps: [videoStep({ stepType: 'tekst' })] }))).toHaveProperty(['steps.0.stepType'])
+    expect(fieldsOf(draft({ steps: [videoStep({ stepType: 'tekst' })] }))['steps.0.stepType']).toBe('Kies een videoblok of vraagblok.')
   })
 
   it('allows at most one start step (FR-018)', () => {
@@ -114,7 +114,7 @@ describe('video steps (FR-012)', () => {
   })
 
   it('has no question, answers or feedback', () => {
-    const message = 'Een video-onderdeel heeft geen vraag, antwoorden of feedback.'
+    const message = 'Een videoblok heeft geen vraag, antwoorden of feedback.'
     expect(fieldsOf(draft({ steps: [videoStep({ questionText: 'Vraag?' })] }))['steps.0.stepType']).toBe(message)
     expect(fieldsOf(draft({ steps: [videoStep({ answers: [] })] }))['steps.0.stepType']).toBe(message)
     expect(fieldsOf(draft({ steps: [videoStep({ feedback: 'Goed zo' })] }))['steps.0.stepType']).toBe(message)
@@ -127,7 +127,7 @@ describe('video steps (FR-012)', () => {
 
 describe('question steps (FR-013, FR-017)', () => {
   it('has no video', () => {
-    expect(fieldsOf(draft({ steps: [questionStep({ videoId: 3 })] }))['steps.0.stepType']).toBe('Een vraag-onderdeel heeft geen video.')
+    expect(fieldsOf(draft({ steps: [questionStep({ videoId: 3 })] }))['steps.0.stepType']).toBe('Een vraagblok heeft geen video.')
   })
 
   it('has 2 to 4 answers', () => {
@@ -253,7 +253,7 @@ describe('keys and connections (specs/005 research R2)', () => {
 
   it('refuses a video step that points to itself, but lets an answer point to its own question', () => {
     expect(fieldsOf(draft({ steps: [videoStep({ key: 'v', nextStepKey: 'v' })] }))['steps.0.nextStepKey']).toBe(
-      'Een video-onderdeel kan niet naar zichzelf wijzen.',
+      'Een videoblok kan niet naar zichzelf wijzen.',
     )
     const answers = [{ answerText: 'A', isCorrect: true, nextStepKey: 'q' }, { answerText: 'B', isCorrect: false }]
     expect(() => validateDraft(draft({ steps: [questionStep({ key: 'q', answers })] }))).not.toThrow()

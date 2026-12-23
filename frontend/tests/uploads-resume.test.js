@@ -20,7 +20,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// The indicator is a small round button by default; open it to read the lines.
+// Added before the indicator was there, so it is still closed; open it to read the lines.
 async function mountIndicator() {
   const wrapper = mount(UploadIndicator, { global: { plugins: [pinia] } })
   await wrapper.find('[data-test="circle"]').trigger('click')

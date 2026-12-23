@@ -4,7 +4,7 @@ import { createCompleteCourse, createCourse, publishCourse } from '../../helpers
 import { shareCourse } from '../../helpers/sharing.js';
 import { addReference, copyTakenOverCourse } from '../../helpers/references.js';
 
-/** Een nieuwe organisatie met een gepubliceerde cursus met video's, algemeen gedeeld. */
+/** Een nieuwe organisatie met een gepubliceerde cursus met video's, Publiek gedeeld. */
 async function sharedCourse(t, browser, tag) {
   const shared = await createCompleteCourse(t, browser, tag);
   await publishCourse(shared.api, shared.course.id);
@@ -26,9 +26,11 @@ export async function threeKinds(t, browser, tag, { ownCount = 1, withCopy = tru
   const page = await t.pageAs(browser, b.loginCode);
 
   let copyId = null;
+  let copyOwner = null;
   if (withCopy) {
     const original = await sharedCourse(t, browser, `015-${tag}-kopie`);
     await addReference(api, original.course.id);
+    copyOwner = original.org.name;
     copyId = await copyTakenOverCourse(page, original.course.name);
   }
 
@@ -40,7 +42,7 @@ export async function threeKinds(t, browser, tag, { ownCount = 1, withCopy = tru
     });
     ownNames.push(own.name);
   }
-  return { shared, b, api, page, copyId, ownNames, sharedName: shared.course.name };
+  return { shared, b, api, page, copyId, copyOwner, ownNames, sharedName: shared.course.name };
 }
 
 /** Een geldige PNG van 1 bij 1 pixel, als logo. */

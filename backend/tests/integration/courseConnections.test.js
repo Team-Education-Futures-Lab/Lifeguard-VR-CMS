@@ -135,7 +135,7 @@ describe('invalid connections change nothing (FR-008, SC-006)', () => {
   })
 
   it('refuses a video step that points to itself', async () => {
-    await expectRejected([video('v1', 'v1')], 'steps.0.nextStepKey', 'Een video-onderdeel kan niet naar zichzelf wijzen.')
+    await expectRejected([video('v1', 'v1')], 'steps.0.nextStepKey', 'Een videoblok kan niet naar zichzelf wijzen.')
   })
 
   it('refuses a next step on a question', async () => {

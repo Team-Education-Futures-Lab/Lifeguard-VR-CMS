@@ -1,54 +1,55 @@
 <script setup>
 // Video overview of the administrator (specs/014 contracts/ui.md): every video of every
-// organisation in one list, with how many courses use it. Search, filters and sorting work on the
-// loaded list (FR-005); the video window opens on top, so the list keeps its state (FR-007).
+// organisation in one list, with how many courses use it. Videos are changed on their card, exactly as
+// in the video library (specs/026 FR-053). Search, filters and sorting work on the loaded list
+// (FR-005); the video window opens on top, so the list keeps its state (FR-007).
 import { computed, onMounted, reactive, ref } from 'vue'
-import { deleteAdminVideo, listAdminVideos } from '../../api/adminVideos'
+import { deleteAdminVideo, getAdminVideo, listActiveOrganisations, listAdminVideos, updateAdminVideo } from '../../api/adminVideos'
 import {
   DEFAULT_STATE,
   SORT_OPTIONS,
   USAGE_OPTIONS,
   VIDEO_MODE_OPTIONS,
   adminLibraryView,
-  availabilityText,
   deleteConfirmationText,
   hasFilters,
   ownerOptions,
   usageText,
 } from '../../lib/adminVideoFilters'
-import { formatDate, formatDurationHms, formatSize } from '../../lib/format'
+import { formatDate } from '../../lib/format'
 import { confirmDialog, toast } from '../../lib/ui'
+import { useVideoCards } from '../../lib/videoCards'
 import AdminVideoDialog from '../../components/AdminVideoDialog.vue'
 import StorageSummary from '../../components/StorageSummary.vue'
-import VideoModePill from '../../components/VideoModePill.vue'
+import VideoCard from '../../components/VideoCard.vue'
 
-const data = ref({ videos: [], deletedHeldVideos: [], storage: null })
-const loaded = ref(false)
-const loadError = ref('')
-const openVideoId = ref(null)
-// 'view' or 'edit': "Wijzigen" on a card opens the window straight in the edit form.
-const openMode = ref('view')
 const state = reactive({ ...DEFAULT_STATE })
+const deletedHeldVideos = ref([])
+const storage = ref(null)
+const organisations = ref(null) // the active organisations, null when they could not be loaded
+const openVideoId = ref(null)
 
-const shown = computed(() => adminLibraryView(data.value, state))
-const owners = computed(() => ownerOptions([...data.value.videos, ...data.value.deletedHeldVideos]))
-const total = computed(() => data.value.videos.length + data.value.deletedHeldVideos.length)
+const { videos, loaded, loadError, shown, load, change, save, setCard, setEditing, takeOut, gone } = useVideoCards({
+  async list() {
+    const data = await listAdminVideos()
+    deletedHeldVideos.value = data.deletedHeldVideos
+    storage.value = data.storage
+    return data.videos
+  },
+  update: updateAdminVideo,
+  view: (list) => adminLibraryView({ videos: list, deletedHeldVideos: deletedHeldVideos.value }, state),
+  sort: () => state.sort,
+})
+const all = computed(() => [...videos.value, ...deletedHeldVideos.value])
+const owners = computed(() => ownerOptions(all.value))
+const total = computed(() => all.value.length)
 const countText = computed(() => (shown.value.length === 1 ? '1 video' : `${shown.value.length} video's`))
 
-async function load() {
-  try {
-    data.value = await listAdminVideos()
-    loadError.value = ''
-  } catch (err) {
-    if (err.status !== 401) loadError.value = "De video's konden niet worden geladen. Probeer het later opnieuw."
-  } finally {
-    loaded.value = true
-  }
-}
-
-function openVideo(video, mode = 'view') {
-  openMode.value = mode
-  openVideoId.value = video.id
+/** The organisations that "Selectief" can give a video: all but its owner (FR-009a). */
+const others = (list, video) => list.filter((o) => o.id !== video.owner.id)
+async function loadChoices(id) {
+  const [video, list] = await Promise.all([getAdminVideo(id), listActiveOrganisations()])
+  return [video, others(list, video)]
 }
 
 /** "Verwijderen" on a card: the same confirmation as in the window (FR-010). */
@@ -64,8 +65,11 @@ async function removeVideo(video) {
     await deleteAdminVideo(video.id)
     toast('Video verwijderd')
   } catch (err) {
-    toast(err.status === 404 ? 'Deze video is niet meer beschikbaar.' : err.message)
+    if (err.status !== 404) return toast(err.message)
+    toast('Deze video is niet meer beschikbaar.')
   }
+  await takeOut(video.id)
+  // It may still be on the server, and the storage changed.
   await load()
 }
 
@@ -73,14 +77,19 @@ function clearFilters() {
   Object.assign(state, { ...DEFAULT_STATE, sort: state.sort })
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  listActiveOrganisations()
+    .then((list) => (organisations.value = list))
+    .catch(() => {})
+})
 </script>
 
 <template>
-  <div class="page">
+  <div class="page page-wide">
     <div class="page-head"><h1>Video's</h1></div>
 
-    <StorageSummary v-if="loaded && !loadError" :storage="data.storage" />
+    <StorageSummary v-if="loaded && !loadError" :storage="storage" />
 
     <p v-if="loadError" class="error" role="alert">{{ loadError }}</p>
 
@@ -118,40 +127,40 @@ onMounted(load)
 
     <p v-if="total" class="count muted" data-test="count">{{ countText }}</p>
 
-    <ul v-if="shown.length" class="rows">
-      <li v-for="video in shown" :key="video.id" class="row" data-test="video">
-        <button type="button" class="open" :aria-label="`${video.name} openen`" @click="openVideo(video)">
-          <img class="th" :src="video.thumbnailUrl" :alt="video.name" loading="lazy" />
-          <span class="body">
-            <span class="name">{{ video.name }}</span>
-            <span v-if="video.description" class="description" data-test="description">{{ video.description }}</span>
-            <span class="labels">
-              <VideoModePill :mode="video.videoMode" />
-              <span class="owner" data-test="owner">{{ video.owner.name }}</span>
-              <span v-if="video.owner.deleted" class="tag" data-test="owner-deleted">Organisatie verwijderd</span>
-              <span v-if="video.deletedAt" class="tag tag-deleted" data-test="deleted">Verwijderd</span>
-            </span>
-            <span class="meta">
-              {{ formatDurationHms(video.durationSeconds) }} · {{ formatSize(video.fileSizeBytes) }} · Geüpload op
-              {{ formatDate(video.uploadedAt) }}<template v-if="video.deletedAt"> · Verwijderd op {{ formatDate(video.deletedAt) }}</template>
-            </span>
-            <span class="meta">
-              <span data-test="availability">{{ availabilityText(video) }}</span> ·
-              <span :class="{ unused: video.courseCount === 0 }" data-test="usage">{{
-                usageText(video.courseCount, video.deletedAt ? null : video.publishedCourseCount)
-              }}</span>
-            </span>
+    <ul v-if="shown.length" class="grid">
+      <VideoCard
+        v-for="video in shown"
+        :key="video.id"
+        :ref="(card) => setCard(video.id, card)"
+        :video="video"
+        :organisations="organisations && others(organisations, video)"
+        :editable="!video.deletedAt"
+        subject="adminVideo"
+        icon-only-availability
+        :load-choices="loadChoices"
+        :save="(changes) => save(video, changes)"
+        @changed="change(video.id, $event)"
+        @editing="setEditing(video.id, $event)"
+        @delete="removeVideo(video)"
+        @gone="gone(video)"
+        @filter-owner="state.ownerId = $event.id"
+      >
+        <template #details>
+          <span class="meta" :data-test="video.deletedAt ? 'deleted' : 'uploaded'">
+            {{ video.deletedAt ? `Verwijderd op ${formatDate(video.deletedAt)}` : `Geüpload op ${formatDate(video.uploadedAt)}` }}
           </span>
-        </button>
-        <div v-if="!video.deletedAt" class="row-actions">
-          <button type="button" class="btn btn-sm" :aria-label="`${video.name} wijzigen`" data-test="row-edit" @click="openVideo(video, 'edit')">
-            Wijzigen
+          <span class="meta">
+            <span :class="{ unused: video.courseCount === 0 }" data-test="usage">{{
+              usageText(video.courseCount, video.deletedAt ? null : video.publishedCourseCount)
+            }}</span><template v-if="video.owner.deleted"> · <span data-test="owner-deleted">Organisatie verwijderd</span></template>
+          </span>
+        </template>
+        <template #actions>
+          <button type="button" class="btn btn-sm" :aria-label="`Bekijken: ${video.name}`" data-test="view-video" @click="openVideoId = video.id">
+            Bekijken
           </button>
-          <button type="button" class="btn btn-sm btn-danger" :aria-label="`${video.name} verwijderen`" data-test="row-delete" @click="removeVideo(video)">
-            Verwijderen
-          </button>
-        </div>
-      </li>
+        </template>
+      </VideoCard>
     </ul>
 
     <div v-else-if="total && hasFilters(state)" class="empty" data-test="no-results">
@@ -161,7 +170,7 @@ onMounted(load)
 
     <p v-else-if="loaded && !loadError" class="muted">Er staan nog geen video's op de server.</p>
 
-    <AdminVideoDialog v-if="openVideoId !== null" :video-id="openVideoId" :initial-mode="openMode" @close="openVideoId = null" @changed="load" />
+    <AdminVideoDialog v-if="openVideoId !== null" :video-id="openVideoId" @close="openVideoId = null" @changed="load" />
   </div>
 </template>
 
@@ -169,41 +178,21 @@ onMounted(load)
 .error { padding: 8px 14px; border-radius: var(--r); background: var(--err-soft); color: var(--err); }
 .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .search { flex: 1 1 260px; }
-.select { width: auto; }
+/* A long name of an organisation never makes the page wider. */
+.page { grid-template-columns: minmax(0, 1fr); }
+.select { width: auto; max-width: 100%; }
 .switch { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer; }
 .count { margin: 0; font-size: 0.85rem; }
-.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.row { display: flex; align-items: center; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
-.row-actions { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 10px 0; }
-@media (max-width: 600px) {
-  .row { flex-wrap: wrap; }
-  .row-actions { flex-direction: row; padding: 0 10px 10px; }
-}
-.open {
-  flex: 1;
-  min-width: 0;
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
-  grid-template-columns: 160px 1fr;
-  gap: 14px;
-  padding: 10px;
-  border: 0;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-  color: inherit;
-  font: inherit;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px 16px;
 }
-.open:hover .name { text-decoration: underline; }
-.th { width: 160px; aspect-ratio: 2 / 1; object-fit: cover; border-radius: var(--r); background: var(--surface-2); }
-.body { display: grid; gap: 3px; min-width: 0; align-content: start; }
-.name { font-weight: 500; overflow-wrap: anywhere; }
-/* One line in the list; the full description is in the window. */
-.description { font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.labels { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.85rem; }
-.owner { font-weight: 500; }
-.tag-deleted { color: var(--err); }
 .meta { font-size: 0.82rem; color: var(--muted); }
-.unused { color: var(--muted); font-style: italic; }
+.unused { font-style: italic; }
 .empty { display: grid; justify-items: start; gap: 12px; color: var(--muted); }
 .muted { color: var(--muted); }
 </style>

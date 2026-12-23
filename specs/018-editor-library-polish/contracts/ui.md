@@ -7,6 +7,14 @@ gebruiker ziet en waar de tests op letten (`data-test`).
 
 ## 1. Kop van de editor
 
+> Rijen 5 tot en met 9 en de plek van de prullenbak (6a) zijn vervangen door
+> [specs/020 ui.md](../../020-editor-topbar/contracts/ui.md): geen weergaveknoppen meer, "Opslaan" in plaats van
+> "Opslaan als concept", en "Canvas ordenen" rechtsonder op het canvas.
+>
+> Rijen 1, 2, 4 en 6a zijn vervangen door [specs/021 ui.md](../../021-publish-title-menu/contracts/ui.md): de terugknop
+> "Cursusbibliotheek", het titelmenu met de beschikbaarheid in plaats van het herkomsticoon, één publiceerknop, en
+> verwijderen in het titelmenu.
+
 Van links naar rechts (spec, "Indeling van de kop"):
 
 | # | Onderdeel | Gedrag | `data-test` |
@@ -32,6 +40,8 @@ Regels:
 - Er komt één knop bij: de prullenbak (SC-006, gewijzigd na de handmatige test).
 
 ## 2. Menu bij de naam
+
+> Vervangen door het titelmenu in [specs/021 ui.md](../../021-publish-title-menu/contracts/ui.md).
 
 `role="menu"`, `data-test="course-menu-list"`.
 
@@ -92,7 +102,7 @@ Zoeken én filters moeten allebei passen (ongewijzigd).
 | Blok op het canvas (`VideoNode`) | 2 regels | volledige naam |
 | Videokeuze: gekozen video en keuzes | 2 regels | volledige naam |
 | Lijstweergave: naam en "Verder bij “…”" | 1 regel | volledige tekst |
-| Verbindmenu | 1 regel | volledige naam |
+| "Gaat naar"-menu ([specs/022 ui.md](../../022-editor-sidebar-blocks/contracts/ui.md); het verbindmenu toont geen bestaande blokken meer) | 1 regel | volledige naam |
 | Naam van de cursus en herkomsttekst in de kop en het menu | 1 regel | volledige tekst |
 | Meldingen over een video die niet meer beschikbaar is | de naam 1 regel binnen de melding, of de melding breekt af binnen zijn vak | volledige naam |
 

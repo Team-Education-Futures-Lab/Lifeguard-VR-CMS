@@ -24,7 +24,7 @@ export function getUploadSettings() {
   return api('/api/organisation/videos/upload-settings')
 }
 
-/** The other active organisations ({ id, name }), for "Selectief beschikbaar". */
+/** The other active organisations ({ id, name }), for "Selectief". */
 export async function listOtherOrganisations() {
   const data = await api('/api/organisation/organisations')
   return data.organisations

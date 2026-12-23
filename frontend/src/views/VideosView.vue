@@ -210,7 +210,9 @@ async function remove(video) {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(264px, 100%), 1fr));
+  /* Room for the owner, the type and the availability on one line. In `ch`, because the font differs per
+     computer and a wider one (as on Linux) needs a wider card. About 265px with Segoe UI. */
+  grid-template-columns: repeat(auto-fill, minmax(min(140px + 15.5ch, 100%), 1fr));
   gap: 20px 16px;
 }
 .chip {

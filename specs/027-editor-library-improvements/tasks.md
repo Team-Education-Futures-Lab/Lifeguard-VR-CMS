@@ -240,7 +240,8 @@ daarna de kopie.
 De gebruiker heeft de quickstart doorlopen en alles goedgekeurd, met één wens:
 
 - [X] T050 In de videobibliotheek de beschikbaarheid als volledige knop met tekst (FR-047), in `frontend/src/components/VideoCard.vue` en
-  `frontend/src/views/VideosView.vue`. Kaarten zijn nu minstens 264 px breed, zodat "Eigen" ernaast past. Bij de beheerder blijft het
+  `frontend/src/views/VideosView.vue`. De minimale kaartbreedte groeit mee met het lettertype (ongeveer 265 px op
+  Windows), zodat "Eigen" ernaast past; met een vaste breedte faalde de e2e-test in de CI, want Linux heeft een breder lettertype. Bij de beheerder blijft het
   icoon (`iconOnlyAvailability`), want daar bleven anders maar vier letters van de organisatie over.
 
 ---

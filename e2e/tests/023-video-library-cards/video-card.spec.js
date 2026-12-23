@@ -102,10 +102,11 @@ test('kaarten in een rij zijn even hoog, ook tijdens het aanpassen, en niets val
       await page.keyboard.press('Escape');
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    // Naast de knop met tekst is "Eigen" helemaal te lezen (spec 027).
-    for (const own of await page.locator('[data-test="owner"] .text').all()) {
-      expect(await own.evaluate((el) => el.scrollWidth <= el.clientWidth), `${width} px`).toBe(true);
-    }
+    // Naast de knop met tekst is "Eigen" helemaal te lezen (spec 027), ook met een breed lettertype zoals op Linux.
+    const readable = () => page.locator('[data-test="owner"] .text').evaluateAll((all) => all.every((el) => el.scrollWidth <= el.clientWidth));
+    expect(await readable(), `${width} px`).toBe(true);
+    await page.addStyleTag({ content: ":root { --font: Verdana, 'DejaVu Sans', sans-serif; }" });
+    expect(await readable(), `${width} px, breed lettertype`).toBe(true);
   }
 });
 

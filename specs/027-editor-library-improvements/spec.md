@@ -412,7 +412,7 @@ Wie de documenten leest, ziet welke controles de gebruiker heeft goedgekeurd, en
 **Na feedback: beschikbaarheid in de videobibliotheek**
 
 - **FR-047**: In de videobibliotheek van een organisatie MUST de kaart van een eigen video de beschikbaarheid tonen als volledige knop
-  met icoon, naam en pijl, zoals op de cursuskaart. "Eigen" en 360°/Plat ernaast MUST volledig te lezen blijven. Bij de beheerder
+  met icoon, naam en pijl, zoals op de cursuskaart. "Eigen" en 360°/Plat ernaast MUST volledig te lezen blijven, ook met een breder lettertype. Bij de beheerder
   blijft het alleen het icoon, want daar heeft de naam van de organisatie de ruimte nodig.
 
 **Algemeen**

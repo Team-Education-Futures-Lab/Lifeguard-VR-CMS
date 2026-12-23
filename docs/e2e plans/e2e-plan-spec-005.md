@@ -26,7 +26,7 @@ Bron: `specs/005-course-step-branching/quickstart.md`. Dit document zegt per sce
 - **Cursus klaarzetten via de API** met `createCourse` (spec 004). Een nieuwe cursus heeft het voorbeeld van FR-028: startvraag "Wat doe je?" met antwoord A en B, elk naar een videoblok zonder video. Bijna elk scenario begint daar.
 - **Een andere route klaarzetten via de API** (scenario 9, 10, 13 en 20): een `PUT` met `key` en `nextStepKey` (contracts/api.md van spec 005). Alleen de handeling die het scenario test, gaat via het scherm.
 - **Verbinden via het menu, niet door te slepen.** Eén klik op een verbindingspunt ("+" onder een video, de letter onder een antwoord) opent het menu met "Nieuw videoblok", "Nieuw vraagblok" en "Verbinding weghalen". Slepen op het canvas (Vue Flow) is kwetsbaar en geeft hetzelfde resultaat (ook scenario 6, de lus).
-- **Video's klaarzetten** via `uploadVideos` uit `helpers/video-upload.js`, alleen waar een gekozen video nodig is (scenario 2 en 17). Eigen video's, "Alleen eigen organisatie".
+- **Video's klaarzetten** via `uploadVideos` uit `helpers/video-upload.js`, alleen waar een gekozen video nodig is (scenario 2 en 17). Eigen video's, "Privé".
 - De editor opent met `openCourse(page, id, { view: 'Canvas + paneel' })`. In "Canvas" opent een klik op een verbindingspunt ook het venster van het blok, en de achtergrond daarvan ligt over het menu. In "Canvas + paneel" opent het blok in het zijpaneel (`complementary`) en is het menu bruikbaar.
 - Een nieuw blok staat soms buiten beeld; klik daarna op "Alles in beeld" voordat de test het aanklikt.
 - Een blok toont alleen zijn eerste melding. Alle meldingen van een onderdeel staan in het paneel.

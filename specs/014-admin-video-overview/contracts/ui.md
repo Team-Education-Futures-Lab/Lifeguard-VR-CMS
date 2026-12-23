@@ -1,5 +1,8 @@
 # UI-contract: videobeheer door de beheerder
 
+> **Gewijzigd in spec 023** ([../../023-video-library-cards/contracts/ui.md](../../023-video-library-cards/contracts/ui.md)) §8:
+> in de lijst, het venster en het logboek heet de beschikbaarheid Privé, Selectief en Publiek.
+
 Alle teksten zijn Nederlands en eenvoudig (NFR-03). Opmaak van duur (uu:mm:ss), grootte (MB of GB,
 één decimaal) en datum zoals in de videobibliotheek van organisaties (`lib/format.js`). De stijl
 volgt de bestaande beheeromgeving (`AdminLayout.vue`).

@@ -12,8 +12,8 @@ const t = createTracker();
 test.afterEach(() => t.cleanup());
 
 test("scenario 4: de videokiezer toont alleen beschikbare video's", async ({ browser }) => {
-  // A. A met een eigen video; B met "Algemeen", "Selectief" voor A en "Alleen eigen"; C met "Selectief" voor B.
-  // Als A een videoblok openen: de eigen video, B-algemeen en B-selectief staan erin; B-eigen en C-selectief niet.
+  // A. A met een eigen video; B met Publiek, Selectief voor A en Privé; C met "Selectief" voor B.
+  // Als A een videoblok openen: de eigen video, B-publiek en B-selectief staan erin; B-eigen en C-selectief niet.
   // Niet "precies drie": algemene video's van tests die tegelijk draaien staan ook in de kiezer.
   test.setTimeout(150_000);
   const nameA = uniqueName('E2E-004-SC4-A');
@@ -22,7 +22,7 @@ test("scenario 4: de videokiezer toont alleen beschikbare video's", async ({ bro
   const orgB = await t.organisation({ name: nameB });
   const orgC = await t.organisation({ name: uniqueName('E2E-004-SC4-C') });
   const own = uniqueName('SC4-004 A eigen');
-  const bPublic = uniqueName('SC4-004 B algemeen');
+  const bPublic = uniqueName('SC4-004 B publiek');
   const bSelective = uniqueName('SC4-004 B selectief');
   const bPrivate = uniqueName('SC4-004 B eigen');
   const cSelective = uniqueName('SC4-004 C selectief');
@@ -81,7 +81,7 @@ test('scenario 13: dezelfde video in twee cursussen', async ({ browser }) => {
 });
 
 test('scenario 24: zoeken in de videokiezer (FR-014b)', async ({ browser }) => {
-  // A+H. A met drie eigen video's, waarvan één met een lange naam; B met een video "Algemeen".
+  // A+H. A met drie eigen video's, waarvan één met een lange naam; B met een publieke video.
   // Als A een videoblok openen en typen in [data-test="video-search"]: op een deel van de naam blijft alleen die
   // video-option over; op de naam van organisatie B alleen B's video; op een woord zonder resultaat
   // [data-test="video-search-empty"] met de zoekterm. De gevonden video kiezen en opslaan: na herladen staat hij
@@ -94,7 +94,7 @@ test('scenario 24: zoeken in de videokiezer (FR-014b)', async ({ browser }) => {
   const rescue = `SC24-004 Reddingsgreep ${id}`;
   const dive = `SC24-004 Duikeling ${id}`;
   const long = `SC24-004 Een hele lange naam voor een video over het redden van een drenkeling in diep water ${id}`;
-  const bVideo = `SC24-004 Algemeen van B ${id}`;
+  const bVideo = `SC24-004 Publiek van B ${id}`;
 
   const pageB = await openLibraryAs(t, browser, orgB);
   await uploadVideos(pageB, [{ file: 'valid-512x256.mp4', name: bVideo, visibility: 'public' }]);

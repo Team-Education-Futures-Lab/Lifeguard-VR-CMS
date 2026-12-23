@@ -5,8 +5,8 @@ import { createCompleteCourse, draftSteps, expectPublishState, openCourse, saveC
 import { libraryCard, pickAvailability } from '../../helpers/sharing.js';
 
 // Spec 009, US1 en US3 (quickstart 2, 3, 4, 16): een gedeelde cursus publiceren, en de waarschuwing over
-// video's die niet algemeen beschikbaar zijn. createCompleteCourse gebruikt twee video's "Alleen eigen
-// organisatie", dus delen geeft altijd de waarschuwing.
+// video's die niet Publiek zijn. createCompleteCourse gebruikt twee video's op
+// Privé, dus delen geeft altijd de waarschuwing.
 
 const t = createTracker();
 test.afterEach(() => t.cleanup());
@@ -29,7 +29,7 @@ test('US1 + US3: delen bij publiceren, met de waarschuwing', async ({ browser })
   await page.locator('[data-test="publish"]').click();
   await expect(confirm.locator('[data-test="library-note"]')).toHaveText('Alle organisaties zien hem ook in de cursusbibliotheek.');
   await confirm.locator('[data-test="publish-confirm"]').click();
-  const warning = page.getByRole('alertdialog', { name: "Video's die niet algemeen beschikbaar zijn" });
+  const warning = page.getByRole('alertdialog', { name: "Video's die niet Publiek zijn" });
   await expect(warning.locator('[data-test="warning-video"]')).toHaveText(videoNames);
   await warning.locator('[data-test="warning-cancel"]').click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);

@@ -110,7 +110,7 @@ hervatbaar geüpload met het tus-protocol en op de server nog een keer gecontrol
 | `UPLOAD_EXPIRY_HOURS` | 24 | onvoltooide uploads zonder nieuw deel worden daarna opgeruimd |
 | `VIDEO_MAX_WIDTH` | 5760 | maximale breedte in beeldpunten (server en uploadvenster) |
 | `VIDEO_MAX_HEIGHT` | 2880 | maximale hoogte in beeldpunten (server en uploadvenster) |
-| `VIDEO_DEFAULT_VISIBILITY` | `private` | beschikbaarheid die in het uploadvenster vooraf is gekozen: `public`, `selective` of `private`; een ongeldige waarde geeft `private` en een waarschuwing in de log |
+| `VIDEO_DEFAULT_VISIBILITY` | `private` | beschikbaarheid van een upload die geen keuze meestuurt: `public`, `selective` of `private`. Het venster "Video toevoegen" stuurt altijd een keuze mee en begint op Privé; een ongeldige waarde geeft `private` en een waarschuwing in de log |
 
 Na een wijziging: `docker compose up -d api`.
 
@@ -120,8 +120,8 @@ onderdeel van een cursus er nog naar verwijst, ook niet van een verwijderde curs
 geen instelling (specs/002 FR-020a).
 
 De bibliotheek is gedeeld tussen organisaties (specs/003). Per video kiest de uploader
-"Algemeen beschikbaar" (alle organisaties), "Selectief beschikbaar" (gekozen organisaties) of
-"Alleen eigen organisatie", en optioneel een beschrijving van maximaal 1000 tekens. Alleen de
+"Publiek" (alle organisaties), "Selectief" (gekozen organisaties) of
+"Privé" (alleen de eigen organisatie), en optioneel een beschrijving van maximaal 1000 tekens. Alleen de
 eigenaar kan naam, beschrijving en beschikbaarheid wijzigen of de video verwijderen; andere
 organisaties zien de video met de naam van de eigenaar. Zoeken, sorteren en filteren gebeurt in
 de browser op de volledige lijst.

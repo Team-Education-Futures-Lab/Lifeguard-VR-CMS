@@ -1,5 +1,5 @@
-// The three availabilities of a course in one place: name, colour and icon (specs/020 FR-014,
-// FR-020). The editor uses them now; the cards of the libraries can use the same later.
+// The three availabilities of a course or a video in one place: name, colour and icon (specs/020
+// FR-014, FR-020). Every screen takes the names from here (specs/023 FR-039).
 import privateIcon from '../assets/availability/private.svg'
 import selectiveIcon from '../assets/availability/selective.svg'
 import publicIcon from '../assets/availability/public.svg'

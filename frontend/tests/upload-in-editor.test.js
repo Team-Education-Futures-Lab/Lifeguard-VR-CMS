@@ -1,6 +1,7 @@
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getUploadSettings, listVideos } from '../src/api/videos'
+import VideoUploader from '../src/components/VideoUploader.vue'
 import Inspector from '../src/editor/Inspector.vue'
 import { ui } from '../src/lib/ui'
 import { useUploads } from '../src/stores/uploads'
@@ -63,34 +64,38 @@ describe('the upload button', () => {
     expect(find('upload-video').findComponent({ name: 'Icon' }).props('name')).toBe('upload')
   })
 
-  it('opens the file picker, and then the upload window of the library', async () => {
+  it('opens the shared file picker; the editor has no picker, window or drop zone of its own', async () => {
+    const choose = vi.fn()
+    useUploads().registerUploader({ choose })
     await open()
-    const input = find('file-input')
-    const click = vi.spyOn(input.element, 'click').mockImplementation(() => {})
     await find('upload-video').trigger('click')
-    expect(click).toHaveBeenCalledOnce()
-    expect(input.attributes()).toMatchObject({ accept: '.mp4,video/mp4', multiple: '' })
-
-    Object.defineProperty(input.element, 'files', { value: [fakeFile('nieuw.mp4')], configurable: true })
-    await input.trigger('change')
-    await flushPromises()
-    expect(wrapper.findComponent({ name: 'UploadDialog' }).exists()).toBe(true)
-    wrapper.findComponent({ name: 'UploadDialog' }).vm.$emit('submit', [{ file: fakeFile('nieuw.mp4'), name: 'Nieuw' }])
-    await flushPromises()
+    expect(choose).toHaveBeenCalledOnce()
+    expect(find('file-input').exists()).toBe(false)
+    expect(find('drop-zone').exists()).toBe(false)
     expect(wrapper.findComponent({ name: 'UploadDialog' }).exists()).toBe(false)
-    expect(find('upload-row').text()).toContain('Nieuw')
   })
 
-  it('says so when the upload settings cannot be loaded', async () => {
-    vi.mocked(getUploadSettings).mockRejectedValue(new Error('500'))
+  it('explains a refused file next to the button, but not when the window shows it', async () => {
     await open()
-    const input = find('file-input')
-    Object.defineProperty(input.element, 'files', { value: [fakeFile('nieuw.mp4')], configurable: true })
-    await input.trigger('change')
+    await useUploads().offerFiles([fakeFile('clip.mov')])
     await flushPromises()
-    expect(ui.toasts.map((t) => t.message)).toEqual(['Uploaden lukt nu niet. Probeer het later opnieuw.'])
-    expect(wrapper.findComponent({ name: 'UploadDialog' }).exists()).toBe(false)
-    vi.mocked(getUploadSettings).mockImplementation((await import('./tusMock')).videosModule().getUploadSettings)
+    expect(find('upload-refusals').text()).toContain('clip.mov: Dit bestandstype kan niet worden gebruikt.')
+    useUploads().windowOpen = true
+    await flushPromises()
+    expect(find('upload-refusals').exists()).toBe(false)
+  })
+})
+
+describe('the shared window', () => {
+  it('stays open when the form of a new block is built again at its first save', async () => {
+    await open()
+    const uploader = mount(VideoUploader, { attachTo: document.body })
+    await useUploads().offerFiles([fakeFile('nieuw.mp4')])
+    await flushPromises()
+    wrapper.unmount()
+    await open()
+    expect(uploader.findComponent({ name: 'UploadDialog' }).exists()).toBe(true)
+    uploader.unmount()
   })
 })
 
@@ -99,6 +104,8 @@ describe('uploads in the video list', () => {
     await open()
     await upload()
     expect(wrapper.get('.options').element.children[0].dataset.test).toBe('upload-row')
+    // It cannot be chosen: its only button cancels.
+    expect(find('upload-row').findAll('button').map((b) => b.text())).toEqual(['Annuleren'])
     await find('video-search').setValue('bestaat niet')
     expect(find('video-search-empty').exists()).toBe(true)
     expect(find('upload-row').exists()).toBe(true)

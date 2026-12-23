@@ -36,14 +36,14 @@ test('US2: wijzigen, beschikbaarheid beperken, verwijderen en het logboek', asyn
   await dialog.locator('[data-test="save"]').click();
   await expect(dialog.getByText('Vul een naam in.')).toBeVisible();
 
-  // Nieuwe naam en "Alleen eigen organisatie": eerst de bevestiging, daarna ziet de ander hem niet meer.
+  // Nieuwe naam en Privé: eerst de bevestiging, daarna ziet de ander hem niet meer.
   const renamed = `${name} gewijzigd`;
   await dialog.locator('[data-test="edit-name"]').fill(renamed);
   await dialog.locator('[data-test="visibility-private"]').check();
   await dialog.locator('[data-test="save"]').click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Wijzigen' }).click();
   await expect(page.getByText('Wijzigingen opgeslagen')).toBeVisible();
-  await expect(dialog.locator('[data-test="availability-text"]')).toContainText('Alleen eigen organisatie');
+  await expect(dialog.locator('[data-test="availability-text"]')).toContainText('Privé');
   expect(await seenByOther(renamed)).toBe(false);
 
   // Verwijderen.

@@ -145,6 +145,43 @@ describe('uploads store: queue', () => {
   })
 })
 
+describe('uploads store: what the progress window needs (specs/023 data-model.md)', () => {
+  it('counts every time the user adds videos', async () => {
+    const store = useUploads()
+    await store.addFiles([fakeFile('a.mp4')])
+    await store.addFiles([fakeFile('b.mp4')])
+    expect(store.addedByUserCount).toBe(2)
+    await store.addFiles([])
+    expect(store.addedByUserCount).toBe(2)
+  })
+
+  it('counts every failure, also before anything was sent, but no cancelled upload', async () => {
+    const store = useUploads()
+    await store.addFiles([fakeFile('groot.mp4', 10 * 1024 ** 3 + 1)])
+    expect(store.failedCount).toBe(1)
+    await store.addFiles([fakeFile('a.mp4'), fakeFile('b.mp4'), fakeFile('c.mp4')])
+    await flushPromises()
+    instances[0].options.onError(tusError(422, { error: { code: 'x', message: 'Nee.' } }))
+    await flushPromises()
+    expect(store.failedCount).toBe(2)
+    instances[1].options.onError(tusError(401))
+    await flushPromises()
+    expect(store.failedCount).toBe(3)
+    await store.cancel(store.items.at(-1).id)
+    expect(store.failedCount).toBe(3)
+  })
+
+  it('clearDone takes only the uploads that succeeded away', async () => {
+    const store = useUploads()
+    await store.addFiles([fakeFile('a.mp4'), fakeFile('b.mp4')])
+    await flushPromises()
+    instances[0].options.onSuccess(successPayload({ id: 1 }))
+    await flushPromises()
+    store.clearDone()
+    expect(states(store)).toEqual([['b', 'uploading']])
+  })
+})
+
 describe('uploads store: leaving the page', () => {
   it('registers beforeunload only while something runs or waits', async () => {
     const add = vi.spyOn(window, 'addEventListener')

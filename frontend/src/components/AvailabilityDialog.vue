@@ -1,34 +1,39 @@
 <script setup>
 // Changing the availability of a course (specs/009 FR-006, FR-007, contracts/ui.md
-// § Beschikbaarheid wijzigen): who sees it in the course library, without publishing again.
-// Also before the course is live (specs/020 FR-016): then nobody else sees it yet, so nobody loses it.
+// § Beschikbaarheid wijzigen) or a video (specs/023 contracts/ui.md § 5): who sees it. A course does
+// not have to be published again for it. Also before the course is live (specs/020 FR-016): then nobody else sees it yet, so nobody loses it.
 // Restricting asks first how many organisations lose it; a warning about restricted videos
 // (409 shared_videos_warning) asks "Doorgaan" before the request is sent again.
 // The setting `to` was already chosen in the menu of an availability button (specs/020 FR-016):
 // "selective" only asks for the organisations; the others are sent at once and show nothing,
 // unless one of those two questions comes up.
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
-import AvailabilityPicker, { isAvailabilityValid } from '../components/AvailabilityPicker.vue'
-import SharedVideosWarningDialog from '../components/SharedVideosWarningDialog.vue'
+import AvailabilityPicker, { isAvailabilityValid } from './AvailabilityPicker.vue'
+import Icon from './Icon.vue'
+import SharedVideosWarningDialog from './SharedVideosWarningDialog.vue'
 import { audience, confirmationText, countLosingAccess } from '../lib/videoAccess'
 import { losingReceiversSentence } from '../lib/courseReference'
 import { useDialogFocus } from '../lib/dialogFocus'
 import { toast } from '../lib/ui'
 
 const props = defineProps({
+  // 'video' or 'course'
+  subject: { type: String, required: true, validator: (v) => ['video', 'course'].includes(v) },
+  // { visibility, accessOrganisations: [{ id, name }] }
   availability: { type: Object, required: true },
   organisations: { type: Array, default: () => [] },
   // The organisations that took the course over (specs/010 FR-019): [{ id, name }].
   receivers: { type: Array, default: () => [] },
-  // Whether the course has a live version; without one other organisations do not see it.
+  // Whether a course has a live version; without one other organisations do not see it.
   live: { type: Boolean, default: false },
   // 'private' | 'selective' | 'public'
   to: { type: String, required: true },
-  // (choices) => Promise<draft document>
+  // (choices) => Promise<what was saved>
   save: { type: Function, required: true },
 })
-// 'ask': there is something to see, a choice or a question.
-const emit = defineEmits(['saved', 'cancel', 'ask'])
+// 'ask': there is something to see, a choice or a question. 'gone': the video no longer exists.
+const emit = defineEmits(['saved', 'cancel', 'ask', 'gone'])
+const isCourse = computed(() => props.subject === 'course')
 
 const current = computed(() => ({
   visibility: props.availability.visibility,
@@ -40,13 +45,15 @@ const direct = computed(() => props.to !== 'selective')
 const title = computed(() => (direct.value ? 'Beschikbaarheid wijzigen' : 'Organisaties kiezen'))
 const valid = computed(() => isAvailabilityValid(choice.value))
 const losing = computed(() =>
-  props.live ? countLosingAccess(current.value, choice.value, props.organisations.map((o) => o.id)) : 0,
+  props.live || !isCourse.value ? countLosingAccess(current.value, choice.value, props.organisations.map((o) => o.id)) : 0,
 )
 // The receivers that lose access by this choice keep their version (specs/010 FR-019).
 const losingReceivers = computed(() => {
   const after = audience(choice.value, props.organisations.map((o) => o.id))
   return props.receivers.filter((r) => !after.has(r.id)).length
 })
+// "Selectief" whose organisations are all gone.
+const nobodyLeft = computed(() => !isCourse.value && current.value.visibility === 'selective' && current.value.accessOrganisationIds.length === 0)
 const askRestrict = ref(false)
 const warning = ref(null) // the videos of a 409 shared_videos_warning
 const busy = ref(false)
@@ -63,13 +70,17 @@ const choices = () => ({
 async function send(acknowledgedVideoIds = []) {
   busy.value = true
   try {
-    const doc = await props.save({ ...choices(), acknowledgedVideoIds })
+    const doc = await props.save(isCourse.value ? { ...choices(), acknowledgedVideoIds } : choices())
     warning.value = null
     toast('Beschikbaarheid opgeslagen')
     emit('saved', doc)
   } catch (error) {
     if (error.code === 'shared_videos_warning') {
       warning.value = error.videos
+      return
+    }
+    if (error.status === 404 && !isCourse.value) {
+      emit('gone')
       return
     }
     if (error.status !== 401) toast(error.status === 400 || error.status === 409 ? error.message : 'Opslaan is niet gelukt. Probeer het opnieuw.')
@@ -110,15 +121,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   <Teleport to="body">
     <div v-if="!direct || askRestrict" class="backdrop availability-backdrop" @mousedown.self="emit('cancel')">
       <!-- The question is a new window for the keyboard: the focus starts at its first button. -->
-      <div :key="String(askRestrict)" ref="root" class="modal" role="dialog" aria-modal="true" :aria-label="title" data-test="availability-dialog" style="width: min(480px, 100%)">
+      <div :key="String(askRestrict)" ref="root" class="modal" role="dialog" aria-modal="true" :aria-label="title" :aria-describedby="askRestrict ? 'restrict-text' : undefined" data-test="availability-dialog" style="width: min(480px, 100%)">
         <div class="modal-head"><h2>{{ title }}</h2></div>
         <div v-if="askRestrict" class="modal-body">
-          <p data-test="restrict-question">{{ confirmationText(losing, 'course') }}</p>
-          <p v-if="losingReceivers" data-test="restrict-receivers">{{ losingReceiversSentence(losingReceivers) }}</p>
+          <div class="caution">
+            <Icon name="alert" :size="20" />
+            <div id="restrict-text">
+              <p data-test="restrict-question">{{ confirmationText(losing, subject) }}</p>
+              <p v-if="losingReceivers" data-test="restrict-receivers">{{ losingReceiversSentence(losingReceivers) }}</p>
+            </div>
+          </div>
         </div>
         <div v-else class="modal-body">
-          <AvailabilityPicker v-model="choice" :organisations="organisations" subject="course" organisations-only id-prefix="change-availability" />
-          <p v-if="!live" class="muted small not-live" data-test="availability-not-live">
+          <p v-if="nobodyLeft" class="caution" data-test="nobody-left"><Icon name="alert" :size="20" />Niemand anders ziet deze video nu.</p>
+          <AvailabilityPicker v-model="choice" :organisations="organisations" :subject="subject" organisations-only id-prefix="change-availability" />
+          <p v-if="isCourse && !live" class="muted small not-live" data-test="availability-not-live">
             Andere organisaties zien deze cursus pas nadat je hem publiceert.
           </p>
         </div>
@@ -145,6 +162,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <style scoped>
 .availability-backdrop { z-index: 60; }
-.modal-body p { margin: 0 0 10px; }
+.modal-body p { margin: 0; }
+/* Stands out with a colour and an icon (specs/023 FR-038). */
+.modal-body .caution {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--todo);
+  border-radius: var(--r-sm);
+  background: var(--todo-soft);
+  font-weight: 500;
+}
+.caution > svg { color: var(--todo); }
+#restrict-text { display: grid; gap: 6px; }
 .modal-body .not-live { margin: 12px 0 0; }
 </style>

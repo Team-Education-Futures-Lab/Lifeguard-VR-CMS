@@ -19,7 +19,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <div ref="root" class="modal" role="dialog" aria-modal="true" :aria-label="title" :style="{ width: `min(${width}, 100%)` }">
         <div class="modal-head">
           <slot name="head"><h2>{{ title }}</h2></slot>
-          <button class="icon-btn" aria-label="Sluiten" @click="emit('close')"><Icon name="x" /></button>
+          <button class="icon-btn" aria-label="Sluiten" title="Sluiten" @click="emit('close')"><Icon name="x" /></button>
         </div>
         <div class="modal-body"><slot /></div>
         <div v-if="$slots.foot" class="modal-foot"><slot name="foot" /></div>

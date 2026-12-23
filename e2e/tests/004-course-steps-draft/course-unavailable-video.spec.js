@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
-import { card, openLibraryAs, uploadVideos } from '../../helpers/video-upload.js';
+import { card, expectAvailability, openLibraryAs, pickOnCard, uploadVideos } from '../../helpers/video-upload.js';
 import { createCourse, openCourse, openStep } from '../../helpers/course.js';
 
 // Scenario 14, 14a t/m 14e en 23: een video die onbeschikbaar wordt terwijl een cursus hem gebruikt.
@@ -16,7 +16,7 @@ const LOST = 'Deze video is niet meer beschikbaar en kan niet worden teruggezet.
 
 /**
  * De situatie van scenario 14: B maakt een video "Selectief" voor A, A kiest hem in een videoblok en slaat op,
- * B zet hem op "Alleen eigen organisatie". Met `deleteVideo` (scenario 23) is de video van B "Algemeen" en
+ * B zet hem op "Privé". Met `deleteVideo` (scenario 23) is de video van B "Publiek" en
  * verwijdert B hem. A heeft ook een eigen video (om in de kiezer te zien en om te kiezen in 14b en 14e).
  * Geeft de pagina van A terug, met de cursus open; het tweede videoblok is nog leeg ("Kies een video").
  */
@@ -52,14 +52,9 @@ async function setupUnavailableVideo(browser, { deleteVideo = false } = {}) {
     await confirmB.getByRole('button', { name: 'Verwijderen' }).click();
     await expect(card(pageB, videoName)).toHaveCount(0);
   } else {
-    await card(pageB, videoName).getByRole('button', { name: `${videoName} openen` }).click();
-    const dialogB = pageB.getByRole('dialog');
-    await dialogB.getByRole('button', { name: 'Wijzigen' }).click();
-    await dialogB.locator('[data-test="visibility-private"]').check();
-    await dialogB.getByRole('button', { name: 'Opslaan' }).click();
-    await confirmB.getByRole('button', { name: 'Wijzigen' }).click();
-    await expect(confirmB).toBeHidden();
-    await expect(dialogB.locator('[data-test="view"]')).toBeVisible();
+    await pickOnCard(pageB, videoName, 'private');
+    await pageB.locator('[data-test="restrict-confirm"]').click();
+    await expectAvailability(pageB, videoName, 'Privé');
   }
 
   await openCourse(page, course.id);
@@ -247,8 +242,8 @@ test('scenario 14e: na een andere video kiezen, opslaan, Ctrl+Z en Ctrl+Y', asyn
   await expect(page.getByText(LOST)).toHaveCount(0);
 });
 
-test('scenario 23: B verwijdert een algemene video die A gebruikt', async ({ browser }) => {
-  // A. Zoals 14, maar B uploadt de video "Algemeen" en verwijdert hem (zacht) nadat A hem heeft gekozen en opgeslagen.
+test('scenario 23: B verwijdert een publieke video die A gebruikt', async ({ browser }) => {
+  // A. Zoals 14, maar B uploadt de video Publiek en verwijdert hem (zacht) nadat A hem heeft gekozen en opgeslagen.
   // A ziet in de cursus nog naam en duur; in /videos en in de kiezer staat hij niet meer.
   test.setTimeout(150_000);
   const s = await setupUnavailableVideo(browser, { deleteVideo: true });

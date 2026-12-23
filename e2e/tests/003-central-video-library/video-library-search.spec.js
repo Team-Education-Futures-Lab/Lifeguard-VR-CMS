@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
-import { videoFixture, card, openLibraryAs, uploadVideos } from '../../helpers/video-upload.js';
+import { card, openLibraryAs, uploadVideos } from '../../helpers/video-upload.js';
 
-// Scenario 12, 13, 14, 19 en 21 (samen), 22: zoeken, sorteren en filteren in de bibliotheek.
-// Bron: docs/e2e plans/e2e-plan-spec-003.md. B is steeds de kijker; A heeft algemene video's.
+// Scenario 12, 13, 14, 19 en 21 (samen): zoeken, sorteren en filteren in de bibliotheek.
+// Bron: docs/e2e plans/e2e-plan-spec-003.md. B is steeds de kijker; A heeft publieke video's.
 // Alle video's van één test hebben dezelfde unieke zoekterm in de naam (`run`), zodat video's van andere
 // tests of eerdere runs niet meetellen.
 
@@ -23,21 +23,12 @@ test('scenario 12: zoeken op beschrijving, organisatienaam en zonder accenten', 
   const nameBeach = `SC12-003 Strand ${run}`;
   const nameOwn = `SC12-003 Eigen ${run}`;
 
-  // A uploadt twee algemene video's; de eerste heeft een beschrijving.
+  // A uploadt twee publieke video's; de eerste heeft een beschrijving.
   const pageA = await openLibraryAs(t, browser, orgA);
-  await pageA.locator('[data-test="file-input"]').setInputFiles([
-    videoFixture('valid-512x256.mp4'),
-    videoFixture('valid-opus-audio-512x256.mp4'),
+  await uploadVideos(pageA, [
+    { file: 'valid-512x256.mp4', name: nameCafe, description: `Opgenomen in de kajuit ${run}`, visibility: 'public' },
+    { file: 'valid-opus-audio-512x256.mp4', name: nameBeach, visibility: 'public' },
   ]);
-  const entries = pageA.locator('[data-test="entry"]');
-  await entries.nth(0).getByLabel('Naam').fill(nameCafe);
-  await entries.nth(0).locator('[data-test="description"]').fill(`Opgenomen in de kajuit ${run}`);
-  await entries.nth(0).locator('[data-test="visibility-public"]').check();
-  await entries.nth(1).getByLabel('Naam').fill(nameBeach);
-  await entries.nth(1).locator('[data-test="visibility-public"]').check();
-  await pageA.getByRole('dialog').getByRole('button', { name: 'Uploaden' }).click();
-  await expect(card(pageA, nameCafe)).toBeVisible({ timeout: 30_000 });
-  await expect(card(pageA, nameBeach)).toBeVisible({ timeout: 30_000 });
 
   // B heeft een eigen video en ziet die van A.
   const pageB = await openLibraryAs(t, browser, orgB);
@@ -128,7 +119,7 @@ test('scenario 14: zoeken zonder resultaat toont "Geen video\'s gevonden"', asyn
 
 test('scenario 19 en 21: een organisatiefilter instellen en weer wegklikken', async ({ browser }) => {
   // A. B met video's van A en van zichzelf. Klik op de pil van A: alleen A's video's, [data-test="owner-filter"]
-  // naast het zoekveld ("Organisatie: ... ✕"), het videovenster opent niet. Zoekterm en sortering erbij.
+  // naast het zoekveld ("Organisatie: ... ✕"), er opent geen venster. Zoekterm en sortering erbij.
   // Label wegklikken: alleen het organisatiefilter vervalt; zoekterm en sortering blijven.
   test.setTimeout(90_000);
   const run = Date.now();
@@ -155,7 +146,7 @@ test('scenario 19 en 21: een organisatiefilter instellen en weer wegklikken', as
   await expect(cards).toHaveCount(3);
   await card(pageB, nameA1).locator('[data-test="owner"]').click();
 
-  // Alleen A's video's, met het label naast het zoekveld; het videovenster is niet geopend.
+  // Alleen A's video's, met het label naast het zoekveld; er is geen venster geopend.
   await expect(pageB.locator('[data-test="owner-filter"]')).toContainText(`Organisatie: ${nameOrgA}`);
   await expect(cards).toHaveCount(2);
   await expect(card(pageB, nameOwn)).toHaveCount(0);
@@ -167,33 +158,4 @@ test('scenario 19 en 21: een organisatiefilter instellen en weer wegklikken', as
   await expect(cards).toHaveCount(3);
   await expect(pageB.locator('[data-test="search"]')).toHaveValue(token);
   await expect(pageB.locator('[data-test="sort"]')).toHaveValue('name-asc');
-});
-
-test('scenario 22: de pil in het videovenster filtert de bibliotheek op die organisatie', async ({ browser }) => {
-  // A. Een video van B openen en in het videovenster op de pil klikken. Het venster sluit en de bibliotheek
-  // is gefilterd op B met het label "Organisatie: ... ✕".
-  test.setTimeout(90_000);
-  const run = Date.now();
-  const nameOrgA = uniqueName('E2E-003-SC22-A');
-  const orgA = await t.organisation({ name: nameOrgA });
-  const orgB = await t.organisation({ name: uniqueName('E2E-003-SC22-B') });
-  const token = `SC22-003 ${run}`;
-  const nameA = `${token} a`;
-  const nameOwn = `${token} eigen`;
-
-  const pageA = await openLibraryAs(t, browser, orgA);
-  await uploadVideos(pageA, [{ file: 'valid-512x256.mp4', name: nameA, visibility: 'public' }]);
-  const pageB = await openLibraryAs(t, browser, orgB);
-  await uploadVideos(pageB, [{ file: 'valid-silent-1024x512.mp4', name: nameOwn, visibility: 'private' }]);
-
-  // De video van A openen en in het venster op de pil van A klikken.
-  await card(pageB, nameA).getByRole('button', { name: `${nameA} openen` }).click();
-  const dialog = pageB.getByRole('dialog');
-  await dialog.locator('[data-test="owner"]').click();
-
-  // Het venster sluit en de bibliotheek is gefilterd op A: de eigen video is weg.
-  await expect(dialog).toHaveCount(0);
-  await expect(pageB.locator('[data-test="owner-filter"]')).toContainText(`Organisatie: ${nameOrgA}`);
-  await expect(card(pageB, nameA)).toBeVisible();
-  await expect(card(pageB, nameOwn)).toHaveCount(0);
 });

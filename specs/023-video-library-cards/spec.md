@@ -20,13 +20,13 @@ videobibliotheek en beschikbaarheid) en FR-19 (360° en plat).
 
 | Feature | Onderdeel | Wat verandert |
 |---------|-----------|---------------|
-| 002 | FR-006a | De voortgang klapt open zodra een upload start en klapt niet meer na 4 seconden dicht. |
+| 002 | FR-006a | De voortgang klapt open zodra de gebruiker een upload toevoegt en klapt niet meer na 4 seconden dicht. |
 | 002 | FR-013 | Een ongeldige video houdt alleen zijn eigen stap tegen, niet de andere video's. |
 | 002 | FR-014 | De reden van een weigering staat in het voortgangsvenster, niet meer in een losse melding midden in het scherm. |
 | 003 | FR-002, FR-003 | Beschikbaarheid is een dropdown en begint in het venster altijd op Privé. |
 | 003 | FR-012, FR-012a | Het videovenster vervalt; aanpassen gebeurt op de card. |
 | 003 | FR-017a | De bevestiging bij beperken blijft, met een kortere tekst. |
-| 003 | FR-024 | Sorteren op uploaddatum vervalt. |
+| 003 | FR-024 | Sorteren op uploaddatum vervalt; de standaardvolgorde wordt Naam (A–Z). |
 | 003, 009, 014 | Namen van de beschikbaarheid | Overal in het CMS Privé, Selectief en Publiek. |
 | 022 | FR-022, FR-023 | Uploaden vanuit het videoblok volgt het vernieuwde venster en de vernieuwde voortgang. |
 
@@ -38,6 +38,7 @@ vervalt voor docenten. De requirements moeten hierop worden aangepast.
 ## Begrippen
 
 - **Card**: het blok van één video in de videobibliotheek.
+- **Titel**: de naam van een video. Op het scherm heet dit "Naam", zoals nu; in dit document "titel" of "naam".
 - **Sleepvlak**: het vlak rechts op de pagina van de videobibliotheek waar je bestanden loslaat.
 - **Venster "Video toevoegen"**: het venster waarin je gekozen bestanden een naam, beschrijving en beschikbaarheid geeft.
 - **Stap**: het deel van dat venster dat over één video gaat.
@@ -54,6 +55,8 @@ vervalt voor docenten. De requirements moeten hierop worden aangepast.
   verdwijnt ook (FR-040).
 - Q: Waar gelden de namen Privé, Selectief en Publiek? → A: Overal in het CMS, precies hetzelfde. "Algemeen beschikbaar"
   en de andere oude namen komen nergens meer voor, ook niet in de cursusbibliotheek en de beheeromgeving (FR-039).
+- Q: In welke volgorde staan de video's als de docent de bibliotheek opent? → A: Naam (A–Z). Een nieuwe video komt op zijn
+  plek in het alfabet (FR-040).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -194,6 +197,7 @@ mislukt) en vergelijk venster, voortgang en meldingen.
 - **Beschrijving leegmaken**: mag en wordt bewaard.
 - **Geen wijziging**: een veld openen en verlaten slaat niets op en toont geen melding.
 - **Zoeken, filteren of sorteren op naam**: een card verspringt of verdwijnt niet terwijl de docent hem aanpast.
+  Na het bewaren van een nieuwe titel mag de card naar zijn nieuwe plek gaan; de focus gaat dan mee.
 - **Bibliotheek ververst door een voltooide upload**: tekst die de docent op dat moment typt, blijft staan.
 - **Video intussen verwijderd door een collega**: de docent leest dat de video niet meer beschikbaar is en de card
   verdwijnt.
@@ -239,7 +243,8 @@ mislukt) en vergelijk venster, voortgang en meldingen.
 
 **Uploadvoortgang**
 
-- **FR-015**: Het voortgangsvenster MUST opengaan zodra een upload start, op elke pagina van het CMS.
+- **FR-015**: Het voortgangsvenster MUST opengaan zodra de gebruiker een upload toevoegt, op elke pagina van het CMS. Begint een
+  wachtende upload later vanzelf, dan MUST een venster dat de gebruiker heeft gesloten dicht blijven.
 - **FR-016**: Het MUST open blijven tot de gebruiker het sluit, of tot 5 seconden nadat alle uploads zijn gelukt. Een
   nieuwe upload in die 5 seconden MUST het aftellen stoppen.
 - **FR-017**: Zolang er een mislukte upload in staat, MUST NOT het voortgangsvenster vanzelf sluiten. Bij die upload MUST
@@ -286,8 +291,9 @@ mislukt) en vergelijk venster, voortgang en meldingen.
   #3f434a), gebouw (Selectief, #1e4570) of wereldbol (Publiek, #24533a), elk met deelteken. Het zijn dezelfde iconen als in
   de cursuseditor.
 - **FR-035**: Klikken op het icoon MUST de drie keuzes tonen. Privé of Publiek kiezen MUST meteen worden bewaard, zonder
-  knop "Opslaan", behalve in het geval van FR-037. De card MUST daarna meteen het nieuwe icoon tonen, en kort dat het
-  gelukt of mislukt is. Bij mislukken MUST de oude beschikbaarheid zichtbaar blijven.
+  knop "Opslaan", behalve in het geval van FR-037. De card MUST daarna meteen het nieuwe icoon tonen. Een korte melding
+  onderaan het scherm, zoals in de cursuseditor, MUST zeggen of het gelukt of mislukt is. Bij mislukken MUST de oude
+  beschikbaarheid zichtbaar blijven.
 - **FR-036**: Selectief kiezen MUST een lijst met organisaties openen, met de al gekozen organisaties aangevinkt en de
   tekst dat de eigen organisatie toegang houdt. De keuze MUST pas gelden na bevestigen met minstens één organisatie. Is de
   video al Selectief, dan MUST de lijst zo ook te bekijken en te wijzigen zijn.
@@ -305,6 +311,7 @@ mislukt) en vergelijk venster, voortgang en meldingen.
 
 - **FR-040**: "Geüpload op" MUST van de card verdwijnen. Duur, grootte, 360°/plat en de eigenaar MUST blijven. Sorteren op
   uploaddatum MUST uit de videobibliotheek verdwijnen; sorteren op naam, duur en grootte MUST blijven.
+  Standaard MUST de bibliotheek op Naam (A–Z) staan; een nieuwe video MUST op zijn plek in de gekozen volgorde komen.
 - **FR-041**: "Verwijderen" MUST op de card van een eigen video blijven, in rood, en MUST altijd eerst een bevestiging met
   de naam van de video vragen. De gevolgen van verwijderen veranderen niet.
 - **FR-042**: Het informatievenster en het bewerkscherm met de knop "Wijzigen" MUST verdwijnen. Klikken op het beeld van
@@ -364,6 +371,7 @@ mislukt) en vergelijk venster, voortgang en meldingen.
 - **Eén knop op de pagina**: de knop in het sleepvlak vervangt de knop "Video toevoegen" bovenaan en die in de lege
   bibliotheek. Het rondje rechtsonder blijft.
 - **Privé als vast begin**: het venster begint altijd op Privé, ook als de server een andere standaardkeuze heeft.
+  Die serverinstelling geldt dan alleen nog voor een upload waarbij geen keuze is meegestuurd.
 - **Uploads na elkaar**: het maximumaantal gelijktijdige uploads verandert niet (standaard 1). Meerdere video's tegelijk
   toevoegen betekent dat de rest in de wachtrij staat.
 - **Geen stap terug**: een gestarte upload is niet meer te wijzigen in het venster. Dat kan op de card zodra hij klaar is.
@@ -380,6 +388,5 @@ mislukt) en vergelijk venster, voortgang en meldingen.
 022.
 
 **Buiten scope**: de cursusbibliotheek, de cursuscards en het videooverzicht van de beheerder, behalve de namen van de
-beschikbaarheid (FR-039); video's afspelen in de
-browser; groepen en tags; meerdere video's tegelijk aanpassen of verwijderen; de limieten voor bestandstype, grootte en
-resolutie; de Quest-app.
+beschikbaarheid (FR-039); video's afspelen in de browser; groepen en tags; meerdere video's tegelijk aanpassen of
+verwijderen; de limieten voor bestandstype, grootte en resolutie; de Quest-app.

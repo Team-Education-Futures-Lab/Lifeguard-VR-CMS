@@ -20,7 +20,7 @@ async function mountLayout(path = '/course-library') {
   await router.push(path)
   const wrapper = mount(OrganisationLayout, {
     attachTo: document.body,
-    global: { plugins: [router], stubs: { UploadIndicator: true, UploadRejectedDialog: true, OrgLogo: true } },
+    global: { plugins: [router], stubs: { UploadIndicator: true, VideoUploader: true, OrgLogo: true } },
   })
   await flushPromises()
   return { wrapper, router }

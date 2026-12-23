@@ -36,7 +36,14 @@ Verbinden: sleep vanaf de onderrand van een videoblok, of vanaf een letter onder
 (het hele blok is dan een doel; de bovenrand licht op). Laat je los op een lege plek, dan maak je een nieuw videoblok of
 vraagblok. In de sidebar kan het ook, met "Daarna" en "Gaat naar"; dat werkt ook met het toetsenbord.
 
-Uploaden kan ook vanuit een videoblok, met dezelfde code als de videobibliotheek (`src/lib/uploadFlow.js`).
+## Video's toevoegen en aanpassen
+
+Er is één manier om te uploaden, voor de videobibliotheek en de cursuseditor. `src/components/VideoUploader.vue` staat in
+`OrganisationLayout.vue` en heeft de bestandskiezer en het venster "Video toevoegen"; een knop of sleepvlak roept alleen
+`chooseFiles()` of `offerFiles()` van de store `src/stores/uploads.js` aan. De voortgang staat in `UploadIndicator.vue`.
+
+Op de card van een video pas je de teksten aan met `InlineTextField.vue` en de beschikbaarheid met `AvailabilityMenu.vue` en
+`AvailabilityDialog.vue`. Die drie weten niets van video's, zodat de cursuscard ze later ook kan gebruiken.
 
 ## Datamodel van het prototype (`src/lib/course.js`)
 

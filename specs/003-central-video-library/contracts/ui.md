@@ -1,5 +1,10 @@
 # UI-contract: centrale videobibliotheek
 
+> **Gewijzigd in spec 023** ([../../023-video-library-cards/contracts/ui.md](../../023-video-library-cards/contracts/ui.md)):
+> het videovenster (`VideoDetailsDialog`) is weg; naam, beschrijving en beschikbaarheid pas je aan op de card (§5, §6).
+> Sorteren op datum is vervallen (§2). De beschikbaarheid heet overal Privé, Selectief en Publiek (§8), en in het
+> uploadvenster is het een keuzemenu dat altijd op Privé begint (§4).
+
 Teksten op het scherm in het Nederlands; routes, componenten en code in het Engels
 (constitution VI). Bouwt voort op [ui.md van 002](../../002-video-library/contracts/ui.md). Er
 komen geen nieuwe routes: alles gebeurt op `/videos`. De beheeromgeving verandert niet.

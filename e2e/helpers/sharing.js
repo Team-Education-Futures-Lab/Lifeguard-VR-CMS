@@ -3,7 +3,7 @@ import { expect } from '@playwright/test';
 
 /**
  * Publiceert een cursus via de API met een beschikbaarheid (spec 009): `body` is
- * { visibility, accessOrganisationIds }. Komt er een waarschuwing over video's die niet algemeen beschikbaar zijn
+ * { visibility, accessOrganisationIds }. Komt er een waarschuwing over video's die niet Publiek zijn
  * (409 shared_videos_warning), dan worden precies die video's bevestigd en wordt opnieuw gepubliceerd.
  * Geeft het concept-document terug.
  */

@@ -9,7 +9,7 @@
 // 2026-11-30: no extra text). The step a video is chosen for does not count for the type.
 // Uploading works as in the library, with the same store (specs/022 US2): uploads are listed above the
 // videos, and a new video joins the list without losing the search term or the focus.
-import { ref, computed, inject, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { listVideos } from '../api/videos'
 import { filterVideos } from '../lib/videoLibrary'
 import { videoOrigin } from '../lib/origin'
@@ -18,7 +18,8 @@ import { uploadsToShow } from '../lib/uploadStatus'
 import { useUploads } from '../stores/uploads'
 import Icon from '../components/Icon.vue'
 import ResumeNotice from '../components/ResumeNotice.vue'
-import UploadRows from './UploadRows.vue'
+import UploadRefusals from '../components/UploadRefusals.vue'
+import UploadRows from '../components/UploadRows.vue'
 import VideoModePill from '../components/VideoModePill.vue'
 import OriginIcon from '../components/OriginIcon.vue'
 import { useEditor } from './context'
@@ -26,7 +27,6 @@ import { useEditor } from './context'
 const props = defineProps({ node: Object, idBase: { type: String, default: 'vp' } })
 const ed = useEditor()
 const uploads = useUploads()
-const chooseUploadFiles = inject('chooseUploadFiles', () => {}) // Inspector.vue
 const picking = ref(!props.node.videoId)
 const videos = ref([])
 const loadState = ref('loading') // loading | ready | error
@@ -105,8 +105,9 @@ function cancel() {
         :id="idBase + '-search'"
         data-test="video-search"
       />
-      <button type="button" class="btn upload" title="Video uploaden" aria-label="Video uploaden" data-test="upload-video" @click="chooseUploadFiles()"><Icon name="upload" /></button>
+      <button type="button" class="btn upload" title="Video uploaden" aria-label="Video uploaden" data-test="upload-video" @click="uploads.chooseFiles()"><Icon name="upload" /></button>
     </div>
+    <UploadRefusals v-if="(!current || picking) && !uploads.windowOpen" class="refusals" />
     <p
       v-if="(!current || picking) && loadState === 'ready' && !courseMode && videos.some((v) => v.videoMode === 'flat') && videos.some((v) => v.videoMode === '360')"
       class="hint muted small"
@@ -180,6 +181,7 @@ function cancel() {
 .find { display: flex; gap: 6px; margin-bottom: 6px; }
 .search { flex: 1; min-width: 0; }
 .upload { width: 38px; min-height: 38px; padding: 0; justify-content: center; flex-shrink: 0; }
+.refusals,
 .resume { margin-bottom: 6px; }
 .resume :deep(.notice) { flex-direction: column; align-items: flex-start; }
 .options {

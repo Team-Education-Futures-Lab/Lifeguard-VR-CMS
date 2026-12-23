@@ -1,11 +1,10 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { reactive } from 'vue'
-import UploadRows from '../src/editor/UploadRows.vue'
+import UploadRows from '../src/components/UploadRows.vue'
 import { uploadsToShow } from '../src/lib/uploadStatus'
 import { TEXT, useUploads } from '../src/stores/uploads'
 
-// The uploads in the video list of a video block (specs/022 US2, data-model.md § Upload).
+// The rows of the progress window and of the video list of a video block (specs/023 contracts/ui.md § 7).
 
 vi.mock('tus-js-client', async () => (await import('./tusMock')).tusModule())
 
@@ -19,7 +18,7 @@ describe('one upload in the list', () => {
     ['uploading', '40%', '40', 'Annuleren', 'cancel'],
     ['retrying', 'Verbinding verbroken, opnieuw proberen…', '40', 'Annuleren', 'cancel'],
     ['verifying', 'Video wordt gecontroleerd…', '100', null, null],
-    ['done', 'Toegevoegd aan de bibliotheek', false, null, null],
+    ['done', 'Toegevoegd aan de bibliotheek', false, 'Sluiten', 'dismiss'],
     ['rejected', 'Geen geldige video.', false, 'Sluiten', 'dismiss'],
     ['expired', TEXT.expired, false, 'Sluiten', 'dismiss'],
   ])('%s: text, bar and action', async (state, text, bar, label, action) => {
@@ -40,17 +39,16 @@ describe('one upload in the list', () => {
     }
   })
 
-  it('announces another state, not every percent', async () => {
-    const items = reactive([item('uploading')])
-    const wrapper = mount(UploadRows, { props: { items } })
-    const status = () => wrapper.get('[role="status"]').text()
-    items[0].bytesUploaded = 70
-    await wrapper.vm.$nextTick()
-    expect(row(wrapper).text()).toContain('70%')
-    expect(status()).toBe('')
-    items[0].state = 'verifying'
-    await wrapper.vm.$nextTick()
-    expect(status()).toBe('Zwembad: Video wordt gecontroleerd…')
+  it.each([['done', 'check'], ['rejected', 'alert'], ['expired', 'alert'], ['uploading', null]])('%s has an icon next to the text: %s', (state, icon) => {
+    const icons = mountRow(state).findAllComponents({ name: 'Icon' }).map((i) => i.props('name'))
+    expect(icons).toEqual(icon ? [icon] : [])
+  })
+
+  it('shows "Hervat" while a resumed upload is sent, and has no announcement of its own', () => {
+    const wrapper = mountRow('uploading', { resumed: true })
+    expect(row(wrapper).text()).toContain('Hervat')
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+    expect(mountRow('done', { resumed: true }).text()).not.toContain('Hervat')
   })
 })
 

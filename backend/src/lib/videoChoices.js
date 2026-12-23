@@ -13,7 +13,7 @@ const MESSAGES = {
   nameTooLong: 'De naam mag maximaal 255 tekens lang zijn.',
   descriptionTooLong: `De beschrijving mag maximaal ${config.VIDEO_DESCRIPTION_MAX_LENGTH} tekens zijn.`,
   visibility: 'Kies een beschikbaarheid.',
-  noOrganisations: 'Kies minstens één organisatie, of kies ‘Alleen eigen organisatie’.',
+  noOrganisations: 'Kies minstens één organisatie, of kies ‘Privé’.',
   unknownOrganisations: 'Kies alleen organisaties uit de lijst.',
 }
 
@@ -66,7 +66,7 @@ export async function keepActiveOrganisations(ids, ownerOrganisationId, trx = db
 }
 
 /**
- * For "Selectief beschikbaar": at least one organisation, and only active organisations other
+ * For "Selectief": at least one organisation, and only active organisations other
  * than the owner (FR-004). Returns the checked ids.
  */
 export async function validateAccessOrganisations(ids, ownerOrganisationId, trx = db) {

@@ -30,7 +30,7 @@ export function courseIncomplete(issues) {
 
 /** Sharing a course with restricted videos needs the owner's confirmation (specs/009 FR-009, FR-012). */
 export function sharedVideosWarning(videos) {
-  const error = new AppError(409, 'shared_videos_warning', "Deze cursus bevat video's die niet algemeen beschikbaar zijn.")
+  const error = new AppError(409, 'shared_videos_warning', "Deze cursus bevat video's die niet Publiek zijn.")
   error.videos = videos
   return error
 }

@@ -2,8 +2,8 @@
 import { AVAILABILITY_STATUS } from '../lib/availability'
 
 // Who may see a video (specs/003 contracts/ui.md § Beschikbaarheid kiezen) or a course in the
-// course library (specs/009 contracts/ui.md). Used in the upload dialog, the video window and
-// the window of a course to choose organisations. Value: { visibility, accessOrganisationIds }.
+// course library (specs/009 contracts/ui.md). Used in the upload dialog, the
+// administrator's video window and AvailabilityDialog. Value: { visibility, accessOrganisationIds }.
 
 /** 'selective' needs at least one organisation (FR-004). */
 export function isAvailabilityValid(value) {
@@ -21,7 +21,7 @@ const props = defineProps({
   idPrefix: { type: String, required: true },
   // Only the organisations of "Selectief", for a value that already is selective (specs/020 FR-016).
   organisationsOnly: { type: Boolean, default: false },
-  // 'video' (default), 'course', or 'adminVideo' (the administrator, specs/014): the names and hints differ.
+  // 'video' (default), 'course', or 'adminVideo' (the administrator, specs/014): the hints differ.
   subject: { type: String, default: 'video', validator: (v) => ['video', 'course', 'adminVideo'].includes(v) },
 })
 const emit = defineEmits(['update:modelValue'])
@@ -30,7 +30,7 @@ const emit = defineEmits(['update:modelValue'])
 const HINTS = {
   video: {
     public: 'Alle organisaties kunnen deze video zien.',
-    selective: 'Alleen de organisaties die je kiest.',
+    selective: 'De organisaties die je kiest. Jouw eigen organisatie houdt altijd toegang.',
     private: 'Alleen jouw organisatie ziet deze video.',
   },
   // The administrator is not the owner, so "jouw organisatie" becomes "de eigenaar" (specs/014 research R10).
@@ -45,9 +45,8 @@ const HINTS = {
     private: 'Alleen jouw organisatie ziet deze cursus.',
   },
 }
-// The names of a video; a course has the names of its availability button (specs/020 FR-018).
-const VIDEO_LABELS = { public: 'Algemeen beschikbaar', selective: 'Selectief beschikbaar', private: 'Alleen eigen organisatie' }
-const labelOf = (visibility) => (props.subject === 'course' ? AVAILABILITY_STATUS[visibility].label : VIDEO_LABELS[visibility])
+// The same names everywhere (specs/023 FR-039).
+const labelOf = (visibility) => AVAILABILITY_STATUS[visibility].label
 const noOrganisationMessage = computed(() =>
   props.organisationsOnly ? 'Kies minstens één organisatie.' : `Kies minstens één organisatie, of kies ‘${labelOf('private')}’.`,
 )

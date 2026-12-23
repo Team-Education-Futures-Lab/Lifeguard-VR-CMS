@@ -14,7 +14,7 @@ test.afterEach(() => t.cleanup());
 
 test('US3: meegekregen video\'s blijven bruikbaar in de kopie', async ({ browser }) => {
   test.setTimeout(180_000);
-  // De video's van A zijn "Alleen eigen organisatie": B mag ze alleen via de cursus gebruiken.
+  // De video's van A staan op Privé: B mag ze alleen via de cursus gebruiken.
   const shared = await createCompleteCourse(t, browser, '011-3');
   await shareCourse(shared.api, shared.course.id, { visibility: 'public' });
   const b = await t.organisation({ name: uniqueName('E2E-011-3-B') });

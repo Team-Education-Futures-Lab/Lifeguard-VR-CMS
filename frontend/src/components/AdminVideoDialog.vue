@@ -5,6 +5,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { deleteAdminVideo, getAdminVideo, listActiveOrganisations, updateAdminVideo } from '../api/adminVideos'
 import { deleteConfirmationText } from '../lib/adminVideoFilters'
+import { AVAILABILITY_STATUS } from '../lib/availability'
 import { formatDate, formatDurationHms, formatSize } from '../lib/format'
 import { confirmDialog, toast } from '../lib/ui'
 import { confirmationText, countLosingAccess } from '../lib/videoAccess'
@@ -40,12 +41,13 @@ const isDeleted = computed(() => video.value?.deletedAt != null)
 const availabilityText = computed(() => {
   const v = video.value
   if (!v) return ''
-  if (v.visibility === 'public') return 'Algemeen beschikbaar'
-  if (v.visibility === 'private') return `Alleen eigen organisatie (${v.owner.name})`
+  const { label } = AVAILABILITY_STATUS[v.visibility]
+  if (v.visibility === 'public') return label
+  if (v.visibility === 'private') return `${label} (${v.owner.name})`
   const names = v.accessOrganisations.map((o) => o.name)
   return names.length > 0
-    ? `Selectief beschikbaar: ${names.join(', ')}`
-    : 'Selectief beschikbaar: geen organisaties meer gekozen. Alleen de eigenaar ziet deze video.'
+    ? `${label}: ${names.join(', ')}`
+    : `${label}: geen organisaties meer gekozen. Alleen de eigenaar ziet deze video.`
 })
 const canSave = computed(() => !busy.value && isAvailabilityValid(form.availability))
 

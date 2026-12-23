@@ -1,5 +1,9 @@
 # UI-contract: cursussen delen en de cursusbibliotheek
 
+> **Gewijzigd in spec 023** ([../../023-video-library-cards/contracts/ui.md](../../023-video-library-cards/contracts/ui.md)) §8:
+> de beschikbaarheid heet overal Privé, Selectief en Publiek, ook in de waarschuwing "Video's die niet Publiek zijn".
+> `CourseAvailabilityDialog` heet nu `AvailabilityDialog` en wordt ook voor video's gebruikt.
+
 Dit is een aanvulling op [specs/006 ui.md](../../006-course-publishing/contracts/ui.md) en
 [specs/003 ui.md](../../003-central-video-library/contracts/ui.md). Alle teksten zijn in het
 Nederlands en in eenvoudige taal (NFR-03). Kleur is nooit het enige signaal.

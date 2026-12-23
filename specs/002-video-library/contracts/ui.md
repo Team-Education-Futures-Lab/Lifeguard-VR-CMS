@@ -1,5 +1,10 @@
 # UI-contract: videobibliotheek en uploads
 
+> **Gewijzigd in spec 023** ([../../023-video-library-cards/contracts/ui.md](../../023-video-library-cards/contracts/ui.md)):
+> de knop "Video toevoegen" boven de lijst is een sleepvlak geworden (§3), het uploadvenster heeft een stap per video (§4),
+> een weigering door de server staat in de voortgang en niet meer in een los venster (`UploadRejectedDialog` is weg), en de
+> voortgang sluit pas na "Sluiten" of 5 seconden nadat alles gelukt is (§7). De datum staat niet meer op de card (§6).
+
 Teksten op het scherm in het Nederlands; routes, componenten en code in het Engels
 (constitution VI). Alle schermen vallen onder `OrganisationLayout` (organisatiesessie verplicht,
 zie feature 001).

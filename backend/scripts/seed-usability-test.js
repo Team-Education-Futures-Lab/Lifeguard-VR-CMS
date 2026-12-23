@@ -3,7 +3,7 @@
 //   docker compose exec -e NODE_ENV=development api node scripts/seed-usability-test.js
 // - the organisation of the tester, Yonder kopgroep, without videos or courses;
 // - other organisations (Zwembad Veenendaal among them), each with videos and courses that are
-//   published as "Algemeen beschikbaar", so the tester finds them in the course library.
+//   published as "Publiek", so the tester finds them in the course library.
 // Organisations, courses and publications go through the same services as the CMS itself, so the
 // data is exactly what clicking in the CMS would give. Video files are placeholders (they do not
 // play); every video gets a simple coloured thumbnail, made with ffmpeg.

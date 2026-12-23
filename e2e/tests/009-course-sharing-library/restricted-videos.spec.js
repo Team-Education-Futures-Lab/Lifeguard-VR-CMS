@@ -7,7 +7,7 @@ import { uploadVideos } from '../../helpers/video-upload.js';
 
 // Spec 009, quickstart 6 en 7 (e2e-plan-spec-009): de waarschuwing noemt alleen de beperkte video's die nieuw
 // gedeeld worden, en bij een groter publiek alle beperkte video's. createCompleteCourse gebruikt twee video's
-// "Alleen eigen organisatie" (A en B).
+// Privé (A en B).
 
 const t = createTracker();
 test.afterEach(() => t.cleanup());
@@ -31,7 +31,7 @@ test('quickstart 6 + 7: waarschuwing bij een nieuwe beperkte video en bij een gr
 
   await openCourse(page, course.id);
   await page.locator('[data-test="publish"]').click();
-  const warning = page.getByRole('alertdialog', { name: "Video's die niet algemeen beschikbaar zijn" });
+  const warning = page.getByRole('alertdialog', { name: "Video's die niet Publiek zijn" });
   await expect(warning.locator('[data-test="warning-video"]')).toHaveText([newName]);
   await warning.locator('[data-test="warning-continue"]').click();
   await expectPublishState(page, 'current');

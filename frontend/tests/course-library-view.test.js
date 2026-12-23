@@ -406,7 +406,7 @@ describe('"Mijn cursussen": the list (specs/004, 006, 009, 015)', () => {
     const { wrapper } = await mountView()
     const labels = wrapper.findAll('li.row').map((row) => row.find('[data-test="course-availability"]'))
     expect(labels[0].exists()).toBe(false)
-    expect(labels.slice(1).map((l) => l.text())).toEqual(['Alleen eigen organisatie', 'Algemeen beschikbaar', 'Selectief beschikbaar'])
+    expect(labels.slice(1).map((l) => l.text())).toEqual(['Privé', 'Publiek', 'Selectief'])
     wrapper.unmount()
   })
 

@@ -44,6 +44,7 @@ test('uploaden, verder werken aan een ander blok en daarna kiezen, zonder de edi
   await expect(row.getByRole('progressbar', { name })).toBeVisible();
   await expect(panel.locator('[data-test="video-option"]')).toHaveCount(0);
 
+  await page.locator('[data-test="close-panel"]').click(); // de voortgang ligt over een deel van het canvas (spec 023)
   await second.click();
   await expect(row).toContainText(name);
   await first.click();
@@ -82,7 +83,7 @@ test('een geweigerde video staat met de oorzaak in de lijst tot "Sluiten"', asyn
   await first.click();
   await chooseFile(page, panel, 'Kapotte video');
   await dialogOf(page).getByRole('button', { name: 'Uploaden' }).click();
-  await page.getByRole('dialog', { name: 'Video niet toegevoegd' }).getByRole('button', { name: 'OK' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0); // geen los venster (spec 023)
 
   const row = panel.locator('[data-test="upload-row"]');
   await expect(row).toHaveAttribute('data-state', 'rejected');

@@ -21,7 +21,7 @@ export function deleteAdminVideo(id) {
   return api(`/api/admin/videos/${id}`, { method: 'DELETE' })
 }
 
-/** The active organisations ({ id, name, … }), for "Selectief beschikbaar". */
+/** The active organisations ({ id, name, … }), for "Selectief". */
 export async function listActiveOrganisations() {
   const data = await api('/api/admin/organisations')
   return data.organisations

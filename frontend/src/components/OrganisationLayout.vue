@@ -11,7 +11,7 @@ import { useUploads } from '../stores/uploads'
 import Icon from './Icon.vue'
 import OrgLogo from './OrgLogo.vue'
 import UploadIndicator from './UploadIndicator.vue'
-import UploadRejectedDialog from './UploadRejectedDialog.vue'
+import VideoUploader from './VideoUploader.vue'
 
 const auth = useAuth()
 const style = useStyle()
@@ -139,7 +139,7 @@ async function logout() {
       <RouterView :key="auth.organisation?.id" />
     </main>
     <UploadIndicator />
-    <UploadRejectedDialog />
+    <VideoUploader />
   </div>
 </template>
 

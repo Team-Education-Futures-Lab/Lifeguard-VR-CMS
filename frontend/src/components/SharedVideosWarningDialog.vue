@@ -1,5 +1,5 @@
 <script setup>
-// The warning before sharing a course with videos that are not generally available (specs/009
+// The warning before sharing a course with videos that are not public (specs/009
 // FR-009 – FR-011, contracts/ui.md § Waarschuwing). The server decides which videos; this dialog
 // shows them and asks "Doorgaan" or "Annuleren".
 import { onMounted, onBeforeUnmount, ref } from 'vue'
@@ -23,11 +23,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         class="modal"
         role="alertdialog"
         aria-modal="true"
-        aria-label="Video's die niet algemeen beschikbaar zijn"
+        aria-label="Video's die niet Publiek zijn"
         data-test="shared-videos-warning"
         style="width: min(480px, 100%)"
       >
-        <div class="modal-head"><h2>Video's die niet algemeen beschikbaar zijn</h2></div>
+        <div class="modal-head"><h2>Video's die niet Publiek zijn</h2></div>
         <div class="modal-body">
           <p>
             In deze cursus zitten video's die je niet met iedereen hebt gedeeld. Organisaties waarmee je de cursus

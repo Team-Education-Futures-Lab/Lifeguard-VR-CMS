@@ -2,6 +2,7 @@
 // it plays no part in the check. Returns a data URL, or null when the browser cannot decode it.
 
 const PREVIEW_TIMEOUT_MS = 5000
+const PREVIEW_MAX_PX = 320
 
 export function createPreview(file) {
   return new Promise((resolve) => {
@@ -24,8 +25,10 @@ export function createPreview(file) {
     video.onseeked = () => {
       try {
         const canvas = document.createElement('canvas')
-        canvas.width = 320
-        canvas.height = 160
+        // In the shape of the video, so a flat or upright one is not stretched.
+        const scale = PREVIEW_MAX_PX / Math.max(video.videoWidth, video.videoHeight)
+        canvas.width = Math.round(video.videoWidth * scale)
+        canvas.height = Math.round(video.videoHeight * scale)
         canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
         finish(canvas.toDataURL('image/jpeg', 0.7))
       } catch {

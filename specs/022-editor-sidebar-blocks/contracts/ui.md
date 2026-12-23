@@ -1,5 +1,9 @@
 # UI-contract: Sidebar en blokken van de cursuseditor
 
+> **Gewijzigd in spec 023** ([../../023-video-library-cards/contracts/ui.md](../../023-video-library-cards/contracts/ui.md)):
+> de editor heeft geen eigen uploadafhandeling meer (`uploadFlow.js` is weg); de knop in §5 opent hetzelfde venster en
+> dezelfde voortgang als de videobibliotheek (§4, §7). Met een open sidebar staat de voortgang links ervan.
+
 **Feature**: [../spec.md](../spec.md) | **Research**: [../research.md](../research.md)
 
 Er is geen API-contract: routes en gegevens blijven gelijk. Alleen vier foutteksten van de server veranderen (§ 7).

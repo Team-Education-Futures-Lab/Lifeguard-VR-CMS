@@ -244,7 +244,7 @@ export async function applyVideoChanges(trx, row, body = {}) {
         Object.assign(fields, err.fields)
       }
     } else if (row.visibility !== 'selective') {
-      fields.accessOrganisationIds = 'Kies minstens één organisatie, of kies ‘Alleen eigen organisatie’.'
+      fields.accessOrganisationIds = 'Kies minstens één organisatie, of kies ‘Privé’.'
     }
   }
   if (Object.keys(fields).length > 0) throw validationError(fields)

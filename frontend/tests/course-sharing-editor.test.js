@@ -24,7 +24,7 @@ const confirmPublish = async (wrapper) => {
   await wrapper.get('[data-test="publish-confirm"]').trigger('click')
   await flushPromises()
 }
-const warning = { error: { code: 'shared_videos_warning', message: "Deze cursus bevat video's die niet algemeen beschikbaar zijn.", videos: [{ id: 7, name: 'Eigen video' }, { id: 9, name: 'Van B' }] } }
+const warning = { error: { code: 'shared_videos_warning', message: "Deze cursus bevat video's die niet Publiek zijn.", videos: [{ id: 7, name: 'Eigen video' }, { id: 9, name: 'Van B' }] } }
 
 describe('AvailabilityPicker', () => {
   it('speaks of a course in the course library with subject "course", and of a video otherwise', () => {
@@ -35,10 +35,10 @@ describe('AvailabilityPicker', () => {
     expect(course.text()).toContain('Jouw eigen organisatie en de organisaties die je kiest. Jouw organisatie houdt altijd toegang.')
     const video = mount(AvailabilityPicker, { props: { modelValue: value, idPrefix: 'v' } })
     expect(video.text()).toContain('Alle organisaties kunnen deze video zien.')
-    // The names of the button for a course; a video keeps its own (specs/020 FR-018).
+    // The same names everywhere (specs/023 FR-039).
     const names = (w) => w.findAll('.option-label').map((l) => l.text())
     expect(names(course)).toEqual(['Publiek', 'Selectief', 'Privé'])
-    expect(names(video)).toEqual(['Algemeen beschikbaar', 'Selectief beschikbaar', 'Alleen eigen organisatie'])
+    expect(names(video)).toEqual(['Publiek', 'Selectief', 'Privé'])
   })
 })
 
@@ -47,7 +47,7 @@ describe('the warning about restricted videos (US3)', () => {
     const wrapper = mount(SharedVideosWarningDialog, { props: { videos: warning.error.videos }, global: { stubs: { teleport: true } } })
     const box = wrapper.get('[data-test="shared-videos-warning"]')
     expect(box.attributes('role')).toBe('alertdialog')
-    expect(box.text()).toContain("Video's die niet algemeen beschikbaar zijn")
+    expect(box.text()).toContain("Video's die niet Publiek zijn")
     expect(box.text()).toContain('mogen deze video\'s binnen de cursus gebruiken als ze de cursus overnemen')
     expect(wrapper.findAll('[data-test="warning-video"]').map((li) => li.text())).toEqual(['Eigen video', 'Van B'])
   })

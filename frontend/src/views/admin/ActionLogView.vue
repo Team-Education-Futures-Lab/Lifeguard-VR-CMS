@@ -2,6 +2,7 @@
 // Read-only log of administrator actions, newest first (FR-028).
 import { computed, onMounted, ref } from 'vue'
 import { api } from '../../api/client'
+import { AVAILABILITY_STATUS } from '../../lib/availability'
 
 const ACTION_LABELS = {
   create: 'Aangemaakt',
@@ -11,7 +12,6 @@ const ACTION_LABELS = {
   videoUpdate: 'Video gewijzigd',
   videoDelete: 'Video verwijderd',
 }
-const VISIBILITY_LABELS = { public: 'algemeen', selective: 'selectief', private: 'alleen eigen organisatie' }
 const FIELD_LABELS = { name: 'Naam', loginCode: 'Code' }
 
 const entries = ref([])
@@ -61,7 +61,7 @@ function describeVideoChanges(changes) {
   if (changes.name) parts.push(`naam: ${changes.name.old} → ${changes.name.new}`)
   if (changes.description) parts.push('beschrijving gewijzigd')
   if (changes.visibility) {
-    const label = (v) => VISIBILITY_LABELS[v] ?? v
+    const label = (v) => AVAILABILITY_STATUS[v]?.label ?? v
     parts.push(`beschikbaarheid: ${label(changes.visibility.old)} → ${label(changes.visibility.new)}`)
   }
   if (changes.accessOrganisations) parts.push(`organisaties: ${changes.accessOrganisations.new.join(', ') || 'geen'}`)

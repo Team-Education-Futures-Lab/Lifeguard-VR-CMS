@@ -4,7 +4,7 @@ import { createCompleteCourse, createCourse, publishCourse } from '../../helpers
 import { shareCourse } from '../../helpers/sharing.js';
 import { addReference, copyTakenOverCourse } from '../../helpers/references.js';
 
-/** Een nieuwe organisatie met een gepubliceerde cursus met video's, algemeen gedeeld. */
+/** Een nieuwe organisatie met een gepubliceerde cursus met video's, Publiek gedeeld. */
 async function sharedCourse(t, browser, tag) {
   const shared = await createCompleteCourse(t, browser, tag);
   await publishCourse(shared.api, shared.course.id);

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { uniqueName } from '../../helpers/admin.js';
 import { createTracker, BASE } from '../../helpers/org-api.js';
-import { videoFixture, holdUploads } from '../../helpers/video-upload.js';
+import { videoFixture, holdUploads, ownCards, uploadSteps } from '../../helpers/video-upload.js';
 
 // Scenario 1, 2, 15, 16 t/m 19: uploaden, voortgang en het knopje rechtsonder. Eigen organisatie per test.
 // Tests met test.fixme worden overgeslagen en zijn nog niet geschreven. Haal ".fixme" weg zodra je
@@ -10,18 +10,17 @@ import { videoFixture, holdUploads } from '../../helpers/video-upload.js';
 const t = createTracker();
 test.afterEach(() => t.cleanup());
 
-test('scenario 1: een lege bibliotheek toont de lege-tekst en 2 knoppen "Video toevoegen"', async ({ browser }) => {
-  // A. Eigen, lege organisatie. /videos openen.
+test('scenario 1: een lege bibliotheek toont de lege-tekst en het sleepvlak (spec 023)', async ({ browser }) => {
   const org = await t.organisation({ name: uniqueName('E2E-SC1') });
   const page = await t.pageAs(browser, org.loginCode);
 
   await page.goto('/videos');
 
-  const buttons = page.getByRole('main').getByRole('button', { name: 'Video toevoegen' });
-
   await expect(page.getByText("Er staan nog geen video's in de bibliotheek")).toBeVisible();
-  await expect(buttons).toHaveCount(2);
-
+  const zone = page.locator('[data-test="drop-zone"]');
+  await expect(zone).toContainText("Sleep video's hierheen");
+  await expect(zone).toContainText("Je kunt meerdere video's tegelijk toevoegen.");
+  await expect(page.getByRole('main').getByRole('button', { name: 'Bestanden kiezen' })).toHaveCount(1);
 });
 
 test('scenario 2: een geldige video wordt geupload en staat in de bibliotheek', async ({ browser }) => {
@@ -34,7 +33,7 @@ test('scenario 2: een geldige video wordt geupload en staat in de bibliotheek', 
 
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'),
-    page.getByRole('main').getByRole('button', { name: 'Video toevoegen' }).first().click(),
+    page.getByRole('main').getByRole('button', { name: 'Bestanden kiezen' }).click(),
   ]);
   await chooser.setFiles(videoFixture('valid-512x256.mp4'));
   await page.getByRole('button', { name: 'Uploaden' }).click();
@@ -42,10 +41,10 @@ test('scenario 2: een geldige video wordt geupload en staat in de bibliotheek', 
 
   await expect(page.getByRole('main').getByText('valid-512x256')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('00:00:02')).toBeVisible();
-  await expect(page.getByText('Geüpload op')).toBeVisible();
+  await expect(page.getByText('Geüpload op')).toHaveCount(0); // sinds spec 023
   await expect(page.getByText('Eigen', { exact: true })).toBeVisible();
 
-  // "Toegevoegd aan de bibliotheek"; daarna naam, duur, grootte, datum en miniatuur in de lijst.
+  // "Toegevoegd aan de bibliotheek"; daarna naam, duur, grootte en miniatuur in de lijst.
 });
 
 test('scenario 15: drie bestanden tegelijk: eén bezig, twee wachten', async ({ browser }) => {
@@ -64,15 +63,13 @@ test('scenario 15: drie bestanden tegelijk: eén bezig, twee wachten', async ({ 
     videoFixture('valid-max-5760x2880.mp4'),
     videoFixture('valid-opus-audio-512x256.mp4'),
   ]);
-  await page.getByRole('button', { name: 'Uploaden' }).click();
+  await uploadSteps(page, [{}, {}, {}]);
 
-  // Eén bezig, twee wachtend.
-  const toggle = page.getByRole('region', { name: 'Uploads' }).getByRole('button', { name: /Uploads tonen/ });
-  await expect(toggle).toHaveAccessibleName('Uploads tonen (Uploaden: 1 bezig, 2 wachtend)');
-
-  await toggle.click();   // paneel uitklappen
+  // Eén bezig, twee wachtend. De voortgang opent vanzelf; na het sluiten staan de aantallen op het knopje.
   const panel = page.locator('[data-test="panel"]');
   await expect(panel.getByText('Wacht…')).toHaveCount(2);
+  await panel.getByRole('button', { name: 'Sluiten' }).click();
+  await expect(page.locator('[data-test="circle"]')).toHaveAccessibleName('Uploads tonen (Uploaden: 1 bezig, 2 wachtend)');
 
   // Laat de uploads los: ze starten na elkaar en komen alle drie in de bibliotheek.
   release();
@@ -98,94 +95,60 @@ test('scenario 16: het knopje rechtsonder staat op "Videos" ook zonder uploads',
 
 });
 
-test('scenario 16b: het knopje tijdens een upload (gedrag)', async ({ browser }) => {
-  // A+H. Ingeklapt blijven; 
+test('scenario 16b: de voortgang opent bij het toevoegen; na sluiten loopt de upload door', async ({ browser }) => {
+  // Sinds spec 023 (FR-015, FR-016). De 5 seconden en het openblijven bij een fout staan in 023-video-library-cards.
   const org = await t.organisation({ name: uniqueName('E2E-SC16-B') });
   const page = await t.pageAs(browser, org.loginCode);
-
+  const circle = page.locator('[data-test="circle"]');
+  const panel = page.locator('[data-test="panel"]');
 
   await page.goto('/videos');
   const release = await holdUploads(page);
-
   await page.locator('[data-test="file-input"]').setInputFiles([videoFixture('valid-512x256.mp4')]);
-  await page.getByRole('button', { name: 'Uploaden' }).click();
+  await uploadSteps(page, [{}]);
 
-  await expect(page.locator('[data-test="circle"]')).toHaveAccessibleName(/1 bezig, 0 wachtend/);
-
-  await expect(page.locator('[data-test="panel"]')).toBeHidden();
-
-
+  await expect(panel).toBeVisible();
+  await circle.click();
+  await expect(panel).toBeHidden();
+  await expect(circle).toHaveAccessibleName(/1 bezig, 0 wachtend/);
   release();
-
+  await expect(ownCards(page)).toHaveCount(1, { timeout: 30_000 });
 });
 
-test('scenario 16c: de lijst klapt vanzelf uit en weer in', async ({ browser }) => {
-  // A+H. Bij "Toegevoegd" en bij "Verbinding verbroken..." klapt de lijst uit en na ongeveer 4 s weer in.
+test('scenario 16c: een verbroken verbinding staat in de voortgang, en die blijft open', async ({ browser }) => {
   const org = await t.organisation({ name: uniqueName('E2E-SC16-C') });
   const page = await t.pageAs(browser, org.loginCode);
   const panel = page.locator('[data-test="panel"]');
 
-
   await page.goto('/videos');
-  const release = await holdUploads(page);
-
-  await page.locator('[data-test="file-input"]').setInputFiles([videoFixture('valid-512x256.mp4')]);
-  await page.getByRole('button', { name: 'Uploaden' }).click();
-  await expect(page.locator('[data-test="circle"]')).toHaveAccessibleName(/1 bezig, 0 wachtend/);
-
-  await expect(panel).toBeHidden();
-
-
-  release();
-  await expect(panel).toBeVisible({ timeout: 30_000 });
-  await expect(panel).toContainText('Toegevoegd aan de bibliotheek');
-  await expect(panel).toBeHidden({ timeout: 10_000 });
-  //deel 2, een upload aborten door slechte verbinding.
   await page.route('**/api/organisation/video-uploads**', (route) => route.abort());
-
   await page.locator('[data-test="file-input"]').setInputFiles([videoFixture('valid-512x256.mp4')]);
-  await page.getByRole('button', { name: 'Uploaden', exact: true }).click();
+  await uploadSteps(page, [{}]);
 
-  await expect(panel).toBeVisible({ timeout: 30_000 });
-  await expect(panel).toContainText('Verbinding verbroken');
-  await expect(panel).toBeHidden({ timeout: 10_000 });
+  await expect(panel).toContainText('Verbinding verbroken', { timeout: 30_000 });
+  await page.waitForTimeout(6_000); // langer dan de 5 seconden na een gelukte upload
+  await expect(panel).toBeVisible();
 });
 
-test('scenario 16d: het knopje op "Huisstijl" tijdens een upload', async ({ browser }) => {
-  // A. Upload loopt door; het knopje klapt niet vanzelf uit; klik opent de lijst en die blijft open tot je opnieuw klikt.
+test('scenario 16d: op "Huisstijl" loopt de upload door met de voortgang erbij', async ({ browser }) => {
   const org = await t.organisation({ name: uniqueName('E2E-SC16-D') });
   const page = await t.pageAs(browser, org.loginCode);
-
   const circle = page.locator('[data-test="circle"]');
   const panel = page.locator('[data-test="panel"]');
 
-
-
   await page.goto('/videos');
   const release = await holdUploads(page);
-
   await page.locator('[data-test="file-input"]').setInputFiles([videoFixture('valid-512x256.mp4')]);
-  await page.getByRole('button', { name: 'Uploaden' }).click();
+  await uploadSteps(page, [{}]);
 
   await page.getByRole('link', { name: 'Huisstijl' }).click();
-  await expect(circle).toHaveAccessibleName(/1 bezig, 0 wachtend/);
-  await expect(panel).toBeHidden();
-
-  // klik opent de lijst
-  await circle.click();
-  await expect(panel).toBeVisible();
   await expect(panel).toContainText('valid-512x256');
 
-  // upload afronden: de lijst blijft open
+  // Na de laatste gelukte upload sluit de voortgang, en zonder uploads verdwijnt het knopje hier.
   release();
   await expect(panel).toContainText('Toegevoegd aan de bibliotheek', { timeout: 30_000 });
-  await page.waitForTimeout(5_000); // langer dan AUTO_COLLAPSE_MS (4 s)
-  await expect(panel).toBeVisible();
-
-  // opnieuw klikken sluit hem
-  await circle.click();
-  await expect(panel).toBeHidden();
-
+  await expect(panel).toBeHidden({ timeout: 10_000 });
+  await expect(circle).toHaveCount(0);
 });
 
 test('scenario 17: het tabblad sluiten tijdens een upload geeft een waarschuwing', async ({ browser }) => {
@@ -213,7 +176,7 @@ await page.close({ runBeforeUnload: true });
 
 await expect.poll(() => dialogType).toBe('beforeunload');
 expect(page.isClosed()).toBe(false);          // tabblad is niet dicht gegaan
-await expect(circle).toHaveAccessibleName(/1 bezig, 0 wachtend/); // upload loopt door
+await expect(circle).toHaveAccessibleName('Uploads verbergen'); // upload loopt door
 release();
 });
 
@@ -230,14 +193,14 @@ test('scenario 18: uitloggen tijdens een upload vraagt bevestiging', async ({  b
 
   await page.locator('[data-test="file-input"]').setInputFiles([videoFixture('valid-512x256.mp4')]);
   await page.getByRole('button', { name: 'Uploaden' }).click();
-  await expect(circle).toHaveAccessibleName(/1 bezig, 0 wachtend/);
+  await expect(circle).toHaveAccessibleName('Uploads verbergen');
 
   // eerst annuleren: je blijft ingelogd en de upload loopt door
   await page.getByRole('button', { name: 'Uitloggen' }).click();
   await expect(dialog).toContainText('Er loopt nog een upload');
   await dialog.getByRole('button', { name: 'Annuleren' }).click();
   await expect(dialog).toBeHidden();
-  await expect(circle).toHaveAccessibleName(/1 bezig, 0 wachtend/);
+  await expect(circle).toHaveAccessibleName('Uploads verbergen');
 
   // dan bevestigen: upload onderbroken, uitgelogd
   await page.getByRole('button', { name: 'Uitloggen' }).click();
@@ -260,11 +223,9 @@ test('scenario 19: een lopende upload annuleren', async ({  browser }) => {
 
   await page.locator('[data-test="file-input"]').setInputFiles([videoFixture('valid-512x256.mp4')]);
   await page.getByRole('button', { name: 'Uploaden' }).click();
-  await expect(circle).toHaveAccessibleName(/1 bezig, 0 wachtend/);
+  await expect(circle).toHaveAccessibleName('Uploads verbergen');
 
-  await circle.click();
-
-    await page.getByRole('button', { name: 'Annuleren' }).click();
+  await page.locator('[data-test="panel"]').getByRole('button', { name: 'Annuleren: valid-512x256' }).click();
 
 await expect(circle).toHaveAccessibleName('Video toevoegen');     // geen uploads meer
   await expect(page.locator('[data-test="panel"]')).toBeHidden();  

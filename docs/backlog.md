@@ -3,6 +3,19 @@
 Uitgestelde wensen voor het CMS. Een item hier is nog geen afspraak; het gaat via de Spec Kit-flow
 zodra het wordt opgepakt.
 
+## Videobibliotheek: slepen, uploaden en aanpassen op de card — gebouwd (spec 023)
+
+Gebouwd met spec 023 (`specs/023-video-library-cards`): video's slepen of kiezen, een stap per video in het venster
+"Video toevoegen", voortgang die blijft staan tot je hem sluit of 5 seconden nadat alles gelukt is, en naam, beschrijving
+en beschikbaarheid aanpassen op de card. De cursuseditor gebruikt hetzelfde venster en dezelfde voortgang. De
+beschikbaarheid heet overal Privé, Selectief en Publiek. Nog open:
+
+- **De cursuscard op dezelfde manier**: `InlineTextField`, `AvailabilityMenu` en `AvailabilityDialog`
+  (`frontend/src/components/`) weten niets van video's, zodat de cards van de cursusbibliotheek ze ook kunnen gebruiken.
+- **Usabilitytest met minstens 5 docenten** voor SC-001 tot en met SC-003 van de spec.
+- **`docs/requirements.docx`** noemt nog de oude namen van de beschikbaarheid en het sorteren op uploaddatum. Dat bestand
+  werkt de gebruiker zelf bij.
+
 ## Handmatige test van spec 010 (gedeelde cursussen overnemen als verwijzing)
 
 Spec 010 (`specs/010-course-reference-takeover`, FR-12 deel 2) is gebouwd op 2026-11-27. De
@@ -55,13 +68,12 @@ Quest-spec (zie `docs/backlog-quest-app.md`, "Platte video's (pancake mode)").
 Uit de handmatige test van spec 012 (2026-11-30, stap 4). Wens: in de cursusbibliotheek ook alle
 eigen cursussen tonen, niet alleen de eigen cursussen die gedeeld zijn, duidelijk gescheiden van de
 cursussen van andere organisaties (bijvoorbeeld onder een eigen balk of kop). Nu staat een eigen
-cursus er alleen in als hij "Algemeen beschikbaar" of "Selectief beschikbaar" is (spec 009, FR-014).
-Uitzoeken: wat bij een eigen cursus zonder live versie (alleen concept) of met "Alleen eigen
-organisatie" staat, of de filters en zoeken over beide delen werken, en of een aangepaste kopie
+cursus er alleen in als hij Publiek of Selectief is (spec 009, FR-014).
+Uitzoeken: wat bij een eigen cursus zonder live versie (alleen concept) of met Privé staat, of de filters en zoeken over beide delen werken, en of een aangepaste kopie
 (spec 011, nooit in de bibliotheek) er dan wel in hoort als eigen cursus.
 
 **Stand na spec 016:** grotendeels ingelost. De cursusbibliotheek heeft nu de tabbladen "Mijn
-cursussen" (alle eigen cursussen en kopieën, ook concepten en "Alleen eigen organisatie"),
+cursussen" (alle eigen cursussen en kopieën, ook concepten en Privé),
 "Overgenomen" en "Ontdekken" (alleen cursussen van andere organisaties), met zoeken en filters per
 tabblad. Nog open: of andere organisaties eigen cursussen ook zonder live versie moeten kunnen zien
 (nu niet).
@@ -133,7 +145,7 @@ alle punten in één keer nalopen, en de teksten in de contracten (`specs/*/cont
 meenemen.
 
 - **Waarschuwing bij delen van beperkte video's** (handmatige test 009, scenario 4): "Video's die niet
-  algemeen beschikbaar zijn" (`frontend/src/components/SharedVideosWarningDialog.vue`) heeft veel
+  Publiek zijn" (`frontend/src/components/SharedVideosWarningDialog.vue`) heeft veel
   tekst.
 - **Bevestiging "Toevoegen aan mijn organisatie"** (handmatige test 010, scenario 1): veel tekst
   (`addConfirmationBody` in `frontend/src/lib/courseReference.js`).
@@ -347,7 +359,7 @@ wat erin zit voordat ze hem in een cursus gebruiken. Dit draait een eerder beslu
   van de cursus-editor.
 - **360° en plat**: een platte video kan in een gewone videospeler; een 360°-video vraagt een speler
   waarin je kunt rondkijken (of eerst de platte, vervormde weergave).
-- **Toegang**: alleen video's die de organisatie mag gebruiken (eigen, algemeen beschikbaar, gedeeld);
+- **Toegang**: alleen video's die de organisatie mag gebruiken (eigen, Publiek, gedeeld);
   het videobestand via nginx zoals in de constitution, met dezelfde toegangscontrole. Grote bestanden:
   streamen met `Range`, niet eerst helemaal downloaden.
 

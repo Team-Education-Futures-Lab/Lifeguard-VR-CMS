@@ -37,7 +37,7 @@ Uit `specs/011-course-reference-copy/contracts/ui.md`, nagegaan op het scherm.
 | 5 | Het origineel bij de eigenaar | A | Publicatie, conceptnummer en beschikbaarheid gelijk; alleen C nog als ontvanger | `original-unchanged.spec.js` |
 | 6 | Een andere ontvanger | A | De Quest van C houdt versie 1 | `original-unchanged.spec.js` |
 | 7 | De kopie publiceren | A | Bijwerken zonder venster, versie 2 op de Quest; de beschikbaarheid is niet te wijzigen; niet in de bibliotheek | `copy-is-own-course.spec.js` |
-| 8 | Meegekregen video na onpubliceren | A | Onpubliceren, wijzigen en opnieuw publiceren lukt met de video's "Alleen eigen organisatie" van de eigenaar; ze zijn `keptFromOriginal` | `copy-videos.spec.js` |
+| 8 | Meegekregen video na onpubliceren | A | Onpubliceren, wijzigen en opnieuw publiceren lukt met de video's "Privé" van de eigenaar; ze zijn `keptFromOriginal` | `copy-videos.spec.js` |
 | 9 | Meegekregen video verwijderd door de eigenaar | A | De eigenaar verwijdert een video; de kopie onpubliceren en opnieuw publiceren geeft `422` met "Video niet meer beschikbaar: kies een andere." | `copy-videos.spec.js` |
 | 10 | Niet in de eigen videobibliotheek | A | De videonamen staan niet op de pagina Video's | `copy-videos.spec.js` |
 | 11 | Hint in de bibliotheek | A | `has-copy-hint` naast "Toevoegen aan mijn organisatie" | `original-unchanged.spec.js` |

@@ -21,7 +21,7 @@ import PublishDialog from './PublishDialog.vue'
 import AvailabilityButton from './AvailabilityButton.vue'
 import CourseMenu from './CourseMenu.vue'
 import UnpublishDialog from './UnpublishDialog.vue'
-import CourseAvailabilityDialog from './CourseAvailabilityDialog.vue'
+import AvailabilityDialog from '../components/AvailabilityDialog.vue'
 import SharedVideosWarningDialog from '../components/SharedVideosWarningDialog.vue'
 import VideoModePill from '../components/VideoModePill.vue'
 
@@ -303,8 +303,9 @@ onBeforeRouteLeave(async (to) => {
       @continue="continueSharing"
       @cancel="ed.shareWarning = null"
     />
-    <CourseAvailabilityDialog
+    <AvailabilityDialog
       v-if="dialog === 'availability'"
+      subject="course"
       :availability="ed.availability"
       :organisations="organisations"
       :receivers="ed.receivers"

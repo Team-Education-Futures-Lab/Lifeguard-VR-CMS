@@ -19,7 +19,7 @@ Bron: `specs/006-course-publishing/quickstart.md`, aangevuld met SC-007 uit `tas
 
 - Mapnaam: `e2e/tests/006-course-publishing/` (zoals `tasks.md` T025, T037, T043, T049 en T054 noemen).
 - Alle uitgangspunten van spec 002 t/m 005 gelden: eigen organisaties per test via `createTracker()`, ingelogd via `t.pageAs`, `uniqueName('E2E-006-SC<nummer>')`, een directe API-aanroep als een organisatie met `t.login(loginCode)`.
-- **Een complete cursus** heeft in beide videoblokken van het voorbeeld een video. De video's worden geüpload met `uploadVideos` (eigen video's, "Alleen eigen organisatie"); hun id's komen uit `GET /api/organisation/videos`. De route gaat daarna via de API (`saveCourse` met `videoId`).
+- **Een complete cursus** heeft in beide videoblokken van het voorbeeld een video. De video's worden geüpload met `uploadVideos` (eigen video's, "Privé"); hun id's komen uit `GET /api/organisation/videos`. De route gaat daarna via de API (`saveCourse` met `videoId`).
 - **Toestanden klaarzetten via de API** (gepubliceerd, gewijzigd, onpubliceerd): `publishCourse` (zie hieronder), `saveCourse` en `POST /api/organisation/courses/<id>/unpublish`. Alleen de handeling die het scenario test, gaat via het scherm.
 - De editor opent met `openCourse(page, id, { view: 'Canvas + paneel' })`, zoals in spec 005.
 - Publiceren werkt alleen op het opgeslagen concept (verbeterronde V4). Een test die publiceert na een wijziging, slaat eerst op.

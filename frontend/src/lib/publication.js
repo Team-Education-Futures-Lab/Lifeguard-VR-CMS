@@ -53,10 +53,3 @@ export function publishState({ status, dirty }) {
   else if (status === 'published') state = dirty ? 'outdated' : 'current'
   return { state, ...PUBLISH_STATES[state] }
 }
-
-/** Who sees a course in the course library, as text (specs/009 contracts/ui.md § Status en overzicht). */
-export const AVAILABILITY_LABEL = {
-  public: 'Algemeen beschikbaar',
-  selective: 'Selectief beschikbaar',
-  private: 'Alleen eigen organisatie',
-}

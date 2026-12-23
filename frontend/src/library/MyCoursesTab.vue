@@ -5,7 +5,7 @@
 import { computed } from 'vue'
 import { timeAgo } from '../lib/util'
 import { confirmAndDeleteCourse } from '../lib/courseDelete'
-import { AVAILABILITY_LABEL } from '../lib/publication'
+import { availabilityStatus } from '../lib/availability'
 import { fromOwnCourse } from '../lib/courseCard'
 import { filterCourses } from '../lib/courseLibrary'
 import { useAuth } from '../stores/auth'
@@ -86,7 +86,7 @@ async function remove(c) {
             <span class="meta-item">bewerkt {{ timeAgo(Date.parse(r.c.updatedAt)) }}</span>
             <!-- Who sees a published course in the course library (specs/009 contracts/ui.md). -->
             <span v-if="r.c.status && r.c.status !== 'draft' && r.c.visibility" class="meta-item line" data-test="course-availability">{{
-              AVAILABILITY_LABEL[r.c.visibility]
+              availabilityStatus(r.c.visibility).label
             }}</span>
             <!-- Who took the course over; only the owner sees this (specs/016 FR-031). -->
             <span

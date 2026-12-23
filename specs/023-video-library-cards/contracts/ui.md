@@ -50,7 +50,7 @@ Kunnen de uploadinstellingen niet worden geladen, dan een korte melding onderaan
 - Eén video (`entry`): voorbeeldbeeld, "Naam", bestandsnaam en grootte, uitkomst van de controle, "Beschikbaarheid",
   bij Selectief de organisaties, "Beschrijving (optioneel)".
 - Rechtsboven in de stap: rode prullenbak (`remove-entry`), tooltip "Uit de lijst halen", naam "{bestand} uit de lijst halen".
-- Onderaan: "Annuleren" en "Uploaden". Na de eerste gestarte upload heet "Annuleren" "Sluiten", want gestarte uploads gaan door.
+- Onderaan: alleen "Uploaden". Het kruisje rechtsboven sluit het venster; gestarte uploads gaan door (gewijzigd door spec 026).
 - "Uploaden" uit: de reden staat in de stap ("Bestand wordt gecontroleerd…", de fout, of "Kies minstens één organisatie.").
 - Focus: bij elke stap in "Naam"; is de video ongeldig, dan op de prullenbak. De teller en bestandsnaam worden voorgelezen.
 - Escape sluit eerst een open menu, daarna pas het venster.
@@ -72,14 +72,14 @@ zoals nu in de editor. Volgorde Privé, Selectief, Publiek.
 | dezelfde (Privé of Publiek) | niets |
 | ruimer, naar Publiek | meteen bewaren, melding "Beschikbaarheid opgeslagen" |
 | Selectief | venster "Organisaties kiezen" met de huidige keuze aangevinkt |
-| iemand verliest toegang | eerst de waarschuwing, met "Annuleren" en "Wijzigen" |
+| iemand die de video in een cursus gebruikt, verliest toegang | eerst de waarschuwing, met "Annuleren" en "Wijzigen" (gewijzigd door spec 026) |
 
 **Teksten**:
 
 - Bij de organisaties: "Jouw eigen organisatie houdt altijd toegang."
 - Selectief zonder overgebleven organisaties: "Niemand anders ziet deze video nu."
-- Waarschuwing (`restrict-question`), met waarschuwingsicoon en `--todo`-kleuren: "2 organisaties kunnen deze video daarna niet
-  meer zien."
+- Waarschuwing (`restrict-question`), met waarschuwingsicoon en `--todo`-kleuren: "2 organisaties gebruiken deze video in een
+  cursus en kunnen hem daarna niet meer zien." (gewijzigd door spec 026)
 - Mislukt: "Opslaan is niet gelukt. Probeer het opnieuw." Het icoon blijft zoals het was.
 - Organisaties niet geladen: "Aanpassen lukt nu niet. Probeer het later opnieuw." Er wordt niets bewaard.
 
@@ -96,20 +96,22 @@ Van boven naar beneden, met vaste hoogte per regel zodat elke card even hoog is:
 
 **Tekst aanpassen** (`edit-name`, `edit-description`):
 
-- Een potloodje bij de tekst is altijd zichtbaar. Naam: "Naam van {titel} aanpassen", "Beschrijving van {titel} aanpassen".
+- Er is geen potlood; aanwijzen en focus markeren de tekst (gewijzigd door spec 026). Naam: "Naam van {titel} aanpassen", "Beschrijving van {titel} aanpassen".
 - Aanpassen: veld met de hele tekst over de card heen. Enter bewaart de titel; in de beschrijving geeft Enter een nieuwe regel.
 - Status (`save-state`, `role="status"`): "Opslaan…" of "Opgeslagen" (2 seconden). Een fout (`save-error`, `role="alert"`) heeft "Opnieuw
   proberen" (`save-retry`) en "Annuleren" (`save-cancel`). Uitleg bij een lege of te lange tekst: `text-problem`, `role="alert"`.
-- Na bewaren of annuleren met het toetsenbord staat de focus weer op de tekst.
+- Na bewaren of annuleren met het toetsenbord staat de focus weer op de tekst. Na Enter is die pas te zien bij de volgende toets
+  of beweging van de muis (gewijzigd door spec 026).
 
 | Fout | Tekst |
 |---|---|
-| lege titel | "Vul een naam in. De oude naam is teruggezet." |
+| lege titel | geen; de oude titel staat er weer (gewijzigd door spec 026) |
 | te lang | "De naam mag maximaal 255 tekens lang zijn; de rest is niet overgenomen." (beschrijving net zo) |
 | mislukt | "Niet opgeslagen. Probeer het opnieuw." |
+| geen netwerk | "Niet opgeslagen: er is geen internetverbinding. Probeer het opnieuw als je weer verbinding hebt." (gewijzigd door spec 026) |
 | video weg | "Deze video is niet meer beschikbaar." |
 
-**Van een andere organisatie**: geen potlood, beschikbaarheid of "Verwijderen". Een afgekapte tekst is een knop (`show-full`) met de
+**Van een andere organisatie**: geen beschikbaarheid of "Verwijderen". Een afgekapte tekst is een knop (`show-full`) met de
 tooltip "Hele tekst tonen", die de hele tekst over de card toont; Escape, nog een klik of verlaten sluit hem.
 
 **Verwijderen**: bestaande bevestiging "Video verwijderen?" met de naam van de video.
@@ -120,7 +122,8 @@ tooltip "Hele tekst tonen", die de hele tekst over de card toont; Escape, nog ee
 - Regels (`upload-row`, `data-state`) zijn gelijk in het voortgangsvenster en de videolijst van de editor: naam, balk, status en
   "Annuleren", "Verwijderen uit wachtrij" of "Sluiten". Een hervatte upload heeft het label "Hervat".
 - Klaar: vinkje en "Toegevoegd aan de bibliotheek". Mislukt: waarschuwingsicoon, reden en wat je kunt doen.
-- Rondje (`circle`): opent of sluit het venster; zonder uploads opent het op de videopagina de bestandskiezer.
+- Rondje (`circle`): opent of sluit altijd het venster, nooit de bestandskiezer. Gelukte uploads blijven staan; zonder uploads staat
+  er een korte tekst (`uploads-empty`) (gewijzigd door spec 026).
 - In de editor met open sidebar staat het geheel links van de sidebar.
 
 ## 8. Namen van de beschikbaarheid

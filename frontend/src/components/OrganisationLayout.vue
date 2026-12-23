@@ -52,6 +52,9 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKey)
   document.removeEventListener('pointerdown', onPointer)
 })
+// The list of uploads is never shown to another organisation in this tab (specs/026 FR-022).
+watch(() => auth.organisation?.id, (id) => id && uploads.claim(id), { immediate: true })
+
 const branding = computed(() => ({ logo: style.logoUrl }))
 
 onMounted(() => {
@@ -69,8 +72,8 @@ async function logout() {
       confirmLabel: 'Uitloggen',
     })
     if (!ok) return
-    await uploads.abortAll()
   }
+  await uploads.abortAll()
   const target = await auth.logout()
   style.applyDefault()
   references.reset()

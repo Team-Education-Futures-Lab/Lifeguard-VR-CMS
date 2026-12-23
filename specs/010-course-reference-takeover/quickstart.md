@@ -55,7 +55,7 @@ E2e: `e2e/tests/010-course-reference-takeover/`.
 | 9 | Als B: de cursus openen en "Huidige versie houden" kiezen | De teller verdwijnt. Bij de cursus staat "Nieuwere versie beschikbaar (versie 2)". De Quest houdt versie 1, en video X blijft te downloaden (FR-015, US5) |
 | 10 | Als A: versie 3 publiceren | De teller van B komt terug, nu met "versie 3" (FR-015) |
 | 11 | Als B: "Nieuwe versie gebruiken" kiezen | De toast. De Quest van B krijgt versie 3. Video X geeft nu `404` voor de Quest van B, als hij niet in versie 3 zit (US5 scenario 4) |
-| 12 | Als C: "Redden" toevoegen. Als A: de beschikbaarheid wijzigen naar "Selectief beschikbaar", alleen B | De beperk-bevestiging noemt "1 daarvan heeft deze cursus overgenomen en houdt haar huidige versie." (C) |
+| 12 | Als C: "Redden" toevoegen. Als A: de beschikbaarheid wijzigen naar "Selectief beschikbaar", alleen B | De beperk-bevestiging: "1 organisatie heeft deze cursus overgenomen. Die houdt de huidige versie, maar krijgt geen nieuwe versies meer." (C) (gewijzigd door spec 026) |
 | 13 | Als A: versie 4 publiceren; daarna als C het overzicht openen | C heeft geen melding en ziet "De eigenaar deelt deze cursus niet meer met jullie. Jullie houden versie 3." De Quest van C houdt versie 3. B heeft wel een melding (FR-017, US4) |
 | 14 | Als A: "Redden" onpubliceren | De bevestiging noemt 2 organisaties. B en C zien "De eigenaar heeft deze cursus ingetrokken.", en de Quests houden hun versie (US4) |
 | 15 | Als A: opnieuw publiceren (zelfde inhoud) | Bij B verdwijnt de uitleg en komt er een melding als de live versie nieuwer is dan haar versie. Bij C blijft "deelt niet meer" staan (US4 scenario 2 en 5) |

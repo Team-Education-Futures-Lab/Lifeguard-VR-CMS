@@ -9,6 +9,8 @@ import { videoMessage } from '../lib/videoMessages'
 // All video uploads of this browser tab (specs/002 research R10, contracts/ui.md). The store
 // lives as long as the app, so uploads keep going while the teacher moves around the CMS
 // (FR-006a). At most `maxParallelUploads` run at the same time; the rest wait (FR-006b).
+// What succeeded stays in the list as the history of this tab, until the user takes the line away, the
+// page is loaded again, or someone logs out (specs/026 FR-022).
 // Every place that adds videos calls `chooseFiles` or `offerFiles`; VideoUploader.vue has the file
 // picker and the window "Video toevoegen" (specs/023 research R1).
 
@@ -271,9 +273,12 @@ export const useUploads = defineStore('uploads', () => {
     items.value = items.value.filter((i) => i.id !== id || ACTIVE.has(i.state))
   }
 
-  /** Takes the uploads that succeeded out of the list. */
-  function clearDone() {
-    items.value = items.value.filter((i) => i.state !== 'done')
+  // Whose uploads these are. After an expired session the same organisation still sees what it has to
+  // choose again; another one starts with an empty list (specs/026 research R7).
+  let owner = null
+  function claim(organisationId) {
+    if (owner !== null && owner !== organisationId) abortAll()
+    owner = organisationId
   }
 
   /** On logout: stops everything without removing the chunks, so the uploads can be resumed. */
@@ -366,7 +371,7 @@ export const useUploads = defineStore('uploads', () => {
     addFiles,
     cancel,
     dismiss,
-    clearDone,
+    claim,
     abortAll,
     loadInterrupted,
     discardInterrupted,

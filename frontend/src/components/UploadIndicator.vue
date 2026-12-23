@@ -1,9 +1,11 @@
 <script setup>
-// The progress of the uploads (specs/002 FR-006a, FR-006d, specs/023 research R5): a small round
-// button with the overall progress as a ring, and a window with a row for each upload. The button is
-// always on /videos and elsewhere only while uploads are listed. The window opens when the user adds
-// videos and when an upload fails. It closes when the user closes it, or 5 seconds after every upload
-// in it succeeded. It is below the layer of a dialog, so it never covers "Video toevoegen".
+// The uploads of this tab (specs/002 FR-006a, FR-006d, specs/023 research R5, specs/026 research R7): a
+// small round button with the overall progress as a ring, and a window with a row for each upload, also
+// the ones that succeeded. The button only shows or hides the window. It is always on /videos, and
+// elsewhere while an upload did not succeed or the window is open. The window opens by itself when the
+// user adds videos and when an upload fails, and closes by itself 5 seconds after every upload
+// succeeded, unless the user used the button meanwhile. It is below the layer of a dialog, so it never
+// covers "Video toevoegen".
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { statusText } from '../lib/uploadStatus'
@@ -18,15 +20,17 @@ const DROP_MS = 900
 const uploads = useUploads()
 const route = useRoute()
 
-const visible = computed(() => route?.path === '/videos' || uploads.items.length > 0)
-
 const open = ref(false)
+const visible = computed(() => route?.path === '/videos' || open.value || uploads.items.some((i) => i.state !== 'done'))
+
 const panel = ref(null)
 const circle = ref(null)
-const expanded = computed(() => open.value && uploads.items.length > 0)
+
+let closeTimer = null
 
 /** Closes the window; a focus inside it goes to the round button. */
 function close() {
+  clearTimeout(closeTimer)
   const hadFocus = panel.value?.contains(document.activeElement)
   open.value = false
   if (hadFocus) circle.value?.focus()
@@ -36,20 +40,11 @@ function close() {
 watch([() => uploads.addedByUserCount, () => uploads.failedCount], () => (open.value = true))
 watch(() => uploads.items.length === 0, (empty) => empty && close(), { flush: 'sync' })
 
-let closeTimer = null
 const allDone = computed(() => uploads.items.length > 0 && uploads.items.every((i) => i.state === 'done'))
-watch(
-  allDone,
-  (done) => {
-    clearTimeout(closeTimer)
-    if (!done) return
-    closeTimer = setTimeout(() => {
-      close()
-      uploads.clearDone()
-    }, DONE_CLOSE_MS)
-  },
-  { immediate: true },
-)
+watch(allDone, (done) => {
+  clearTimeout(closeTimer)
+  if (done) closeTimer = setTimeout(close, DONE_CLOSE_MS)
+})
 
 // Read out another state, not every percent.
 const announcement = ref('')
@@ -84,13 +79,13 @@ onBeforeUnmount(() => {
 })
 
 function onClick() {
-  if (uploads.items.length === 0) uploads.chooseFiles()
-  else open.value = !open.value
+  clearTimeout(closeTimer)
+  open.value = !open.value
 }
 
 const label = computed(() => {
-  if (uploads.items.length === 0) return 'Video toevoegen'
-  return expanded.value ? 'Uploads verbergen' : `Uploads tonen (${summary.value})`
+  if (open.value) return 'Uploads verbergen'
+  return uploads.hasActive ? `Uploads tonen (${summary.value})` : 'Uploads tonen'
 })
 const summary = computed(() => `Uploaden: ${uploads.running.length} bezig, ${uploads.waiting.length} wachtend`)
 const ringPercent = computed(() => Math.round(uploads.overallProgress * 100))
@@ -100,19 +95,20 @@ const hasProblem = computed(() => uploads.items.some((i) => ['rejected', 'expire
 <template>
   <p class="sr-only" role="status" data-test="upload-status">{{ announcement }}</p>
   <section v-if="visible" class="uploads" aria-label="Uploads" data-test="uploads">
-    <div v-if="expanded" ref="panel" class="panel" data-test="panel">
+    <div v-if="open" ref="panel" class="panel" data-test="panel">
       <div class="panel-head">
         <h2>Uploads</h2>
         <button type="button" class="btn btn-sm btn-ghost" title="Uploads verbergen" data-test="close-panel" @click="close">Sluiten</button>
       </div>
-      <ul class="list"><UploadRows :items="uploads.items" /></ul>
+      <ul v-if="uploads.items.length" class="list"><UploadRows :items="uploads.items" /></ul>
+      <p v-else class="empty muted small" data-test="uploads-empty">Nog geen uploads. Wat je in dit tabblad uploadt, zie je hier terug.</p>
     </div>
     <button
       ref="circle"
       class="circle"
       :class="{ problem: hasProblem }"
       :style="{ '--progress': ringPercent + '%' }"
-      :aria-expanded="uploads.items.length > 0 ? expanded : undefined"
+      :aria-expanded="open"
       :aria-label="label"
       :title="label"
       data-test="circle"
@@ -170,6 +166,7 @@ const hasProblem = computed(() => uploads.items.some((i) => ['rejected', 'expire
 .panel-head h2 { font-size: 0.95rem; }
 .panel-head .btn { margin-left: auto; }
 .list { list-style: none; margin: 0; padding: 6px; display: grid; gap: 4px; max-height: 50vh; overflow-y: auto; }
+.empty { padding: 14px; }
 .drop {
   position: absolute;
   left: 50%;

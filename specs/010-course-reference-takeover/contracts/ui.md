@@ -118,6 +118,6 @@ In de lijst van de bibliotheek (`CourseLibraryView`) krijgt een toegevoegde curs
   en specs/009.
 - **Beschikbaarheid beperken** (de beperk-bevestiging uit specs/009, in `PublishDialog` en
   `CourseAvailabilityDialog`): telt alleen de ontvangers die door de keuze toegang verliezen, dus
-  ontvangers die niet in de nieuwe doelgroep zitten. Als dat er minstens één is, komt de zin "{n}
-  daarvan hebben deze cursus overgenomen en houden hun huidige versie." erbij (bij één: "1 daarvan
-  heeft …").
+  ontvangers die niet in de nieuwe doelgroep zitten. Alleen als dat er minstens één is, komt de
+  vraag: "{n} organisaties hebben deze cursus overgenomen. Die houden hun huidige versie, maar krijgen
+  geen nieuwe versies meer." (bij één: "1 organisatie heeft …") (gewijzigd door spec 026).

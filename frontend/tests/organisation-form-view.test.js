@@ -57,8 +57,8 @@ describe('a new organisation', () => {
 })
 
 describe('an existing organisation', () => {
-  it('has the warning above both buttons', async () => {
-    expect(afterWarnings(await mountForm('7'))).toEqual(['Opslaan', 'Wachtwoord instellen'])
+  it('has the warning only above "Wachtwoord instellen" (specs/026 FR-041)', async () => {
+    expect(afterWarnings(await mountForm('7'))).toEqual(['Wachtwoord instellen'])
   })
 
   it('never shows the stored password', async () => {

@@ -142,7 +142,12 @@ Playwright voor slepen, plek, focus en hele handelingen.
   - Bekeken met schermafdrukken op 1280, 1024 en 800 px. Echte bestanden gesleept in Chromium, Edge en Chrome (via Playwright).
   - Hersteld: focus sprong terug naar de knop bij het openen van een tekst; uploadrondje lag op 800 px over een zoomknop; stipje vóór de uploadstatus; uitgerekt voorbeeld van een platte video.
   - Na opmerkingen van de gebruiker: kaarten weer met wit vlak, rand en schaduw; sleepvlak groter, lager en verder naar rechts. Bekeken op 1920, 1536, 1280, 1024 en 800 px.
-  - Nog niet gecontroleerd: Firefox, een schermlezer (stap 24) en slepen met de hand.
+  - Uitkomst van de controle met de hand (2026-12-23, [handmatige-controle-ui-specs.md](../../docs/handmatige-controle-ui-specs.md)): 1 t/m 8,
+    14, 15 en 18 t/m 20 zijn goed, ook slepen met de hand in Chrome. De tekst van 18 is daarna door spec 026 gewijzigd en nog niet bevestigd.
+  - Wacht op goedkeuring van spec 026: 11, 12, 13, 16, 17, 21 en 22 (daar 4.10, 4.11, 4.13, 4.15, 4.16, 4.8 en 6.18). Daarom staat deze
+    taak nog open.
+  - Niet gedaan: 23 (alleen het toetsenbord), 24 (schermlezer), 25 (1024 en 800 px, met de hand) en slepen in Firefox en Edge met de hand.
+    Alleen automatisch getest: 9 en 10.
 
 ---
 

@@ -70,10 +70,11 @@ organisaties meer gekozen. Alleen jouw organisatie ziet deze video."
 **Wijzigen** (in hetzelfde venster, FR-012a): velden Naam, Beschrijving (`DescriptionField`, zie
 hieronder) en Beschikbaarheid (`AvailabilityPicker`), knoppen "Opslaan" en "Annuleren".
 
-- Verliezen organisaties toegang (research R6), dan eerst een bevestiging: titel "Beschikbaarheid
-  beperken?", tekst "3 organisaties kunnen deze video daarna niet meer zien." (bij één: "1
-  organisatie kan deze video daarna niet meer zien."), knoppen "Wijzigen" en "Annuleren"
-  (FR-017a). Annuleren laat het formulier open met de ingevulde waarden.
+- Verliest een organisatie die de video in een cursus gebruikt de toegang, dan eerst een
+  bevestiging: titel "Beschikbaarheid beperken?", tekst "3 organisaties gebruiken deze video in een
+  cursus en kunnen hem daarna niet meer zien." (bij één: "1 organisatie gebruikt deze video in een
+  cursus en kan hem daarna niet meer zien."), knoppen "Wijzigen" en "Annuleren" (FR-017a,
+  gewijzigd door spec 026). Annuleren laat het formulier open met de ingevulde waarden.
 - Na opslaan: melding "Wijzigingen opgeslagen", het venster toont weer de gegevens, de
   bibliotheek wordt opnieuw geladen.
 - Veldfouten van de API onder het juiste veld.

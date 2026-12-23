@@ -1,7 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import OrganisationLayout from '../src/components/OrganisationLayout.vue'
+import { ui } from '../src/lib/ui'
+import { useAuth } from '../src/stores/auth'
+import { useUploads } from '../src/stores/uploads'
 import { jsonResponse } from './helpers'
 
 // The counter of new versions next to "Cursussen" (specs/010 FR-012, contracts/ui.md § Teller).
@@ -11,6 +14,7 @@ const ref = (courseId, notice) => ({ courseId, name: `Cursus ${courseId}`, notic
 function mockApi(references) {
   globalThis.fetch.mockImplementation(async (url) => {
     if (url === '/api/organisation/course-references') return jsonResponse(200, { references, noticeCount: references.filter((r) => r.notice).length })
+    if (url === '/api/auth/logout') return jsonResponse(204)
     return jsonResponse(404, { error: { code: 'not_found', message: 'Niet gevonden.' } })
   })
 }
@@ -45,6 +49,46 @@ describe('the notice counter', () => {
     mockApi([ref(3, false)])
     const { wrapper } = await mountLayout()
     expect(wrapper.find('[data-test="notice-count"]').exists()).toBe(false)
+  })
+})
+
+// The uploads of this tab are of one organisation (specs/026 FR-022, research R7).
+describe('the upload history', () => {
+  const upload = (state) => ({ id: 1, name: 'a', fileName: 'a.mp4', bytesUploaded: 1, bytesTotal: 1, state, message: '' })
+
+  it('is claimed for the organisation that is logged in', async () => {
+    mockApi([])
+    const claim = vi.spyOn(useUploads(), 'claim')
+    useAuth().organisation = { id: 3, name: 'Zwembad A' }
+    const { wrapper } = await mountLayout()
+    expect(claim).toHaveBeenCalledWith(3)
+    wrapper.unmount()
+  })
+
+  it('is empty after logging out, also when nothing was running', async () => {
+    mockApi([])
+    const { wrapper } = await mountLayout()
+    const uploads = useUploads()
+    uploads.items = [upload('done')]
+    await wrapper.get('.topbar-logout').trigger('click')
+    await flushPromises()
+    expect(ui.confirm).toBeNull()
+    expect(uploads.items).toEqual([])
+    wrapper.unmount()
+  })
+
+  it('stays when the user does not log out after all', async () => {
+    mockApi([])
+    const { wrapper } = await mountLayout()
+    const uploads = useUploads()
+    uploads.items = [upload('uploading')]
+    await wrapper.get('.topbar-logout').trigger('click')
+    expect(ui.confirm.title).toBe('Uitloggen?')
+    ui.confirm.resolve(false)
+    await flushPromises()
+    expect(uploads.items).toHaveLength(1)
+    uploads.items = []
+    wrapper.unmount()
   })
 })
 

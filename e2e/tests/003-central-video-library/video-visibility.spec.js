@@ -50,8 +50,8 @@ test('scenario 4 en 5: B ziet de publieke en de selectieve video van A, C alleen
 });
 
 test('scenario 8 en 9: A beperkt een publieke video tot B en maakt hem daarna weer publiek', async ({ browser }) => {
-  // A. Beperken vraagt een bevestiging en C ziet de video daarna niet meer, B wel.
-  // Weer publiek maken vraagt geen bevestiging en C ziet de video weer.
+  // A. Na het beperken ziet C de video niet meer, B wel; na weer publiek maken ziet C hem weer. Beide zonder vraag, want
+  // niemand gebruikt de video in een cursus (spec 026; met gebruik: 026-.../video-in-use.spec.js).
   test.setTimeout(120_000);
   const nameB = uniqueName('E2E-003-SC8-B');
   const orgA = await t.organisation({ name: uniqueName('E2E-003-SC8-A') });
@@ -69,15 +69,11 @@ test('scenario 8 en 9: A beperkt een publieke video tot B en maakt hem daarna we
   const pageC = await openLibraryAs(t, browser, orgC);
   await expect(card(pageC, nameChanged)).toBeVisible();
 
-  // Scenario 8: beperken tot B, met bevestiging.
+  // Scenario 8: beperken tot B, zonder vraag.
   await pickOnCard(pageA, nameChanged, 'selective');
   const dialog = pageA.getByRole('dialog', { name: 'Organisaties kiezen' });
   await dialog.getByLabel(nameB, { exact: true }).check();
   await dialog.locator('[data-test="availability-save"]').click();
-  // Het aantal organisaties in de tekst hangt af van alle organisaties in de database, dus niet op "1" controleren.
-  const confirm = pageA.getByRole('dialog', { name: 'Organisaties kiezen' });
-  await expect(confirm.locator('[data-test="restrict-question"]')).toContainText(/niet meer zien/);
-  await confirm.locator('[data-test="restrict-confirm"]').click();
   await expectAvailability(pageA, nameChanged, 'Selectief');
 
   await pageC.reload();
@@ -86,7 +82,7 @@ test('scenario 8 en 9: A beperkt een publieke video tot B en maakt hem daarna we
   await pageB.reload();
   await expect(card(pageB, nameChanged)).toBeVisible();
 
-  // Scenario 9: weer publiek, zonder bevestiging.
+  // Scenario 9: weer publiek, ook zonder vraag.
   await pickOnCard(pageA, nameChanged, 'public');
   await expectAvailability(pageA, nameChanged, 'Publiek');
   await expect(pageA.getByRole('dialog')).toHaveCount(0);

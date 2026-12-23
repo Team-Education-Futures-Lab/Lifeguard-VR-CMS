@@ -92,7 +92,6 @@ test('de teksten zien er hetzelfde uit als op een card die niet te wijzigen is',
     // Breedte en hoogte van de knop om de naam verschillen; de letters niet.
     expect((await look(own.locator('[data-test="name"]'))).slice(0, 4)).toEqual((await look(other.locator('.cc-main'))).slice(0, 4));
     expect(await look(own.locator('[data-test="description"]'))).toEqual(await look(other.locator('.cc-text')));
-    await shared.page.mouse.move(0, 0);
-    await expect(own.locator('.pencil').first()).toHaveCSS('opacity', '0');
+    await expect(own.locator('.pencil')).toHaveCount(0); // spec 026
   }
 });

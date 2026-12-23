@@ -2,7 +2,7 @@ import { unlink } from 'node:fs/promises'
 import path from 'node:path'
 import { config } from '../../config/env.js'
 import { db } from '../../db/knex.js'
-import { AppError, validationError } from '../../lib/errors.js'
+import { AppError, validationError, videoInUseWarning } from '../../lib/errors.js'
 import {
   keepActiveOrganisations,
   normalizeDescription,
@@ -14,6 +14,7 @@ import {
 } from '../../lib/videoChoices.js'
 import * as videoStorage from '../../lib/videoStorage.js'
 import { makeThumbnail, probeVideo, VideoRejectedError } from '../../lib/videoVerification.js'
+import { organisationsUsingVideo } from '../adminVideos/videoUsage.js'
 import * as repo from './videoRepository.js'
 
 const NAME_MAX = 255
@@ -182,8 +183,8 @@ export async function getThumbnailKey(id, organisationId) {
 }
 
 /** A visible video owned by the organisation, else 404 (not visible) or 403 (someone else's). */
-async function findOwnVisible(id, organisationId) {
-  const row = await repo.findVisible(id, organisationId)
+async function findOwnVisible(id, organisationId, trx) {
+  const row = await repo.findVisible(id, organisationId, trx)
   if (!row) throw notFound()
   if (row.ownerOrganisationId !== organisationId) throw notOwner()
   return row
@@ -214,6 +215,24 @@ function collectErrors(checks) {
 const EDITABLE = ['name', 'description', 'visibility', 'accessOrganisationIds']
 
 const sameNames = (a, b) => a.length === b.length && a.every((name, i) => name === b[i])
+
+/**
+ * Refuses with 409 video_in_use_warning when organisations that lose access use the video in a course
+ * of their own, unless that many were confirmed (specs/026 FR-002, research R1). Nobody sees a video
+ * of a deleted organisation, so then nobody loses it.
+ */
+async function confirmRestriction(trx, row, accessBefore, after, acknowledged) {
+  if (row.visibility === 'private' || after.visibility === 'public' || row.ownerDeletedAt) return
+  const before = new Set(accessBefore.map((o) => o.id))
+  const keeps = new Set(after.accessIds ?? [])
+  let count = 0
+  for (const id of await organisationsUsingVideo(row.id, trx)) {
+    const sawIt = row.visibility === 'public' || before.has(id)
+    if (id !== row.ownerOrganisationId && sawIt && !keeps.has(id)) count++
+  }
+  const confirmed = Number.isInteger(acknowledged) ? acknowledged : 0
+  if (count > Math.max(confirmed, 0)) throw videoInUseWarning(count)
+}
 
 /**
  * The shared core of changing a video (FR-012a, FR-014 – FR-017), for the owner and for the
@@ -258,7 +277,13 @@ export async function applyVideoChanges(trx, row, body = {}) {
     if (results[key] !== old) changed[key] = { old, new: results[key] }
   }
 
-  const namesBefore = (await repo.listAccessOrganisations(row.id, trx)).map((o) => o.name)
+  const accessBefore = await repo.listAccessOrganisations(row.id, trx)
+  if (sent.includes('visibility') || sent.includes('accessOrganisationIds')) {
+    const after = visibility === 'selective' ? { visibility, accessIds: accessIds ?? accessBefore.map((o) => o.id) } : { visibility }
+    await confirmRestriction(trx, row, accessBefore, after, body.acknowledgedOrganisationCount)
+  }
+
+  const namesBefore = accessBefore.map((o) => o.name)
   if (Object.keys(updates).length > 0) await repo.updateVideoFields(trx, row.id, updates)
   if (visibility === 'selective') {
     if (accessIds) await repo.replaceAccess(trx, row.id, accessIds)
@@ -272,7 +297,6 @@ export async function applyVideoChanges(trx, row, body = {}) {
 
 /** Changes name, description and/or availability of an own video (specs/003 FR-012a). One transaction. */
 export async function updateVideo(id, organisationId, body = {}) {
-  const row = await findOwnVisible(id, organisationId)
-  await db.transaction((trx) => applyVideoChanges(trx, row, body))
+  await db.transaction(async (trx) => applyVideoChanges(trx, await findOwnVisible(id, organisationId, trx), body))
   return getVideoDetails(id, organisationId)
 }

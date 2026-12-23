@@ -88,10 +88,18 @@ describe('CourseAvailability', () => {
     expect(puts).toEqual([{ visibility: 'selective', accessOrganisationIds: [4, 5], acknowledgedVideoIds: [] }])
   })
 
-  it('asks first when someone loses access, also when the card was out of date', async () => {
-    mountIt({ visibility: 'selective' }, { get: () => jsonResponse(200, doc('public')) })
+  it('restricts without a question when nobody took the course over', async () => {
+    mountIt({ visibility: 'public' })
     await pick('private')
-    expect(find('restrict-question').text()).toContain('2 organisaties')
+    expect(find('restrict-question').exists()).toBe(false)
+    expect(puts).toHaveLength(1)
+    expect(wrapper.emitted('changed').at(-1)).toEqual(['private'])
+  })
+
+  it('asks first when a receiver loses access, also when the card was out of date', async () => {
+    mountIt({ visibility: 'selective' }, { get: () => jsonResponse(200, doc('public', { receivers: ORGS })) })
+    await pick('private')
+    expect(find('restrict-question').text()).toContain('2 organisaties hebben deze cursus overgenomen.')
     expect(puts).toEqual([])
     await click('restrict-cancel')
     expect(puts).toEqual([])

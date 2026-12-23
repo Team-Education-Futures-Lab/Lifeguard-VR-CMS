@@ -238,21 +238,23 @@ mislukt) en vergelijk venster, voortgang en meldingen.
 - **FR-012**: Bij Selectief MUST de gebruiker in dezelfde stap de organisaties kiezen, met de tekst dat de eigen
   organisatie toegang houdt.
 - **FR-013**: Elke stap MUST een rode prullenbak hebben die de video uit de lijst haalt en de volgende video toont.
-  Is er geen volgende video, dan MUST het venster sluiten. Het kruisje daarvoor MUST verdwijnen.
+  Is er geen volgende video, dan MUST het venster sluiten. Het kruisje in de stap MUST verdwijnen.
 - **FR-014**: Het venster sluiten of annuleren MUST gestarte uploads laten doorgaan en de overige video's niet toevoegen.
+  Dat gaat met het kruisje; er is geen knop "Annuleren". Eén video overslaan gaat met de prullenbak (gewijzigd door spec 026).
 
 **Uploadvoortgang**
 
 - **FR-015**: Het voortgangsvenster MUST opengaan zodra de gebruiker een upload toevoegt, op elke pagina van het CMS. Begint een
   wachtende upload later vanzelf, dan MUST een venster dat de gebruiker heeft gesloten dicht blijven.
 - **FR-016**: Het MUST open blijven tot de gebruiker het sluit, of tot 5 seconden nadat alle uploads zijn gelukt. Een
-  nieuwe upload in die 5 seconden MUST het aftellen stoppen.
+  nieuwe upload in die 5 seconden MUST het aftellen stoppen. Gelukte uploads MUST daarna in de geschiedenis van het tabblad
+  blijven, en een venster dat de gebruiker zelf opent, MUST NOT vanzelf sluiten (gewijzigd door spec 026).
 - **FR-017**: Zolang er een mislukte upload in staat, MUST NOT het voortgangsvenster vanzelf sluiten. Bij die upload MUST
   staan wat er misging en wat de gebruiker kan doen.
 - **FR-018**: Mislukt een upload terwijl het voortgangsvenster gesloten is, dan MUST het weer opengaan. De losse melding
   midden in het scherm MUST vervallen.
-- **FR-019**: Het voortgangsvenster sluiten MUST NOT een upload stoppen. De gebruiker MUST het weer kunnen openen zolang er
-  uploads in staan.
+- **FR-019**: Het voortgangsvenster sluiten MUST NOT een upload stoppen. De gebruiker MUST het weer kunnen openen, in de
+  videobibliotheek altijd (gewijzigd door spec 026).
 - **FR-020**: Het voortgangsvenster MUST NOT de knoppen en velden van het venster "Video toevoegen" bedekken.
 - **FR-021**: Wachten, bezig, opnieuw proberen, controleren, gelukt en mislukt MUST van elkaar te onderscheiden zijn.
   Annuleren, hervatten en de wachtrij MUST blijven werken zoals nu.
@@ -271,13 +273,13 @@ mislukt) en vergelijk venster, voortgang en meldingen.
 
 **Card: titel en beschrijving**
 
-- **FR-027**: Titel en beschrijving van een eigen video MUST op de card zelf aan te passen zijn. Het MUST zichtbaar zijn
-  dat dit kan, ook zonder aanwijzen met de muis.
+- **FR-027**: Titel en beschrijving van een eigen video MUST op de card zelf aan te passen zijn. Dat dit kan, MUST
+  te zien zijn bij aanwijzen en bij focus; er is geen potlood (gewijzigd door spec 026).
 - **FR-028**: Een wijziging MUST automatisch worden bewaard zodra de gebruiker het veld verlaat; bij de titel ook met
   Enter. Escape MUST de wijziging ongedaan maken zonder te bewaren.
 - **FR-029**: Na het bewaren MUST de card kort tonen dat het gelukt is. Mislukt het, dan MUST de card dat tonen tot de
   gebruiker het opnieuw probeert of annuleert, en MUST de ingetypte tekst blijven staan.
-- **FR-030**: Een lege titel MUST NOT worden bewaard; de vorige titel MUST terugkomen, met uitleg. De bestaande maximale
+- **FR-030**: Een lege titel MUST NOT worden bewaard; de vorige titel MUST terugkomen, zonder uitleg (gewijzigd door spec 026). De bestaande maximale
   lengtes van titel en beschrijving blijven gelden, met een melding bij overschrijden.
 - **FR-031**: Titel en beschrijving MUST buiten het aanpassen worden afgekapt met "…". Alle cards in een rij MUST even hoog
   zijn, ook zonder beschrijving en bij video's van andere organisaties.
@@ -297,8 +299,9 @@ mislukt) en vergelijk venster, voortgang en meldingen.
 - **FR-036**: Selectief kiezen MUST een lijst met organisaties openen, met de al gekozen organisaties aangevinkt en de
   tekst dat de eigen organisatie toegang houdt. De keuze MUST pas gelden na bevestigen met minstens één organisatie. Is de
   video al Selectief, dan MUST de lijst zo ook te bekijken en te wijzigen zijn.
-- **FR-037**: Verliest minstens één andere organisatie door de wijziging toegang, dan MUST eerst een bevestiging volgen
-  met het aantal organisaties. Verliest niemand toegang, dan MUST er geen bevestiging zijn.
+- **FR-037**: Verliest minstens één andere organisatie door de wijziging toegang, en gebruikt die de video in een
+  cursus, dan MUST eerst een bevestiging volgen met het aantal van die organisaties. Anders MUST er geen bevestiging zijn
+  (gewijzigd door spec 026).
 - **FR-038**: Waarschuwingen over beschikbaarheid MUST hooguit twee korte zinnen zijn, zonder vaktaal, en MUST opvallen met
   een waarschuwingskleur én een icoon.
 - **FR-039**: De namen Privé, Selectief en Publiek MUST overal in het CMS precies zo gebruikt worden, voor video's en voor
@@ -323,12 +326,14 @@ mislukt) en vergelijk venster, voortgang en meldingen.
 
 **Toegankelijkheid**
 
-- **FR-045**: Alles in deze feature MUST met alleen het toetsenbord te bedienen zijn, met zichtbare focus. Voor slepen
+- **FR-045**: Alles in deze feature MUST met alleen het toetsenbord te bedienen zijn, met zichtbare focus. Alleen na
+  Enter in een titel is die er bewust niet, tot de volgende toets (gewijzigd door spec 026). Voor slepen
   MUST de knop in het sleepvlak het alternatief zijn.
 - **FR-046**: Elk icoon zonder tekst MUST een tooltip en een toegankelijke naam hebben die de betekenis of actie noemt, bij
   een card met de naam van de video.
 - **FR-047**: Na elke stap, keuze of bevestiging MUST de focus op een logische plek staan: bij een nieuwe stap in die stap,
-  na sluiten op het element dat het opende, en na verwijderen op een card in de buurt.
+  na sluiten op het element dat het opende, en na verwijderen op een card in de buurt. Na Enter in een titel staat de
+  focus op die titel, zonder markering tot de volgende toets (gewijzigd door spec 026).
 - **FR-048**: Een nieuwe stap, bewaard, mislukt en geweigerd MUST ook door een schermlezer worden gemeld, zonder elk
   procent voortgang voor te lezen.
 - **FR-049**: Beschikbaarheid, fouten en voortgang MUST NOT alleen aan kleur te herkennen zijn.

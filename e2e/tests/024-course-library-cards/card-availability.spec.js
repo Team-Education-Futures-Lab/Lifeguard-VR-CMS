@@ -29,20 +29,20 @@ test('Privé, Publiek, Selectief en weer Privé, zonder de bibliotheek te verlat
   await expect(availability(page, name)).toHaveText('Publiek');
   expect(await visibleTo(apiB)).toContain(name);
 
-  // Selectief met B: C verliest de toegang, dus eerst een bevestiging. Annuleren verandert niets.
+  // Selectief met B: C verliest de toegang, maar gebruikt de cursus niet, dus geen vraag (spec 026, FR-054).
+  await addReference(apiB, course.id);
   await pickOnCard(page, name, 'selective');
   const dialog = page.getByRole('dialog', { name: 'Organisaties kiezen' });
   await expect(dialog).toContainText('Jouw organisatie houdt altijd toegang.');
   await expect(dialog.locator('[data-test="availability-save"]')).toBeDisabled();
   await dialog.getByLabel(b.name, { exact: true }).check();
   await dialog.locator('[data-test="availability-save"]').click();
-  await dialog.locator('[data-test="restrict-confirm"]').click();
   await expect(availability(page, name)).toHaveText('Selectief');
-  expect(await visibleTo(apiB)).toContain(name);
   expect(await visibleTo(apiC)).not.toContain(name);
 
+  // B heeft hem overgenomen, dus nu wel. Annuleren verandert niets.
   await pickOnCard(page, name, 'private');
-  await expect(page.locator('[data-test="restrict-question"]')).toBeVisible();
+  await expect(page.locator('[data-test="restrict-question"]')).toContainText('1 organisatie heeft deze cursus overgenomen.');
   await page.locator('[data-test="restrict-cancel"]').click();
   await expect(availability(page, name)).toHaveText('Selectief');
   expect(await visibleTo(apiB)).toContain(name);

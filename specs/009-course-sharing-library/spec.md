@@ -192,10 +192,10 @@ na bevestiging ziet C hem niet meer en B wel, en versienummer en publicatiedatum
 2. **Given** de eigenaar maakt de beschikbaarheid ruimer, **When** hij opslaat, **Then** geldt de
    nieuwe beschikbaarheid direct, met eerst de waarschuwing van User Story 3 als de live versie
    video's bevat die niet algemeen beschikbaar zijn.
-3. **Given** de eigenaar maakt de beschikbaarheid beperkter, **When** daardoor organisaties de
-   cursus niet meer zien, **Then** vraagt het systeem eerst "<aantal> organisaties kunnen deze
-   cursus daarna niet meer zien in de cursusbibliotheek." (bij één: "1 organisatie kan …"), met
-   "Wijzigen" en "Annuleren", zoals bij video's (feature 003, FR-017a).
+3. **Given** de eigenaar maakt de beschikbaarheid beperkter, **When** daardoor organisaties die de
+   cursus hebben overgenomen de toegang verliezen, **Then** vraagt het systeem eerst om bevestiging
+   met het aantal, met "Wijzigen" en "Annuleren"; anders komt er geen vraag (gewijzigd door spec 026,
+   FR-054).
 4. **Given** een wijziging van de beschikbaarheid, **When** die is opgeslagen, **Then** blijven
    versienummer, publicatiedatum en de status van de cursus (feature 006, FR-018) gelijk, en
    verandert er niets voor de Quests van de eigen organisatie.
@@ -302,11 +302,12 @@ staat hij er weer. Verwijderen: hij staat er niet meer in en is ook niet meer op
   via "Beschikbaarheid wijzigen" in het publicatiemenu, zonder opnieuw te publiceren. Versienummer,
   publicatiedatum en status (feature 006, FR-018) MUST daarbij gelijk blijven. Bij een cursus zonder
   live versie MUST deze actie niet in het menu staan.
-- **FR-007**: Verliezen een of meer organisaties door een wijziging hun toegang, dan MUST het
-  systeem eerst om bevestiging vragen met het aantal: "<aantal> organisaties kunnen deze cursus
-  daarna niet meer zien in de cursusbibliotheek." (bij één: "1 organisatie kan deze cursus daarna
-  niet meer zien in de cursusbibliotheek."), met "Wijzigen" en "Annuleren". Bij annuleren MUST
-  niets veranderen.
+- **FR-007** *(gewijzigd door spec 026, FR-054)*: Verliezen een of meer organisaties die de cursus
+  hebben overgenomen door een wijziging hun toegang, dan MUST het systeem eerst om bevestiging vragen
+  met het aantal: "1 organisatie heeft deze cursus overgenomen. Die houdt de huidige versie, maar
+  krijgt geen nieuwe versies meer.", met "Wijzigen" en "Annuleren". Bij annuleren MUST niets
+  veranderen. Verliest alleen een organisatie zonder overgenomen versie de toegang, dan MUST er geen
+  vraag komen.
 - **FR-008**: Alleen de eigenaar van een cursus MUST de beschikbaarheid kunnen kiezen of wijzigen;
   elke poging van een andere organisatie MUST geweigerd worden alsof de cursus niet bestaat,
   ongeacht hoe het verzoek is samengesteld.

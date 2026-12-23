@@ -5,21 +5,52 @@ zodra het wordt opgepakt.
 
 ## Handmatige controles van de UI-specs 021 tot en met 025
 
-De automatische tests van deze vijf specs slagen, maar niemand heeft de handmatige controles helemaal zelf met de hand
-doorlopen. Alles staat in één ronde in [handmatige-controle-ui-specs.md](handmatige-controle-ui-specs.md), vóór de merge naar
-`main`. Vink daarna hier per spec af; wat overblijft, blijft hier staan.
+Deel 1 tot en met 6 van [handmatige-controle-ui-specs.md](handmatige-controle-ui-specs.md) zijn doorlopen (stand 2026-12-23). De nummers
+hieronder (zoals 5.21) verwijzen daarnaar; `021-16` is controle 16 uit de quickstart van spec 021. Wat niet klopte, wordt opgelost in
+spec 026 en spec 027. De controles met alleen het toetsenbord en op andere schermbreedtes zijn niet met de hand gedaan.
 
-- [ ] **Spec 021, publiceerknop, titelmenu en terugknop**: [quickstart](../specs/021-publish-title-menu/quickstart.md),
-  controle 1–17.
-- [ ] **Spec 022, sidebar en blokken van de editor**: [quickstart](../specs/022-editor-sidebar-blocks/quickstart.md), controle
-  1–19. Let extra op 4 (de oude feedback in de klassikale les) en 17 (uploaden met alleen het toetsenbord): die zijn ook nog
-  niet automatisch in de browser nagelopen.
-- [ ] **Spec 023, videobibliotheek**: [quickstart](../specs/023-video-library-cards/quickstart.md), controle 1–25. Nog helemaal
-  niet gedaan: Firefox, met de hand slepen en 24 (schermlezer).
-- [ ] **Spec 024, cursusbibliotheek**: [quickstart](../specs/024-course-library-cards/quickstart.md), controle 1–19. Nog
-  helemaal niet gedaan: 18 (schermlezer).
-- [ ] **Spec 025, kleine verbeteringen en de bovenbalk**: [quickstart](../specs/025-usability-improvements/quickstart.md),
-  controle 1–21. Nog helemaal niet gedaan: 7 (de QR-code scannen met een echte Quest 3).
+- [ ] **Spec 021, publiceerknop, titelmenu en terugknop** ([quickstart](../specs/021-publish-title-menu/quickstart.md))
+  - Gedaan: alles uit deel 5 en 6, behalve wat hieronder staat.
+  - Open voor spec 027: 5.21, 5.25 en 6.10.
+  - Niet gedaan: alleen het toetsenbord (`021-17`) en een korte en een lange titel op 1024 en 1920 px (`021-16`).
+- [ ] **Spec 022, sidebar en blokken van de editor** ([quickstart](../specs/022-editor-sidebar-blocks/quickstart.md))
+  - Gedaan: alles uit deel 5.
+  - Open: 9.5, oude feedback in de klassikale les (`022-4`).
+  - Niet gedaan: alleen het toetsenbord (`022-17`), een rode en een groene huisstijl (`022-18`) en 1024 px met een lopende upload
+    (`022-19`). Alleen automatisch getest: een upload die de server weigert (`022-12`).
+- [ ] **Spec 023, videobibliotheek** ([quickstart](../specs/023-video-library-cards/quickstart.md))
+  - Gedaan: alles uit deel 4 en 5, behalve wat hieronder staat.
+  - Wacht op goedkeuring van spec 026: 4.8, 4.10, 4.11, 4.13, 4.15, 4.16 en 6.18, en de gewijzigde tekst van 4.17.
+  - Open: 9.2, schermlezer (`023-24`), en 9.4, slepen in Firefox en Edge.
+  - Niet gedaan: alleen het toetsenbord (`023-23`) en 1024 en 800 px (`023-25`). Alleen automatisch getest: `023-9` en `023-10`.
+- [ ] **Spec 024, cursusbibliotheek** ([quickstart](../specs/024-course-library-cards/quickstart.md))
+  - Gedaan: alles uit deel 6, behalve wat hieronder staat.
+  - Open voor spec 027: 6.11. Open: 9.3, schermlezer (`024-18`).
+  - Niet gedaan: alleen het toetsenbord (`024-17`) en 1280, 901 en 375 px (`024-19`).
+- [ ] **Spec 025, kleine verbeteringen en de bovenbalk** ([quickstart](../specs/025-usability-improvements/quickstart.md))
+  - Gedaan: alles uit deel 1, 2, 3 en 5, ook het wachtwoordveld met alleen het toetsenbord (2.3).
+  - Vervallen: 3.7. Niet van toepassing: 5.4. Nog te bevestigen: de gewijzigde tekst van 2.5 en 6.15 (spec 026).
+  - Open: 9.1, de QR-code scannen met een echte Quest 3 (`025-7`).
+- [ ] **Deel 9, met extra spullen**: 9.1 (Quest 3), 9.2 en 9.3 (schermlezer), 9.4 (Firefox en Edge) en 9.5 (oude cursus met
+  feedback).
+
+## Verbeteringen na de handmatige controle, deel 1 — in opbouw (spec 026)
+
+In opbouw met spec 026 (`specs/026-manual-check-improvements`): inlogschermen die stilstaan, vaste herstelknoppen bij "Huisstijl", een
+uploadgeschiedenis, een fout bestand overslaan, teksten op de kaart zonder potlood, alleen nog een waarschuwing als een ander de
+video of cursus echt gebruikt, en video's wijzigen op de kaart bij de beheerder. Eerste feedbackronde verwerkt. Wacht op feedback van de gebruiker en de hele
+testsuite.
+
+## Verbeteringen na de handmatige controle, deel 2 (spec 027)
+
+Nog te beschrijven: de cursuseditor en de cursusbibliotheek (5.21, 5.25, 6.10 en 6.11).
+
+## Organisatiecode en wachtwoord meteen naar de organisatie mailen (misschien)
+
+Idee van 2026-12-23. Nu geeft de beheerder de organisatiecode en het wachtwoord zelf door. Eerst uit te zoeken:
+
+- Er is geen e-mailadres per organisatie, en het CMS kan geen mail versturen.
+- Een link om zelf een wachtwoord in te stellen is veiliger dan een wachtwoord in een mail.
 
 ## Kleine verbeteringen na de gebruikerstest — gebouwd (spec 025)
 
@@ -182,9 +213,6 @@ meenemen.
 - **Waarschuwing bij delen van beperkte video's** (handmatige test 009, scenario 4): "Video's die niet
   Publiek zijn" (`frontend/src/components/SharedVideosWarningDialog.vue`) heeft veel
   tekst.
-- **Beperk-bevestiging met overgenomen cursussen** (handmatige test 010, scenario 12): de zin "1
-  daarvan heeft deze cursus overgenomen en houdt haar huidige versie." kan beter verwoord worden
-  (`losingReceiversSentence` in `frontend/src/lib/courseReference.js`).
 - **Bevestiging "Hele cursus verwijderen?" bij een cursus met ontvangers** (handmatige test 010, scenario
   16): veel tekst. De zinnen over de VR-brillen, de cursusbibliotheek en de organisaties die de cursus
   hebben overgenomen worden achter elkaar gezet (`deleteConfirmation` in
@@ -501,7 +529,8 @@ Gebouwd op 2026-12-04 binnen spec 014 (contracts/ui.md en api.md bijgewerkt): kn
 "Verwijderen" rechts op de kaart; "(gepubliceerd)", "(concept)" of "(<p> gepubliceerd)" achter het
 aantal cursussen en een label "Gepubliceerd" of "Concept" per cursus in het venster. Een cursus telt
 als gepubliceerd als de video in de live versie of in een overgenomen versie staat. Het logboek is
-tot 1440 px breed en alleen de details lopen door.
+tot 1440 px breed en alleen de details lopen door. Met spec 026 vervalt "Wijzigen": de beheerder wijzigt op
+dezelfde kaart als in de videobibliotheek.
 
 ## Beschikbaarheid wijzigen door de beheerder bespreken
 

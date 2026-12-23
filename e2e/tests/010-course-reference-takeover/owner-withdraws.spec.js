@@ -29,8 +29,8 @@ test('US4: ontvangers houden hun versie als de eigenaar intrekt', async ({ brows
   const availability = owner.getByRole('dialog', { name: 'Organisaties kiezen' });
   await availability.getByLabel(b.name, { exact: true }).check();
   await availability.locator('[data-test="availability-save"]').click();
-  await expect(availability.locator('[data-test="restrict-receivers"]')).toHaveText(
-    '1 daarvan heeft deze cursus overgenomen en houdt haar huidige versie.',
+  await expect(availability.locator('[data-test="restrict-question"]')).toHaveText(
+    '1 organisatie heeft deze cursus overgenomen. Die houdt de huidige versie, maar krijgt geen nieuwe versies meer.',
   );
   await availability.locator('[data-test="restrict-confirm"]').click();
   await expect(owner.getByText('Beschikbaarheid opgeslagen')).toBeVisible();

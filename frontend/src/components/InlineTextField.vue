@@ -3,10 +3,13 @@
 // card). It is cut off to two lines; a click shows the whole text in a field on top of the card, so
 // nothing moves. Leaving the field saves, Escape does not. It knows nothing of videos: the parent
 // gives `save(text)`. A text that cannot be changed opens the same way, only to read it.
+// No pencil: the background on hover and the focus line are enough (specs/026 FR-008).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { createAutosave } from '../lib/autosave'
+import { isOffline } from '../lib/connection'
 import { limitCharacters } from '../lib/textLength'
 import { toast } from '../lib/ui'
+import { unmark } from '../lib/unmarked'
 import Icon from './Icon.vue'
 
 const props = defineProps({
@@ -22,8 +25,7 @@ const props = defineProps({
   multiline: { type: Boolean, default: false },
   readonly: { type: Boolean, default: false },
   placeholder: { type: String, default: '' },
-  // Looks like plain text: the pencil is only there on hover and focus, and takes no room. That it is
-  // saved is only said to a screen reader; a failure is always shown.
+  // That it is saved is only said to a screen reader; a failure is always shown.
   quiet: { type: Boolean, default: false },
 })
 // true when the field opens, false when it closes.
@@ -31,6 +33,7 @@ const emit = defineEmits(['editing'])
 
 const NOUN = { name: 'naam', description: 'beschrijving' }
 const FAILED = 'Niet opgeslagen. Probeer het opnieuw.'
+const FAILED_OFFLINE = 'Niet opgeslagen: er is geen internetverbinding. Probeer het opnieuw als je weer verbinding hebt.'
 const SAVED_MS = 2000
 const MESSAGE_MS = 8000
 
@@ -57,6 +60,7 @@ const clean = (text) => (props.multiline ? text.replace(/\r\n?/g, '\n') : text.r
 
 let unmounted = false
 let lastError = null
+const offline = ref(false) // at the moment the last save failed
 const autosave = createAutosave({
   isDirty: () => pending.value !== null,
   async save() {
@@ -65,6 +69,7 @@ const autosave = createAutosave({
       await props.save(text)
     } catch (error) {
       lastError = error
+      offline.value = isOffline(error)
       throw error
     }
     if (pending.value === text) pending.value = null
@@ -81,7 +86,9 @@ function onFailed() {
   pending.value = null
   if (unmounted) {
     // 401 and 404 have a message of their own.
-    if (![401, 404].includes(lastError?.status)) toast(`${props.label}: niet opgeslagen. Probeer het opnieuw.`)
+    if (![401, 404].includes(lastError?.status)) {
+      toast(`${props.label}: ${offline.value ? 'niet opgeslagen, want er is geen internetverbinding.' : 'niet opgeslagen. Probeer het opnieuw.'}`)
+    }
     return
   }
   state.value = 'failed'
@@ -139,6 +146,8 @@ function commit({ focus = false } = {}) {
   close({ focus })
   if (text === clean(shown.value)) return
   if (props.required && !text) {
+    // The old name is back, and that is all there is to see (specs/026 FR-012).
+    if (props.field === 'name') return
     message.value = `Vul een ${NOUN[props.field]} in. De oude ${NOUN[props.field]} is teruggezet.`
     later(MESSAGE_MS, () => !editing.value && (message.value = ''))
     return
@@ -163,6 +172,7 @@ function onEnter(event) {
   if (props.multiline || event.isComposing) return
   event.preventDefault()
   commit({ focus: true })
+  unmark()
 }
 function onEscape(event) {
   if (event.isComposing || !(editing.value || expanded.value)) return
@@ -210,7 +220,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="root" class="inline-text" :class="[field, { quiet }]" @focusout="onFocusOut" @keydown.esc="onEscape">
+  <div ref="root" class="inline-text" :class="field" @focusout="onFocusOut" @keydown.esc="onEscape">
     <template v-if="readonly">
       <button v-if="cutOff" type="button" class="opener" title="Hele tekst tonen" :aria-expanded="expanded" data-test="show-full" @click="expanded = !expanded">
         <span ref="text" class="text" :data-test="field">{{ value }}</span>
@@ -228,10 +238,10 @@ onBeforeUnmount(() => {
         :aria-describedby="multiline && shown ? `${id}-text` : undefined"
         :title="`${label} aanpassen`"
         :data-test="`edit-${field}`"
+        @keydown.enter="$event.repeat && $event.preventDefault()"
         @click="edit"
       >
         <span :id="`${id}-text`" class="text" :class="{ empty: !shown }" :data-test="field">{{ shown || placeholder }}</span>
-        <Icon class="pencil" name="pencil" :size="14" />
       </button>
       <div v-if="editing" class="over" data-test="editor">
         <textarea
@@ -248,7 +258,7 @@ onBeforeUnmount(() => {
           @keydown.enter="onEnter"
         ></textarea>
         <div v-if="state === 'failed'" class="failed">
-          <p :id="`${id}-problem`" class="problem" role="alert" data-test="save-error"><Icon name="alert" :size="14" />{{ FAILED }}</p>
+          <p :id="`${id}-problem`" class="problem" role="alert" data-test="save-error"><Icon name="alert" :size="14" />{{ offline ? FAILED_OFFLINE : FAILED }}</p>
           <button type="button" class="btn btn-sm" data-test="save-retry" @click="commit({ focus: true })">Opnieuw proberen</button>
           <button type="button" class="btn btn-sm btn-ghost" data-test="save-cancel" @click="cancel()">Annuleren</button>
         </div>
@@ -269,8 +279,10 @@ onBeforeUnmount(() => {
 .name { font-size: 0.9rem; font-weight: 500; }
 .description { font-size: 0.82rem; }
 .opener { display: block; position: relative; width: 100%; max-height: 100%; padding: 0; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; line-height: inherit; text-align: left; cursor: pointer; }
-.editable { padding-right: 22px; cursor: text; }
+.editable { cursor: text; }
 .opener:hover { background: var(--surface-2); }
+/* After Enter nothing is marked (specs/026 research R4). */
+:root[data-unmarked] .opener { background: none; outline: none; }
 .text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -281,11 +293,6 @@ onBeforeUnmount(() => {
 }
 .description .text, .description .full { white-space: pre-line; }
 .empty { color: var(--muted); }
-.pencil { position: absolute; top: 2px; right: 3px; color: var(--muted); }
-.opener:hover .pencil { color: var(--brand-text); }
-.quiet .editable { padding-right: 0; }
-.quiet .pencil { padding: 2px; box-sizing: content-box; border-radius: 4px; background: var(--surface-2); opacity: 0; }
-.quiet .opener:hover .pencil, .quiet .opener:focus-visible .pencil { opacity: 1; }
 /* On top of the card: the cards keep their height. */
 .over {
   position: absolute;

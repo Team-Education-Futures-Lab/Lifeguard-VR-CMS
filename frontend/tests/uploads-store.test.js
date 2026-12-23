@@ -171,14 +171,32 @@ describe('uploads store: what the progress window needs (specs/023 data-model.md
     expect(store.failedCount).toBe(3)
   })
 
-  it('clearDone takes only the uploads that succeeded away', async () => {
+  it('keeps what succeeded, without counting it in the progress (specs/026 FR-022, FR-025)', async () => {
     const store = useUploads()
+    await store.addFiles([fakeFile('a.mp4', 100), fakeFile('b.mp4', 100)])
+    await flushPromises()
+    instances[0].options.onSuccess(successPayload({ id: 1 }))
+    await flushPromises()
+    expect(states(store)).toEqual([['a', 'done'], ['b', 'uploading']])
+    expect(store.overallProgress).toBe(0)
+    instances[1].options.onSuccess(successPayload({ id: 2 }))
+    await flushPromises()
+    expect(store.hasActive).toBe(false)
+    expect(store.overallProgress).toBe(0)
+  })
+
+  it('is of one organisation: another one never sees the list (specs/026 FR-022)', async () => {
+    const store = useUploads()
+    store.claim(3)
     await store.addFiles([fakeFile('a.mp4'), fakeFile('b.mp4')])
     await flushPromises()
     instances[0].options.onSuccess(successPayload({ id: 1 }))
     await flushPromises()
-    store.clearDone()
-    expect(states(store)).toEqual([['b', 'uploading']])
+    store.claim(3) // logged in again after the session expired
+    expect(states(store)).toEqual([['a', 'done'], ['b', 'uploading']])
+    store.claim(4)
+    expect(store.items).toEqual([])
+    expect(instances[1].aborted).toEqual({ shouldTerminate: false })
   })
 })
 

@@ -101,6 +101,12 @@ function submit() {
   next()
 }
 
+// The bin skips one video, the cross closes the window; what was started goes on (specs/026
+// contracts/ui.md § 3). The second click of a double click would take out the next video unseen.
+const onRemove = (event) => event.detail <= 1 && next()
+// Nor does it take the focus from the next video: that step has another height, so it lands anywhere.
+const onSecondPress = (e) => e.detail > 1 && !e.target.closest('input, textarea') && e.preventDefault()
+
 // A double click, or Enter held down, would start the next video unseen.
 const onUploadClick = (e) => e.detail > 1 && e.preventDefault()
 const onEnter = (e) => e.repeat && e.target.tagName !== 'TEXTAREA' && e.preventDefault()
@@ -110,7 +116,7 @@ const onEnter = (e) => e.repeat && e.target.tagName !== 'TEXTAREA' && e.preventD
   <Modal title="Video toevoegen" width="640px" @close="emit('close')">
     <p class="sr-only" role="status" data-test="step-status">{{ announcement }}</p>
     <UploadRefusals />
-    <form id="upload-dialog-form" ref="form" class="step" @submit.prevent="submit" @keydown.enter="onEnter">
+    <form id="upload-dialog-form" ref="form" class="step" @submit.prevent="submit" @keydown.enter="onEnter" @mousedown="onSecondPress">
       <div v-if="entry" :key="entry.key" class="entry" :class="{ invalid }" data-test="entry">
         <div class="entry-head">
           <span v-if="step" class="counter" data-test="step">{{ step }}</span>
@@ -120,7 +126,7 @@ const onEnter = (e) => e.repeat && e.target.tagName !== 'TEXTAREA' && e.preventD
             :aria-label="`${entry.file.name} uit de lijst halen`"
             title="Uit de lijst halen"
             data-test="remove-entry"
-            @click="next"
+            @click="onRemove"
           >
             <Icon name="trash" :size="18" />
           </button>
@@ -165,8 +171,6 @@ const onEnter = (e) => e.repeat && e.target.tagName !== 'TEXTAREA' && e.preventD
               v-if="entry.availability.visibility === 'selective'"
               v-model="entry.availability"
               :organisations="organisations"
-              organisations-only
-              :id-prefix="`upload-${entry.key}`"
             />
           </div>
 
@@ -175,8 +179,6 @@ const onEnter = (e) => e.repeat && e.target.tagName !== 'TEXTAREA' && e.preventD
       </div>
     </form>
     <template #foot>
-      <!-- Uploads that were started go on, so nothing is cancelled then. -->
-      <button type="button" class="btn btn-ghost" data-test="upload-cancel" @click="emit('close')">{{ started > 0 ? 'Sluiten' : 'Annuleren' }}</button>
       <button
         type="submit"
         form="upload-dialog-form"

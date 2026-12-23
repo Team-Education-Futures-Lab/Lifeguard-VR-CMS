@@ -27,18 +27,14 @@ const confirmPublish = async (wrapper) => {
 const warning = { error: { code: 'shared_videos_warning', message: "Deze cursus bevat video's die niet Publiek zijn.", videos: [{ id: 7, name: 'Eigen video' }, { id: 9, name: 'Van B' }] } }
 
 describe('AvailabilityPicker', () => {
-  it('speaks of a course in the course library with subject "course", and of a video otherwise', () => {
-    const value = { visibility: 'private', accessOrganisationIds: [] }
-    const course = mount(AvailabilityPicker, { props: { modelValue: value, idPrefix: 'c', subject: 'course', organisations: [{ id: 5, name: 'Zwembad B' }] } })
-    expect(course.text()).toContain('Alle organisaties zien deze cursus in de cursusbibliotheek.')
-    expect(course.text()).toContain('Alleen jouw organisatie ziet deze cursus.')
-    expect(course.text()).toContain('Jouw eigen organisatie en de organisaties die je kiest. Jouw organisatie houdt altijd toegang.')
-    const video = mount(AvailabilityPicker, { props: { modelValue: value, idPrefix: 'v' } })
-    expect(video.text()).toContain('Alle organisaties kunnen deze video zien.')
-    // The same names everywhere (specs/023 FR-039).
-    const names = (w) => w.findAll('.option-label').map((l) => l.text())
-    expect(names(course)).toEqual(['Publiek', 'Selectief', 'Privé'])
-    expect(names(video)).toEqual(['Publiek', 'Selectief', 'Privé'])
+  it.each([
+    ['course', 'Jouw eigen organisatie en de organisaties die je kiest. Jouw organisatie houdt altijd toegang.'],
+    ['video', 'De organisaties die je kiest. Jouw eigen organisatie houdt altijd toegang.'],
+    ['adminVideo', 'Alleen de eigenaar en de organisaties die je kiest.'],
+  ])('says who keeps access to a %s', (subject, hint) => {
+    const modelValue = { visibility: 'selective', accessOrganisationIds: [5] }
+    const wrapper = mount(AvailabilityPicker, { props: { modelValue, subject, organisations: [{ id: 5, name: 'Zwembad B' }] } })
+    expect(wrapper.get('.hint').text()).toBe(hint)
   })
 })
 
@@ -92,16 +88,15 @@ describe('"Beschikbaarheid wijzigen" (US4)', () => {
     expect(calls.filter((c) => c.action === 'availability')).toHaveLength(1)
   })
 
-  it('asks before restricting, saves, and keeps the status', async () => {
+  it('restricts without a question when nobody took the course over, and keeps the status', async () => {
     const saved = { ...live({ visibility: 'selective', accessOrganisations: [{ id: 5, name: 'Zwembad B' }] }) }
     const { wrapper, calls } = await mountCourseEditor(live(PUBLIC), { availability: () => jsonResponse(200, saved) })
     await pickAvailability(wrapper, 'selective')
     const box = () => wrapper.get('[data-test="availability-dialog"]')
     await box().get('[data-test="organisation-5"]').setValue(true)
     await wrapper.get('[data-test="availability-save"]').trigger('click')
-    expect(wrapper.get('[data-test="restrict-question"]').text()).toBe('2 organisaties kunnen deze cursus daarna niet meer zien in de cursusbibliotheek.')
-    await wrapper.get('[data-test="restrict-confirm"]').trigger('click')
     await flushPromises()
+    expect(wrapper.find('[data-test="restrict-question"]').exists()).toBe(false)
     expect(calls.find((c) => c.action === 'availability').body).toEqual({ visibility: 'selective', accessOrganisationIds: [5], acknowledgedVideoIds: [] })
     expect(wrapper.find('[data-test="availability-dialog"]').exists()).toBe(false)
     expect(ui.toasts.map((t) => t.message)).toContain('Beschikbaarheid opgeslagen')
@@ -163,12 +158,19 @@ describe('receivers of a taken-over course', () => {
     expect(wrapper.get('[data-test="unpublish-receivers"]').text()).toBe('2 organisaties hebben deze cursus overgenomen en houden hun huidige versie.')
   })
 
-  it('are counted in the restrict confirmation, only those that lose access', async () => {
+  it('are the reason to ask before restricting, only those that lose access', async () => {
     const { wrapper } = await mountCourseEditor(withReceivers(PUBLIC))
     await pickAvailability(wrapper, 'selective')
     const box = () => wrapper.get('[data-test="availability-dialog"]')
     await box().get('[data-test="organisation-5"]').setValue(true)
     await wrapper.get('[data-test="availability-save"]').trigger('click')
-    expect(wrapper.get('[data-test="restrict-receivers"]').text()).toBe('1 daarvan heeft deze cursus overgenomen en houdt haar huidige versie.')
+    expect(wrapper.get('[data-test="restrict-question"]').text()).toBe('1 organisatie heeft deze cursus overgenomen. Die houdt de huidige versie, maar krijgt geen nieuwe versies meer.')
+  })
+
+  it('are asked from the server, so one that came after opening the editor counts too', async () => {
+    const { wrapper, calls } = await mountCourseEditor(live(PUBLIC), { GET: () => jsonResponse(200, withReceivers(PUBLIC)) })
+    await pickAvailability(wrapper, 'private')
+    expect(wrapper.get('[data-test="restrict-question"]').text()).toContain('2 organisaties hebben deze cursus overgenomen.')
+    expect(calls.filter((c) => c.action === 'availability')).toEqual([])
   })
 })

@@ -5,7 +5,7 @@
 // contracts/ui.md, specs/009 and specs/020 contracts/ui.md).
 import { ref, computed, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
-import { changeCourseAvailability, publishCourse, saveCourse, saveCourseDetails, unpublishCourse } from '../api/courses'
+import { changeCourseAvailability, getCourse, publishCourse, saveCourse, saveCourseDetails, unpublishCourse } from '../api/courses'
 import { listOtherOrganisations } from '../api/videos'
 import { toEditor } from '../lib/courseMapping'
 import { confirmAndDeleteCourse } from '../lib/courseDelete'
@@ -87,6 +87,15 @@ async function loadOrganisations() {
     return false
   }
 }
+/** Who took the course over at this moment: that decides whether restricting it asks something. */
+async function loadReceivers() {
+  try {
+    ed.receivers = (await getCourse(props.doc.id)).receivers ?? []
+    return true
+  } catch {
+    return false
+  }
+}
 // The setting chosen in one of the two availability buttons (specs/020 FR-016, specs/021 FR-018).
 const availabilityTo = ref('private')
 let choosing = false
@@ -97,10 +106,11 @@ async function pickAvailability(visibility) {
   if (visibility !== 'selective' && visibility === ed.availability.visibility) return
   choosing = true
   fromMenu = ed.detailsOpen
-  const loaded = await loadOrganisations()
+  const restricts = visibility !== 'public' && Boolean(live.value)
+  const loaded = await Promise.all([loadOrganisations(), restricts ? loadReceivers() : true])
   choosing = false
   // Without the organisations there is nothing to choose from, and no way to tell who loses the course.
-  if (!loaded && (visibility === 'selective' || (visibility === 'private' && live.value))) {
+  if (loaded.includes(false) && (visibility === 'selective' || restricts)) {
     toast('Opslaan is niet gelukt. Probeer het opnieuw.')
     return
   }

@@ -48,12 +48,11 @@ export function receiversSentence(count) {
     : `${count} organisaties hebben deze cursus overgenomen en houden hun huidige versie.`
 }
 
-/** In the restrict confirmation: the receivers that lose access (FR-019); '' for none. */
-export function losingReceiversSentence(count) {
-  if (!count) return ''
+/** The question before restricting: the receivers that lose access (FR-019, specs/026 FR-054). */
+export function losingReceiversQuestion(count) {
   return count === 1
-    ? '1 daarvan heeft deze cursus overgenomen en houdt haar huidige versie.'
-    : `${count} daarvan hebben deze cursus overgenomen en houden hun huidige versie.`
+    ? '1 organisatie heeft deze cursus overgenomen. Die houdt de huidige versie, maar krijgt geen nieuwe versies meer.'
+    : `${count} organisaties hebben deze cursus overgenomen. Die houden hun huidige versie, maar krijgen geen nieuwe versies meer.`
 }
 
 /** "Aanpassen" (specs/011, short since specs/024 FR-009): the confirmDialog options. */

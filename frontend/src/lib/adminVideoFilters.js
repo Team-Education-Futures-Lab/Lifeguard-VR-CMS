@@ -1,6 +1,5 @@
 // Search, filter and sort of the administrator's video overview, in the browser on the full list
 // (specs/014 contracts/ui.md § Zoeken, FR-005, FR-006, FR-020). Pure functions, easy to test.
-import { availabilityStatus } from './availability'
 import { normalizeForSearch } from './videoLibrary'
 
 export const SORT_OPTIONS = [
@@ -95,14 +94,6 @@ export function usageText(count, published = null) {
   if (published === 0) return `${courses} (concept)`
   if (published === count) return `${courses} (gepubliceerd)`
   return `${courses} (${published} gepubliceerd)`
-}
-
-/** The availability in the list (contracts/ui.md § Lijst). */
-export function availabilityText(video) {
-  const { label } = availabilityStatus(video.visibility)
-  if (video.visibility !== 'selective') return label
-  const n = video.accessOrganisations.length
-  return `${label} (${n} ${n === 1 ? 'organisatie' : 'organisaties'})`
 }
 
 /** The confirmation text before the administrator deletes a video (FR-010, contracts/ui.md § Verwijderen). */

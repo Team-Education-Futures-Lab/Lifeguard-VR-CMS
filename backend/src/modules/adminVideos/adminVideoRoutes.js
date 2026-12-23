@@ -26,8 +26,9 @@ adminVideoRoutes.get('/:id', async (req, res) => {
 // Only the fields an owner may change are read (FR-014); owner, type and deletion never come from the request.
 adminVideoRoutes.patch('/:id', async (req, res) => {
   const id = videoId(req)
-  const { name, description, visibility, accessOrganisationIds } = req.body ?? {}
-  res.json(await service.updateAdminVideo(id, { name, description, visibility, accessOrganisationIds }, req.auth.administratorId))
+  const { name, description, visibility, accessOrganisationIds, acknowledgedOrganisationCount } = req.body ?? {}
+  const changes = { name, description, visibility, accessOrganisationIds, acknowledgedOrganisationCount }
+  res.json(await service.updateAdminVideo(id, changes, req.auth.administratorId))
 })
 
 adminVideoRoutes.delete('/:id', async (req, res) => {

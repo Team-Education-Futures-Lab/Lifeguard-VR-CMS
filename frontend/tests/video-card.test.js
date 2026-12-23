@@ -100,13 +100,17 @@ describe('changing the availability', () => {
     expect(messages()).toEqual(['Beschikbaarheid opgeslagen'])
   })
 
-  it('warns with what the server says, not with an old card', async () => {
+  it('asks only when the server says that others use the video', async () => {
     vi.mocked(getVideo).mockResolvedValue({ ...OWN, visibility: 'public' })
+    save.mockRejectedValueOnce(Object.assign(new ApiError(409, 'video_in_use_warning', 'In gebruik.'), { organisationCount: 1 }))
     mountCard({ ...OWN, visibility: 'selective' })
     await pick('private')
     expect(wrapper.emitted('changed')).toEqual([[{ visibility: 'public' }]])
-    expect(document.querySelector('[data-test="restrict-question"]').textContent).toBe('2 organisaties kunnen deze video daarna niet meer zien.')
-    expect(save).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-test="restrict-question"]').textContent).toBe('In gebruik.')
+    document.querySelector('[data-test="restrict-confirm"]').click()
+    await flushPromises()
+    expect(save).toHaveBeenLastCalledWith({ visibility: 'private', accessOrganisationIds: [], acknowledgedOrganisationCount: 1 })
+    expect(messages()).toEqual(['Beschikbaarheid opgeslagen'])
   })
 
   it('opens the organisations of a video that is Selectief already', async () => {

@@ -354,7 +354,9 @@ volgorde staan.
   uit de bibliotheek verdwijnen van elke organisatie die geen toegang meer heeft, en MUST die
   organisatie de video en de thumbnail niet meer kunnen opvragen. Wat er gebeurt met cursussen
   die de video al gebruiken, valt buiten deze feature.
-- **FR-017a**: Verliezen een of meer organisaties door een wijziging hun toegang, dan MUST het
+- **FR-017a** *(gewijzigd door spec 026: alleen als een organisatie die de toegang verliest, de video in een eigen cursus gebruikt, met de
+  tekst "1 organisatie gebruikt deze video in een cursus en kan hem daarna niet meer zien."; anders
+  volgt er geen vraag; zie spec 026, FR-001 t/m FR-007)*: Verliezen een of meer organisaties door een wijziging hun toegang, dan MUST het
   systeem eerst om bevestiging vragen met het aantal organisaties: "<aantal> organisaties kunnen
   deze video daarna niet meer zien." (bij één: "1 organisatie kan deze video daarna niet meer
   zien."), met de knoppen "Wijzigen" en "Annuleren". Bij annuleren MUST de beschikbaarheid

@@ -119,7 +119,12 @@ Er is geen gedeelde basis nodig. Elke user story kan na T001 beginnen, in elke v
 - [X] T029 Draai `npm test` en `npm run lint` in `frontend/`, `npm test` in `backend/` en `npm run test:local` in `e2e/`. Vergelijk met T001 en noteer de uitkomst onder deze taak in `specs/025-usability-improvements/tasks.md`.
   - Uitkomst 2026-12-23: frontend 958 geslaagd, lint schoon, backend 850 geslaagd, e2e 247 geslaagd. Daarna is alleen de
     bovenbalk nog veranderd; op verzoek van de gebruiker zijn daarna alleen de tests gedraaid die daarbij horen: alle geslaagd.
-- [ ] T030 Voer de handmatige controle 1 tot en met 21 uit [quickstart.md](quickstart.md) uit in een echte browser en noteer de uitkomst onder deze taak in `specs/025-usability-improvements/tasks.md`. Controle 7 vraagt een Quest 3; noteer het als die niet gedaan is.
+- [X] T030 Voer de handmatige controle 1 tot en met 21 uit [quickstart.md](quickstart.md) uit in een echte browser en noteer de uitkomst onder deze taak in `specs/025-usability-improvements/tasks.md`. Controle 7 vraagt een Quest 3; noteer het als die niet gedaan is.
+  - Uitkomst (2026-12-23, [handmatige-controle-ui-specs.md](../../docs/handmatige-controle-ui-specs.md)): 1 t/m 5, 8 t/m 10 en 12 t/m 21 zijn goed.
+    Het wachtwoordveld is ook met alleen het toetsenbord gecontroleerd (20).
+  - Niet gedaan: 7, de QR-code scannen met een Quest 3. Dat staat open in de backlog.
+  - Vervallen: 6, want er was geen foutmelding te zien en die is niet nodig. Niet van toepassing: 11, want er zijn geen oude cursussen.
+  - Bij 19 staat de waarschuwing sinds spec 026 alleen nog boven "Wachtwoord instellen"; dat is nog niet bevestigd.
 
 ## Feedback van de gebruiker (2026-12-23)
 

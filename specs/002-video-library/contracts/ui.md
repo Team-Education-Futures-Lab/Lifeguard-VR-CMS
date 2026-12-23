@@ -75,16 +75,17 @@ knop "OK". De regel in de uploadindicator blijft daarnaast bestaan tot "Sluiten"
 ## Uploadindicator (`UploadIndicator.vue`, FR-006a)
 
 - Rechtsonder een klein rond knopje met het uploadpictogram en de totale voortgang als ring.
-  Op `/videos` altijd zichtbaar, ook zonder uploads; op andere pagina's alleen zolang er uploads
-  in de lijst staan.
+  Op `/videos` altijd zichtbaar, ook zonder uploads; op andere pagina's alleen zolang er een upload
+  loopt, wacht of mislukt is, of het venster open is (gewijzigd door spec 026).
 - Het begint ingeklapt en blijft ingeklapt als een upload start en terwijl hij vordert; de ring
   toont de voortgang.
 - Alleen op `/videos` klapt het vanzelf uit, en alleen bij: klaar ("Toegevoegd aan de
   bibliotheek"), geweigerd of mislukt, sessie verlopen, of verbinding weg. Na 4 seconden klapt
   het vanzelf weer in. Starten, hervatten en voortgang klappen het niet uit.
-- Klikken: staan er uploads in de lijst, dan klapt het uit tot de lijst hieronder (nogmaals
-  klikken klapt het in; een door klikken geopende lijst klapt niet vanzelf in). Is de lijst leeg,
-  dan opent klikken de bestandskiezer en daarna het uploadvenster, net als "Video toevoegen".
+- Klikken: het klapt uit tot de lijst hieronder (nogmaals klikken klapt het in; een door klikken
+  geopende lijst klapt niet vanzelf in). Gelukte uploads blijven in de lijst. Is de lijst leeg, dan
+  staat er "Nog geen uploads. Wat je in dit tabblad uploadt, zie je hier terug." Klikken opent
+  nooit de bestandskiezer (gewijzigd door spec 026).
 - Start een upload, dan valt er een bestandspictogram in het knopje (± 0,8 s). Bij
   `prefers-reduced-motion: reduce` geen animatie.
 

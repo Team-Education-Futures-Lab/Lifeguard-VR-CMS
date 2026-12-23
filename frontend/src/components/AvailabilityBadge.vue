@@ -29,6 +29,8 @@ const naming = computed(() => (props.decorative ? { 'aria-hidden': 'true' } : pr
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  /* In the middle of the text next to it. */
+  vertical-align: middle;
   padding: 2px 8px 2px 6px;
   border-radius: var(--r-sm);
   color: #fff;

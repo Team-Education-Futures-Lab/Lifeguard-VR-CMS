@@ -52,7 +52,7 @@ test('het voorbeeld heeft de vorm van de video', async ({ browser }) => {
       return image.width / image.height;
     });
     expect(shape, file).toBeCloseTo(ratio, 1);
-    await uploadDialog(page).locator('[data-test="upload-cancel"]').click();
+    await uploadDialog(page).getByRole('button', { name: 'Sluiten' }).click();
   }
 });
 

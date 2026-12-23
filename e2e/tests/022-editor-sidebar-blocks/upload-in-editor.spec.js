@@ -42,7 +42,7 @@ test('uploaden, verder werken aan een ander blok en daarna kiezen, zonder de edi
   const row = panel.locator('[data-test="upload-row"]');
   await expect(row).toContainText(name);
   await expect(row.getByRole('progressbar', { name })).toBeVisible();
-  await expect(panel.locator('[data-test="video-option"]')).toHaveCount(0);
+  await expect(panel.locator('[data-test="video-option"]').filter({ hasText: name })).toHaveCount(0); // er kunnen publieke video's van anderen staan
 
   await page.locator('[data-test="close-panel"]').click(); // de voortgang ligt over een deel van het canvas (spec 023)
   await second.click();

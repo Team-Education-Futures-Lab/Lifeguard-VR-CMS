@@ -54,7 +54,7 @@ Uit `specs/009-course-sharing-library/contracts/ui.md`, nagegaan op het scherm.
 | 5 | Alleen tekst wijzigen en opnieuw publiceren | A | Geen waarschuwing | `share-on-publish.spec.js` |
 | 6 | Een tweede beperkte video toevoegen en publiceren | A | De waarschuwing noemt alleen de nieuwe video | `restricted-videos.spec.js` (nieuw) |
 | 7 | Beschikbaarheid naar Publiek | A | Van Selectief naar Publiek: waarschuwing met beide video's; na "Doorgaan" ziet een niet gekozen organisatie de cursus; versie en datum ongewijzigd | `restricted-videos.spec.js` (nieuw) |
-| 8 | Beschikbaarheid beperken | A | Van twee gekozen organisaties naar één: "1 organisatie kan deze cursus daarna niet meer zien in de cursusbibliotheek."; daarna ziet die organisatie hem niet meer | `change-availability.spec.js` |
+| 8 | Beschikbaarheid beperken | A | Van twee gekozen organisaties naar één: geen vraag, want de ander heeft de cursus niet overgenomen (spec 026); daarna ziet die organisatie hem niet meer | `change-availability.spec.js` |
 | 9 | Zoeken, filteren op de pil en sorteren | A | Zoeken op een deel van de naam, filter "Organisatie: …"; sorteren "Naam (A–Z)" en "Naam (Z–A)" zet twee kaarten van dezelfde eigenaar in de juiste volgorde | `course-library.spec.js` |
 | 10 | Het venster van een cursus van een ander | A | Samenvatting, geen beschikbaarheid, geen editor-knop; de afbeelding is neutraal omdat die van een video op Privé komt | `course-library.spec.js` |
 | 11 | Buiten de interface | A | `GET` en `PUT …/availability` op een cursus van een ander en `GET /course-library/<privé cursus>`: `404` | `course-library.spec.js` |

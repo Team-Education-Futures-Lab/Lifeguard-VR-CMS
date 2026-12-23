@@ -445,9 +445,10 @@ html { scrollbar-gutter: stable; }
 }
 
 /* login pages */
-.auth-page { min-height: 100%; display: grid; place-items: center; padding: 24px 16px; }
+/* Room at the bottom for what is below the block, so the page never gets a scroll bar for it. */
+.auth-page { min-height: 100%; display: grid; place-items: center; padding: 24px 16px 140px; }
+.auth-block { position: relative; width: min(400px, 100%); }
 .auth-card {
-  width: min(400px, 100%);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
@@ -457,6 +458,8 @@ html { scrollbar-gutter: stable; }
   gap: 16px;
 }
 .auth-logo { height: 96px; width: auto; justify-self: start; }
+/* Outside the size of the block (specs/026 research R8). */
+.auth-below { position: absolute; top: 100%; left: 0; right: 0; display: grid; gap: 12px; padding-top: 14px; }
 
 /* data tables */
 .table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }

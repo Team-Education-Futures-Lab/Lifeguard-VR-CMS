@@ -79,7 +79,7 @@ test('scenario 15: drie bestanden tegelijk: eén bezig, twee wachten', async ({ 
 });
 
 test('scenario 16: het knopje rechtsonder staat op "Videos" ook zonder uploads', async ({ browser }) => {
-  // A. Op /videos aanwezig, klik opent de bestandskiezer. Op /settings/style niet.
+  // A. Op /videos aanwezig; een klik opent het venster met uploads, niet de bestandskiezer (spec 026). Op /settings/style niet.
   const org = await t.organisation({ name: uniqueName('E2E-SC16') });
   const page = await t.pageAs(browser, org.loginCode);
 
@@ -88,8 +88,13 @@ test('scenario 16: het knopje rechtsonder staat op "Videos" ook zonder uploads',
   const circle = page.locator('[data-test="circle"]');
   await expect(circle).toBeVisible();
 
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), circle.click()]);
-  expect(chooser).toBeTruthy();
+  let chooser = false;
+  page.on('filechooser', () => (chooser = true));
+  await circle.click();
+  await expect(page.locator('[data-test="uploads-empty"]')).toHaveText('Nog geen uploads. Wat je in dit tabblad uploadt, zie je hier terug.');
+  await circle.click();
+  await expect(page.locator('[data-test="panel"]')).toHaveCount(0);
+  expect(chooser).toBe(false);
   await page.getByRole('link', { name: 'Huisstijl' }).click();
   await expect(circle).toHaveCount(0);
 
@@ -144,7 +149,7 @@ test('scenario 16d: op "Huisstijl" loopt de upload door met de voortgang erbij',
   await page.getByRole('link', { name: 'Huisstijl' }).click();
   await expect(panel).toContainText('valid-512x256');
 
-  // Na de laatste gelukte upload sluit de voortgang, en zonder uploads verdwijnt het knopje hier.
+  // Na de laatste gelukte upload sluit de voortgang, en dan verdwijnt het knopje hier.
   release();
   await expect(panel).toContainText('Toegevoegd aan de bibliotheek', { timeout: 30_000 });
   await expect(panel).toBeHidden({ timeout: 10_000 });
@@ -227,7 +232,7 @@ test('scenario 19: een lopende upload annuleren', async ({  browser }) => {
 
   await page.locator('[data-test="panel"]').getByRole('button', { name: 'Annuleren: valid-512x256' }).click();
 
-await expect(circle).toHaveAccessibleName('Video toevoegen');     // geen uploads meer
+await expect(circle).toHaveAccessibleName('Uploads tonen');     // geen uploads meer
   await expect(page.locator('[data-test="panel"]')).toBeHidden();  
 
 

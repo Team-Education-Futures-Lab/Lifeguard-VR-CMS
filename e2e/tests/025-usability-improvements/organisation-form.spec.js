@@ -41,10 +41,10 @@ test('een nieuwe organisatie: wachtwoord tonen met het toetsenbord, verbeteren e
   await t.login(name.toUpperCase(), TEST_PASSWORD);
 });
 
-test('een bestaande organisatie: nieuw wachtwoord en twee waarschuwingen', async ({ page }) => {
+test('een bestaande organisatie: nieuw wachtwoord en één waarschuwing', async ({ page }) => {
   const org = await t.organisation({ name: uniqueName('E2E-025-wijzig') });
   await page.goto(`/admin/organisations/${org.id}`);
-  await expect(warnings(page)).toHaveCount(2);
+  await expect(warnings(page)).toHaveCount(1); // sinds spec 026 alleen bij het wachtwoord
   const password = page.getByRole('textbox', { name: 'Nieuw wachtwoord' });
   await page.getByRole('button', { name: 'Wachtwoord tonen' }).click();
   await expect(password).toHaveValue('');

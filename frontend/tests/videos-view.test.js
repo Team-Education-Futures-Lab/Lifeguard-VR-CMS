@@ -318,13 +318,14 @@ describe('changing a video on its card (specs/023 research R8)', () => {
     expect(card.get('[data-test="availability-button"]').attributes('title')).toBe('Beschikbaarheid: Privé')
   })
 
-  it('moves the card after saving, and the focus goes with it', async () => {
+  it('moves the card after saving, and the focus goes with it, without being marked (specs/026 FR-010, FR-011)', async () => {
     await mountView()
     await start('Duikplank', 'Zzz')
     await field('name').trigger('keydown', { key: 'Enter' })
     await flushPromises()
     expect(cardNames(wrapper)).toEqual(['Rookontwikkeling', 'Zwembad overzicht', 'Zzz'])
     expect(document.activeElement).toBe(cardOf(wrapper, 'Zzz').get('[data-test="edit-name"]').element)
+    expect(document.documentElement.hasAttribute('data-unmarked')).toBe(true)
   })
 
   it('keeps every card in its place and the typed text while a new upload comes in', async () => {

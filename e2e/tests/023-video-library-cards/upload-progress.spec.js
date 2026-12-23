@@ -24,7 +24,10 @@ test('de voortgang sluit 5 seconden na de laatste gelukte upload, niet eerder', 
   await expect(panel).toBeVisible();
   await expect(panel).toBeHidden({ timeout: 5_000 });
   expect(Date.now() - done).toBeGreaterThan(4_500);
-  await expect(page.locator('[data-test="circle"]')).toHaveAccessibleName('Video toevoegen'); // de lijst is leeg
+  // De geschiedenis blijft (spec 026).
+  await expect(page.locator('[data-test="circle"]')).toHaveAccessibleName('Uploads tonen');
+  await page.locator('[data-test="circle"]').click();
+  await expect(panel.getByText('Toegevoegd aan de bibliotheek')).toHaveCount(2);
 });
 
 test('een geweigerde upload blijft staan met de reden, zonder losse melding, en opent de voortgang weer', async ({ browser }) => {
@@ -67,7 +70,7 @@ test('een mislukking tijdens stap 2 laat het venster en de tekst staan', async (
   await expect(dialog.locator('[data-test="entry-name"]')).toHaveValue('Mijn naam');
   await expect(dialog.locator('[data-test="description"]')).toHaveValue('Mijn beschrijving');
   // Playwright weigert de klik als de voortgang over het venster ligt.
-  for (const name of ['upload-start', 'upload-cancel', 'remove-entry']) await dialog.locator(`[data-test="${name}"]`).click({ trial: true });
+  for (const name of ['upload-start', 'remove-entry']) await dialog.locator(`[data-test="${name}"]`).click({ trial: true });
 });
 
 test('sluiten stopt geen upload', async ({ browser }) => {

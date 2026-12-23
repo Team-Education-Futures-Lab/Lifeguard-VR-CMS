@@ -53,6 +53,9 @@ async function setupUnavailableVideo(browser, { deleteVideo = false } = {}) {
     await expect(card(pageB, videoName)).toHaveCount(0);
   } else {
     await pickOnCard(pageB, videoName, 'private');
+    await expect(pageB.locator('[data-test="restrict-question"]')).toHaveText(
+      '1 organisatie gebruikt deze video in een cursus en kan hem daarna niet meer zien.',
+    );
     await pageB.locator('[data-test="restrict-confirm"]').click();
     await expectAvailability(pageB, videoName, 'Privé');
   }

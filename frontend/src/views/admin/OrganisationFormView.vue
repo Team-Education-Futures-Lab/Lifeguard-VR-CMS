@@ -139,7 +139,8 @@ const codeChanged = computed(
       </div>
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <HandoverWarning />
+      <!-- An existing organisation has it only at the password (specs/026 FR-041). -->
+      <HandoverWarning v-if="!isEdit" />
       <div class="buttons">
         <button class="btn btn-primary" :disabled="busy">{{ isEdit ? 'Opslaan' : 'Aanmaken' }}</button>
         <RouterLink to="/admin" class="btn btn-ghost">Annuleren</RouterLink>

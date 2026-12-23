@@ -1,6 +1,6 @@
 /** Error from the API, in the format of contracts/api.md. `message` is customer-facing (Dutch). */
 export class ApiError extends Error {
-  constructor(status, code, message, fields = {}, issues = [], videos = [], reference = null) {
+  constructor(status, code, message, fields = {}, issues = [], videos = [], reference = null, organisationCount = 0) {
     super(message)
     this.status = status
     this.code = code
@@ -11,6 +11,8 @@ export class ApiError extends Error {
     this.videos = videos
     // The current state of a course reference (specs/010 contracts/api.md, no_newer_version).
     this.reference = reference
+    // How many organisations use the video that is restricted (specs/026 contracts/api.md, video_in_use_warning).
+    this.organisationCount = organisationCount
   }
 }
 
@@ -60,6 +62,7 @@ export async function api(path, { method = 'GET', body, formData } = {}) {
     e.issues ?? [],
     e.videos ?? [],
     e.reference ?? null,
+    e.organisationCount ?? 0,
   )
   if (res.status === 401 && !QUIET_401.some((pattern) => pattern.test(path))) {
     unauthorizedHandler?.(error)

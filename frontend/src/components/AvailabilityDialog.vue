@@ -2,8 +2,10 @@
 // Changing the availability of a course (specs/009 FR-006, FR-007, contracts/ui.md
 // § Beschikbaarheid wijzigen) or a video (specs/023 contracts/ui.md § 5): who sees it. A course does
 // not have to be published again for it. Also before the course is live (specs/020 FR-016): then nobody else sees it yet, so nobody loses it.
-// Restricting asks first how many organisations lose it; a warning about restricted videos
-// (409 shared_videos_warning) asks "Doorgaan" before the request is sent again.
+// Restricting asks something only when others use it: for a course the organisations that took it over
+// and lose access (specs/026 FR-054), for a video when the server says so (409 video_in_use_warning,
+// specs/026 research R3). A warning about restricted videos (409 shared_videos_warning) asks
+// "Doorgaan" before the request is sent again.
 // The setting `to` was already chosen in the menu of an availability button (specs/020 FR-016):
 // "selective" only asks for the organisations; the others are sent at once and show nothing,
 // unless one of those two questions comes up.
@@ -11,14 +13,14 @@ import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import AvailabilityPicker, { isAvailabilityValid } from './AvailabilityPicker.vue'
 import Icon from './Icon.vue'
 import SharedVideosWarningDialog from './SharedVideosWarningDialog.vue'
-import { audience, confirmationText, countLosingAccess } from '../lib/videoAccess'
-import { losingReceiversSentence } from '../lib/courseReference'
+import { countLosingReceivers } from '../lib/videoAccess'
+import { losingReceiversQuestion } from '../lib/courseReference'
 import { useDialogFocus } from '../lib/dialogFocus'
 import { toast } from '../lib/ui'
 
 const props = defineProps({
-  // 'video' or 'course'
-  subject: { type: String, required: true, validator: (v) => ['video', 'course'].includes(v) },
+  // 'video', 'adminVideo' or 'course'
+  subject: { type: String, required: true, validator: (v) => ['video', 'adminVideo', 'course'].includes(v) },
   // { visibility, accessOrganisations: [{ id, name }] }
   availability: { type: Object, required: true },
   organisations: { type: Array, default: () => [] },
@@ -45,15 +47,14 @@ const direct = computed(() => props.to !== 'selective')
 const title = computed(() => (direct.value ? 'Beschikbaarheid wijzigen' : 'Organisaties kiezen'))
 const valid = computed(() => isAvailabilityValid(choice.value))
 const losing = computed(() =>
-  props.live || !isCourse.value ? countLosingAccess(current.value, choice.value, props.organisations.map((o) => o.id)) : 0,
+  isCourse.value && props.live
+    ? countLosingReceivers(props.receivers, current.value, choice.value, props.organisations.map((o) => o.id))
+    : 0,
 )
-// The receivers that lose access by this choice keep their version (specs/010 FR-019).
-const losingReceivers = computed(() => {
-  const after = audience(choice.value, props.organisations.map((o) => o.id))
-  return props.receivers.filter((r) => !after.has(r.id)).length
-})
 // "Selectief" whose organisations are all gone.
 const nobodyLeft = computed(() => !isCourse.value && current.value.visibility === 'selective' && current.value.accessOrganisationIds.length === 0)
+const inUse = ref(null) // { message, organisationCount } of a 409 video_in_use_warning
+const restrictText = computed(() => inUse.value?.message ?? losingReceiversQuestion(losing.value))
 const askRestrict = ref(false)
 const warning = ref(null) // the videos of a 409 shared_videos_warning
 const busy = ref(false)
@@ -69,14 +70,22 @@ const choices = () => ({
 
 async function send(acknowledgedVideoIds = []) {
   busy.value = true
+  const acknowledged = isCourse.value
+    ? { acknowledgedVideoIds }
+    : inUse.value && { acknowledgedOrganisationCount: inUse.value.organisationCount }
   try {
-    const doc = await props.save(isCourse.value ? { ...choices(), acknowledgedVideoIds } : choices())
+    const doc = await props.save({ ...choices(), ...acknowledged })
     warning.value = null
     toast('Beschikbaarheid opgeslagen')
     emit('saved', doc)
   } catch (error) {
     if (error.code === 'shared_videos_warning') {
       warning.value = error.videos
+      return
+    }
+    if (error.code === 'video_in_use_warning') {
+      inUse.value = error
+      askRestrict.value = true
       return
     }
     if (error.status === 404) {
@@ -102,6 +111,7 @@ function onSave() {
 // Without a form there is nothing to go back to.
 function cancelRestrict() {
   askRestrict.value = false
+  inUse.value = null
   if (direct.value) emit('cancel')
 }
 function cancelWarning() {
@@ -126,15 +136,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <div v-if="askRestrict" class="modal-body">
           <div class="caution">
             <Icon name="alert" :size="20" />
-            <div id="restrict-text">
-              <p data-test="restrict-question">{{ confirmationText(losing, subject) }}</p>
-              <p v-if="losingReceivers" data-test="restrict-receivers">{{ losingReceiversSentence(losingReceivers) }}</p>
-            </div>
+            <p id="restrict-text" data-test="restrict-question">{{ restrictText }}</p>
           </div>
         </div>
         <div v-else class="modal-body">
           <p v-if="nobodyLeft" class="caution" data-test="nobody-left"><Icon name="alert" :size="20" />Niemand anders ziet deze video nu.</p>
-          <AvailabilityPicker v-model="choice" :organisations="organisations" :subject="subject" organisations-only id-prefix="change-availability" />
+          <AvailabilityPicker v-model="choice" :organisations="organisations" :subject="subject" />
           <p v-if="isCourse && !live" class="muted small not-live" data-test="availability-not-live">
             Andere organisaties zien deze cursus pas nadat je hem publiceert.
           </p>
@@ -175,6 +182,5 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   font-weight: 500;
 }
 .caution > svg { color: var(--todo); }
-#restrict-text { display: grid; gap: 6px; }
 .modal-body .not-live { margin: 12px 0 0; }
 </style>

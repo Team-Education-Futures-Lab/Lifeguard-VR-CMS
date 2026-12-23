@@ -33,18 +33,12 @@ test('naam, beschrijving en beschikbaarheid staan er na verversen nog', async ({
   await expectAvailability(page, 'Nieuwe naam', 'Publiek');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // Beperken vraagt eerst; "Annuleren" verandert niets.
-  await pickOnCard(page, 'Nieuwe naam', 'private');
-  await expect(page.locator('[data-test="restrict-question"]')).toContainText('niet meer zien');
-  await page.locator('[data-test="restrict-cancel"]').click();
-  await expectAvailability(page, 'Nieuwe naam', 'Publiek');
+  // Niemand gebruikt de video in een cursus, dus beperken vraagt niets (spec 026).
   await pickOnCard(page, 'Nieuwe naam', 'selective');
   const dialog = page.getByRole('dialog', { name: 'Organisaties kiezen' });
   await expect(dialog).toContainText('Jouw eigen organisatie houdt altijd toegang.');
   await dialog.getByLabel(other.name, { exact: true }).check();
   await dialog.locator('[data-test="availability-save"]').click();
-  // Er zijn altijd meer organisaties (die van andere tests), dus dit beperkt.
-  await page.locator('[data-test="restrict-confirm"]').click();
   await expectAvailability(page, 'Nieuwe naam', 'Selectief');
 
   await page.reload();
@@ -52,11 +46,12 @@ test('naam, beschrijving en beschikbaarheid staan er na verversen nog', async ({
   await expectAvailability(page, 'Nieuwe naam', 'Selectief');
 });
 
-test('een lege naam wordt niet bewaard, en na een fout blijft de tekst staan', async ({ browser }) => {
+test('een lege naam komt stil terug (spec 026), en na een fout blijft de tekst staan', async ({ browser }) => {
   test.setTimeout(60_000);
   const { page } = await library(browser, 'fouten', [{ file: 'valid-512x256.mp4', name: 'Blijft' }]);
   await editOnCard(page, 'Blijft', 'name', '   ');
-  await expect(card(page, 'Blijft').locator('[data-test="text-problem"]')).toHaveText('Vul een naam in. De oude naam is teruggezet.');
+  await expect(card(page, 'Blijft').locator('[data-test="name"]')).toHaveText('Blijft');
+  await expect(card(page, 'Blijft').locator('[data-test="text-problem"]')).toHaveCount(0);
 
   await page.route('**/api/organisation/videos/*', (route) => (route.request().method() === 'PATCH' ? route.abort() : route.continue()));
   await editOnCard(page, 'Blijft', 'description', 'Niet kwijtraken');

@@ -45,7 +45,7 @@ stellen." Eindigt het adres op `#casten`, dan is het blok open en in beeld.
 
 ## 4. Inlogschermen
 
-- Onder "Inloggen" en "Wachtwoord vergeten?": knop (`admin-login-link`) met icoon `admin` en "Beheerder? Log hier in", over de
+- Onder "Inloggen": knop (`admin-login-link`) met icoon `admin` en "Beheerder? Log hier in", over de
   volle breedte, wit met een rand. Opent `/admin/login`.
 - Op de beheerderslogin onder "Inloggen": dezelfde soort knop (`organisation-login-link`) met icoon `building` en
   "Organisatie? Log hier in". Opent `/login`.
@@ -68,7 +68,7 @@ organisatie." Rode rand, lichtrode achtergrond, donkere tekst.
 | Scherm | Direct boven |
 |---|---|
 | Nieuwe organisatie | "Aanmaken" |
-| Organisatie wijzigen | "Opslaan" en ook "Wachtwoord instellen" |
+| Organisatie wijzigen | "Wachtwoord instellen" (gewijzigd door spec 026) |
 
 ## 6. Bovenbalk
 

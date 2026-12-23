@@ -112,6 +112,26 @@ export async function coursesForVideo(videoId, { includeAll = false } = {}, trx 
     .sort((x, y) => x.name.localeCompare(y.name, 'nl', { sensitivity: 'base' }) || x.id - y.id)
 }
 
+/**
+ * Set of ids of the organisations that have the video in a course of their own (specs/026 research
+ * R2): in the draft or the live version of a course that is not deleted, of an organisation that is
+ * not deleted. Unlike "in use" above, a course that was taken over does not count (it keeps working
+ * with the video); a copy does, because the copy is a course of that organisation.
+ */
+export async function organisationsUsingVideo(videoId, trx = db) {
+  const rows = (await videoStepVersions(trx, videoId)).filter((row) => row.courseDeletedAt === null)
+  const live = await liveVersions([...new Set(rows.map((row) => row.courseId))], trx)
+  const used = rows.filter((row) => row.publishedAt === null || live.get(row.courseId)?.id === row.versionId)
+  if (used.length === 0) return new Set()
+  const owners = await trx('OrganisationCourse as oc')
+    .join('Organisation as o', 'o.id', 'oc.organisationId')
+    .whereIn('oc.courseId', used.map((row) => row.courseId))
+    .where('oc.isOwner', true)
+    .whereNull('o.deletedAt')
+    .distinct('oc.organisationId')
+  return new Set(owners.map((row) => row.organisationId))
+}
+
 /** The name of the draft of each course; without a draft, the name of its newest version. */
 async function courseNames(courseIds, trx) {
   const rows = await trx('CourseVersion')

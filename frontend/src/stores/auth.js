@@ -55,7 +55,7 @@ export const useAuth = defineStore('auth', () => {
       // Nothing of the course library is remembered after logging out (specs/016 FR-024).
       clearCourseLibraryMemory()
     }
-    return { path: target, query: { reason: 'logout' } }
+    return { path: target }
   }
 
   return { role, username, organisation, loaded, lastErrorCode, reset, fetchMe, loginAdmin, loginOrganisation, logout }

@@ -37,10 +37,9 @@ organisatie’." en is de knop om te bevestigen uitgeschakeld.
 - **Zin onder de picker**, afhankelijk van de keuze:
   - bij `public`: "De cursus komt ook in de cursusbibliotheek, voor alle organisaties."
   - bij `selective`: "De cursus komt ook in de cursusbibliotheek, voor de gekozen organisaties."
-- **Beperken**: staat de cursus live en verliezen organisaties door de keuze toegang (research R5),
-  dan vraagt een tweede venster eerst "{n} organisaties kunnen deze cursus daarna niet meer zien in
-  de cursusbibliotheek." (bij één: "1 organisatie kan …"). Daarbij horen de knoppen "Wijzigen" en
-  "Annuleren", zoals bij video's (spec FR-007).
+- **Beperken**: staat de cursus live en verliezen organisaties die hem hebben overgenomen door de
+  keuze toegang, dan vraagt een tweede venster dat eerst, met de knoppen "Wijzigen" en "Annuleren"
+  (spec FR-007; tekst en regel gewijzigd door spec 026, contracts/ui.md §1).
 - Na bevestigen wordt het verzoek met de keuze verstuurd.
 
 ## Waarschuwing bij beperkte video's (`SharedVideosWarningDialog`, `role="alertdialog"`)

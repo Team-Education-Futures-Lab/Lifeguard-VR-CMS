@@ -4,7 +4,7 @@ import {
   HAS_COPY_HINT,
   basedOnText,
   copyConfirmation,
-  losingReceiversSentence,
+  losingReceiversQuestion,
   newVersionLabel,
   noticeCountLabel,
   receiversSentence,
@@ -53,9 +53,8 @@ describe('sentences for the owner', () => {
     expect(receiversSentence(0)).toBe('')
     expect(receiversSentence(1)).toBe('1 organisatie heeft deze cursus overgenomen en houdt haar huidige versie.')
     expect(receiversSentence(2)).toBe('2 organisaties hebben deze cursus overgenomen en houden hun huidige versie.')
-    expect(losingReceiversSentence(1)).toBe('1 daarvan heeft deze cursus overgenomen en houdt haar huidige versie.')
-    expect(losingReceiversSentence(3)).toBe('3 daarvan hebben deze cursus overgenomen en houden hun huidige versie.')
-    expect(losingReceiversSentence(0)).toBe('')
+    expect(losingReceiversQuestion(1)).toBe('1 organisatie heeft deze cursus overgenomen. Die houdt de huidige versie, maar krijgt geen nieuwe versies meer.')
+    expect(losingReceiversQuestion(3)).toBe('3 organisaties hebben deze cursus overgenomen. Die houden hun huidige versie, maar krijgen geen nieuwe versies meer.')
   })
 
   it('labels the notice counter', () => {

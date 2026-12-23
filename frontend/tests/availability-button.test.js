@@ -97,10 +97,10 @@ describe('the availability button', () => {
     expect(sent(calls)).toEqual([])
   })
 
-  it('still asks first when organisations lose a live course', async () => {
-    const { wrapper, calls } = await mountCourseEditor(live('public'), { availability: () => jsonResponse(200, live('private')) })
+  it('asks first when an organisation that took over a live course loses it', async () => {
+    const { wrapper, calls } = await mountCourseEditor({ ...live('public'), receivers: [{ id: 5, name: 'Zwembad B' }] }, { availability: () => jsonResponse(200, live('private')) })
     await pickAvailability(wrapper, 'private')
-    expect(wrapper.get('[data-test="restrict-question"]').text()).toContain('3 organisaties kunnen deze cursus daarna niet meer zien')
+    expect(wrapper.get('[data-test="restrict-question"]').text()).toContain('1 organisatie heeft deze cursus overgenomen.')
     expect(sent(calls)).toEqual([])
     await wrapper.get('[data-test="restrict-cancel"]').trigger('click')
     expect(dialogOpen(wrapper)).toBe(false)

@@ -56,7 +56,7 @@ test('US1: overzicht met gebruik, filters, venster en verwijderde video die nog 
   await page.locator('[data-test="usage-filter"]').selectOption('all');
 
   // Het venster toont de cursus met de organisatie; na sluiten staat de zoekterm er nog (FR-007).
-  await row(page, used).getByRole('button', { name: `${used} openen` }).click();
+  await row(page, used).getByRole('button', { name: `Bekijken: ${used}` }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('[data-test="course"]')).toHaveText(new RegExp(`${courseName}.*${org.name}`));
   await dialog.locator('[data-test="close"]').click();
@@ -76,11 +76,10 @@ test('US1: overzicht met gebruik, filters, venster en verwijderde video die nog 
   await page.locator('[data-test="search"]').fill(org.name);
   await expect(row(page, used)).toHaveCount(0);
   await page.locator('[data-test="deleted-held"]').check();
-  await expect(row(page, used).locator('[data-test="deleted"]')).toHaveText('Verwijderd');
-  await row(page, used).getByRole('button', { name: `${used} openen` }).click();
+  await expect(row(page, used).locator('[data-test="deleted"]')).toContainText('Verwijderd op');
+  await row(page, used).getByRole('button', { name: `Bekijken: ${used}` }).click();
   await expect(dialog.locator('[data-test="deleted-explanation"]')).toContainText('staat nog op de server');
   await expect(dialog.locator('[data-test="course"]')).toContainText(courseName);
-  await expect(dialog.locator('[data-test="edit"]')).toHaveCount(0);
   await expect(dialog.locator('[data-test="delete"]')).toHaveCount(0);
   await expect(dialog.locator('[data-test="close"]')).toBeVisible();
 });

@@ -49,7 +49,7 @@ Uit `specs/010-course-reference-takeover/contracts/ui.md`, nagegaan op het scher
 | 9 | Huidige versie houden | A | Teller weg; "Nieuwere versie beschikbaar" | `new-version.spec.js` |
 | 10 | Nog een nieuwere versie | A | De melding komt terug | `new-version.spec.js` |
 | 11 | Nieuwe versie gebruiken | A+B | Toast, Quest op versie 3. Video uit een niet-gekozen versie `404`: B (`questCourseReferences.test.js`) | `new-version.spec.js` |
-| 12 | Beperken met ontvangers | A | Via het scherm beperken tot alleen B: de bevestiging noemt "1 daarvan heeft deze cursus overgenomen en houdt haar huidige versie." | `owner-withdraws.spec.js` |
+| 12 | Beperken met ontvangers | A | Via het scherm beperken tot alleen B: de bevestiging zegt "1 organisatie heeft deze cursus overgenomen. Die houdt de huidige versie, maar krijgt geen nieuwe versies meer." | `owner-withdraws.spec.js` |
 | 13 | Na beperken een nieuwe versie | A | C: "De eigenaar deelt deze cursus niet meer met jullie. Jullie houden de huidige versie.", Quest van C op 1; B heeft een melding | `owner-withdraws.spec.js` |
 | 14 | Van de bril halen | A | Via het scherm: de bevestiging noemt de 2 organisaties; B ziet "ingetrokken" | `owner-withdraws.spec.js` |
 | 15 | Opnieuw publiceren | A | Bij B verdwijnt de uitleg en staat er een melding; bij C blijft "deelt niet meer" | `owner-withdraws.spec.js` |

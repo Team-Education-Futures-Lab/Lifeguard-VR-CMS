@@ -26,10 +26,7 @@ test('US4: een gedeelde cursus beperken tot één organisatie', async ({ browser
   await expect(dialog.getByLabel(b.name, { exact: true })).toBeChecked();
   await dialog.getByLabel(c.name, { exact: true }).uncheck();
   await dialog.locator('[data-test="availability-save"]').click();
-  await expect(dialog.locator('[data-test="restrict-question"]')).toHaveText(
-    '1 organisatie kan deze cursus daarna niet meer zien in de cursusbibliotheek.',
-  );
-  await dialog.locator('[data-test="restrict-confirm"]').click();
+  // C heeft de cursus niet overgenomen, dus geen vraag (spec 026, FR-054).
   await expect(page.getByText('Beschikbaarheid opgeslagen')).toBeVisible();
   await expect(dialog).toHaveCount(0);
 

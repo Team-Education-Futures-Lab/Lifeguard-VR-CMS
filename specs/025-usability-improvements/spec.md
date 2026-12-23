@@ -242,7 +242,7 @@ waarschuwing op beide schermen.
 - **FR-025**: De tekst "Geef de organisatiecode en het wachtwoord zelf door aan de organisatie." MUST in een apart vak staan
   met een rode waarschuwingsrand en een waarschuwingsicoon.
 - **FR-026**: Dit vak MUST altijd zichtbaar zijn, direct boven "Aanmaken" bij een nieuwe organisatie, en bij een bestaande
-  organisatie direct boven "Opslaan" en direct boven "Wachtwoord instellen", met dezelfde tekst.
+  organisatie alleen direct boven "Wachtwoord instellen", met dezelfde tekst (gewijzigd door spec 026).
 - **FR-027**: De huidige zin over het doorgeven onder het wachtwoordveld MUST verdwijnen, zodat de boodschap alleen nog in
   het vak staat. "Minimaal 10 tekens." blijft.
 

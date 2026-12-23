@@ -50,11 +50,19 @@ describe('visibility (FR-006a)', () => {
     expect(panel(wrapper).exists()).toBe(false)
   })
 
-  it('is only visible on other pages while uploads are listed', async () => {
+  it('is on other pages while an upload did not succeed, or the window is open (specs/026 FR-024)', async () => {
     const wrapper = await mountAt('/settings/style')
     expect(circle(wrapper).exists()).toBe(false)
-    await startUpload()
+    const store = await startUpload()
+    await wrapper.get('[data-test="close-panel"]').trigger('click')
     expect(circle(wrapper).exists()).toBe(true)
+    instances[0].options.onError(rejection())
+    await flushPromises()
+    await wrapper.get('[data-test="close-panel"]').trigger('click')
+    expect(circle(wrapper).exists()).toBe(true)
+    store.dismiss(store.items[0].id)
+    await flushPromises()
+    expect(circle(wrapper).exists()).toBe(false)
   })
 })
 
@@ -75,7 +83,7 @@ describe('the window opens and closes', () => {
     expect(panel(wrapper).findAll('[data-test="upload-row"]')).toHaveLength(1)
   })
 
-  it('stays open while uploads run, and closes 5 seconds after all succeeded, with an empty list', async () => {
+  it('stays open while uploads run, and closes 5 seconds after all succeeded; they stay in the list', async () => {
     vi.useFakeTimers()
     const wrapper = await mountAt('/settings/style')
     const store = await startUpload()
@@ -87,8 +95,49 @@ describe('the window opens and closes', () => {
     expect(panel(wrapper).exists()).toBe(true)
     await tick(100)
     expect(panel(wrapper).exists()).toBe(false)
-    expect(store.items).toEqual([])
+    expect(store.items.map((i) => i.state)).toEqual(['done'])
+    // On another page than /videos the button goes too.
     expect(circle(wrapper).exists()).toBe(false)
+  })
+
+  // The history (specs/026 data-model.md § Uploadvenster).
+  it('shows what succeeded at a click, and a window the user opened stays open', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountAt('/videos')
+    await startUpload()
+    await succeed()
+    await tick(5000)
+    expect(circle(wrapper).attributes('aria-label')).toBe('Uploads tonen')
+    await circle(wrapper).trigger('click')
+    expect(panel(wrapper).text()).toContain('Toegevoegd aan de bibliotheek')
+    expect(circle(wrapper).attributes('aria-label')).toBe('Uploads verbergen')
+    await tick(60_000)
+    expect(panel(wrapper).exists()).toBe(true)
+  })
+
+  it.each(['circle', 'close-panel'])('stops the clock when the user closes it in those 5 seconds with %s', async (button) => {
+    vi.useFakeTimers()
+    const wrapper = await mountAt('/videos')
+    await startUpload()
+    await succeed()
+    await tick(2000)
+    await wrapper.get(`[data-test="${button}"]`).trigger('click')
+    expect(panel(wrapper).exists()).toBe(false)
+    await circle(wrapper).trigger('click')
+    await tick(60_000)
+    expect(panel(wrapper).exists()).toBe(true)
+  })
+
+  it('closes when its last line is taken away', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountAt('/videos')
+    const store = await startUpload()
+    await succeed()
+    await tick(5000)
+    await circle(wrapper).trigger('click')
+    store.dismiss(store.items[0].id)
+    await flushPromises()
+    expect(panel(wrapper).exists()).toBe(false)
   })
 
   it('counts again after a new upload in those 5 seconds', async () => {
@@ -178,13 +227,17 @@ describe('the window opens and closes', () => {
 })
 
 describe('clicking the round button without uploads', () => {
-  it('opens the file picker', async () => {
+  it('opens the window with an explanation, never the file picker (specs/026 FR-020)', async () => {
     const wrapper = await mountAt('/videos')
     const choose = vi.fn()
     useUploads().registerUploader({ choose })
+    expect(circle(wrapper).attributes()).toMatchObject({ 'aria-label': 'Uploads tonen', 'aria-expanded': 'false' })
     await circle(wrapper).trigger('click')
-    expect(choose).toHaveBeenCalledOnce()
-    expect(circle(wrapper).attributes('aria-label')).toBe('Video toevoegen')
+    expect(choose).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-test="uploads-empty"]').text()).toBe('Nog geen uploads. Wat je in dit tabblad uploadt, zie je hier terug.')
+    expect(circle(wrapper).attributes()).toMatchObject({ 'aria-label': 'Uploads verbergen', 'aria-expanded': 'true' })
+    await circle(wrapper).trigger('click')
+    expect(panel(wrapper).exists()).toBe(false)
   })
 })
 

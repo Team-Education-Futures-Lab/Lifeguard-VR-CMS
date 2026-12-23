@@ -116,13 +116,44 @@ describe('one video at a time', () => {
     expect(sent()).toEqual([])
   })
 
-  it('calls "Annuleren" "Sluiten" once an upload was started: it goes on', async () => {
+  // specs/026 contracts/ui.md § 3
+  it('has only the cross to close it, and what was started goes on', async () => {
     await open([VALID, SILENT])
-    expect(find('upload-cancel').text()).toBe('Annuleren')
     await submit()
-    expect(find('upload-cancel').text()).toBe('Sluiten')
-    await click('upload-cancel')
+    expect(page.findAll('.modal-foot button').map((b) => b.text())).toEqual(['Uploaden'])
+    await page.get('.modal-head [aria-label="Sluiten"]').trigger('click')
     expect(sent()).toHaveLength(1)
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  it('skips only the invalid video with the bin, and goes on with the next one', async () => {
+    await open([VALID, TOO_LARGE, SILENT])
+    await submit()
+    expect(off()).toBe(true)
+    await click('remove-entry')
+    expect(wrapper.emitted('close')).toBeUndefined()
+    expect(fileName()).toContain(SILENT)
+    expect(document.activeElement).toBe(find('entry-name').element)
+    await submit()
+    expect(sent().map((v) => v.file.name)).toEqual([VALID, SILENT])
+  })
+
+  it('does not take out the next video with the second click of a double click', async () => {
+    await open([TOO_LARGE, VALID, SILENT])
+    for (const detail of [1, 2]) {
+      find('remove-entry').element.dispatchEvent(new MouseEvent('click', { detail, bubbles: true }))
+      await flushPromises()
+    }
+    expect(fileName()).toContain(VALID)
+    expect(wrapper.emitted('close')).toBeUndefined()
+  })
+
+  it('stays open when that second click lands next to the window, which just became lower', async () => {
+    await open([TOO_LARGE, VALID])
+    const backdrop = document.querySelector('.backdrop')
+    backdrop.dispatchEvent(new MouseEvent('mousedown', { detail: 2, bubbles: true }))
+    expect(wrapper.emitted('close')).toBeUndefined()
+    backdrop.dispatchEvent(new MouseEvent('mousedown', { detail: 1, bubbles: true }))
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 

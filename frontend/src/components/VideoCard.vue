@@ -1,8 +1,9 @@
 <script setup>
 // One video in the video library (specs/023 contracts/ui.md § 6, research R9). The name, description
 // and availability of an own video are changed on the card itself; a video of another organisation is
-// only shown. The card knows nothing of the page: `save(changes)` comes from outside. Each row has a
-// fixed height, so all cards are equally high.
+// only shown. The administrator changes every video, on the same card (specs/026 FR-053). The card knows
+// nothing of the page: `save(changes)` comes from outside. Each row has a fixed height, so all cards are
+// equally high.
 import { computed, ref } from 'vue'
 import { getVideo, listOtherOrganisations } from '../api/videos'
 import { AVAILABILITY_STATUS } from '../lib/availability'
@@ -24,11 +25,17 @@ const props = defineProps({
   descriptionMaxLength: { type: Number, default: 1000 },
   // (changes) => Promise<video>; only the changed field is in `changes`.
   save: { type: Function, required: true },
+  // Whether it can be changed; without it only an own video.
+  editable: { type: Boolean, default: undefined },
+  // 'video', or 'adminVideo' for the administrator, who is not the owner.
+  subject: { type: String, default: 'video' },
+  // (id) => Promise<[video, other organisations]>, asked right before the availability changes.
+  loadChoices: { type: Function, default: (id) => Promise.all([getVideo(id), listOtherOrganisations()]) },
 })
 // 'changed': the server has another availability than the card. 'gone': the video no longer exists.
 const emit = defineEmits(['changed', 'editing', 'delete', 'gone', 'filter-owner'])
 
-const own = computed(() => props.video.owner.isOwn)
+const canEdit = computed(() => props.editable ?? props.video.owner.isOwn)
 
 // What AvailabilityDialog needs after a choice, from the server at that moment: nobody loses access
 // without a question because the card was old (specs/023 research R6).
@@ -38,8 +45,8 @@ async function pick(to) {
   if (busy || (to === props.video.visibility && to !== 'selective')) return
   busy = true
   try {
-    const [video, organisations] = await Promise.all([getVideo(props.video.id), listOtherOrganisations()])
-    emit('changed', { visibility: video.visibility })
+    const [video, organisations] = await props.loadChoices(props.video.id)
+    emit('changed', { visibility: video.visibility, accessOrganisations: video.accessOrganisations })
     if (to === video.visibility && to !== 'selective') return
     change.value = { to, organisations, availability: { visibility: video.visibility, accessOrganisations: video.accessOrganisations ?? [] } }
   } catch (error) {
@@ -69,7 +76,7 @@ defineExpose({ focus: () => (root.value?.querySelector('button') ?? root.value)?
       :value="video.name"
       :max="NAME_MAX"
       :label="`Naam van ${video.name}`"
-      :readonly="!own"
+      :readonly="!canEdit"
       :save="(name) => save({ name })"
       required
       @editing="onEditing('name', $event)"
@@ -78,7 +85,7 @@ defineExpose({ focus: () => (root.value?.querySelector('button') ?? root.value)?
       <OwnerPill :owner="video.owner" @filter="emit('filter-owner', $event)" />
       <VideoModePill :mode="video.videoMode" />
       <AvailabilityMenu
-        v-if="own"
+        v-if="canEdit"
         class="availability"
         icon-only
         :visibility="video.visibility"
@@ -92,21 +99,23 @@ defineExpose({ focus: () => (root.value?.querySelector('button') ?? root.value)?
       :value="video.description ?? ''"
       :max="descriptionMaxLength"
       :label="`Beschrijving van ${video.name}`"
-      :readonly="!own"
+      :readonly="!canEdit"
       :save="(description) => save({ description })"
       multiline
       placeholder="Beschrijving toevoegen"
       @editing="onEditing('description', $event)"
     />
     <span class="meta">{{ formatDurationHms(video.durationSeconds) }} · {{ formatSize(video.fileSizeBytes) }}</span>
+    <slot name="details" />
     <div class="actions">
-      <button v-if="own" type="button" class="btn btn-danger btn-sm" :aria-label="`Verwijderen: ${video.name}`" data-test="delete" @click="emit('delete')">
+      <slot name="actions" />
+      <button v-if="canEdit" type="button" class="btn btn-danger btn-sm" :aria-label="`Verwijderen: ${video.name}`" data-test="delete" @click="emit('delete')">
         <Icon name="trash" :size="14" />Verwijderen
       </button>
     </div>
     <AvailabilityDialog
       v-if="change"
-      subject="video"
+      :subject="subject"
       :availability="change.availability"
       :organisations="change.organisations"
       :to="change.to"
@@ -146,5 +155,5 @@ defineExpose({ focus: () => (root.value?.querySelector('button') ?? root.value)?
 .labels > :deep(.pill) { min-width: 0; flex-shrink: 1; }
 .availability { margin-left: auto; flex-shrink: 0; }
 .meta { font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
-.actions { height: 30px; }
+.actions { display: flex; gap: 8px; height: 30px; }
 </style>

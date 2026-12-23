@@ -71,13 +71,15 @@ De statuskolom, van boven naar beneden:
 - Breed minstens 164 px hoog; een lange beschrijving staat er helemaal en maakt de card hoger. Tot 900 px breed staan de delen onder elkaar, zonder vaste hoogte.
 - Een afgekapt label is met een tooltip helemaal te lezen.
 
-**Titel en beschrijving** van een eigen cursus: `InlineTextField` met `quiet` (potlood pas bij hover of focus).
+**Titel en beschrijving** van een eigen cursus: `InlineTextField` met `quiet` (markering bij hover en focus, geen potlood; gewijzigd door spec 026).
 
 - Openen: `edit-name` en `edit-description`; tekstvak: `name-input` en `description-input`; uitkomst: `save-state`, alleen voor schermlezers.
 - Een gepubliceerde cursus zonder andere wijzigingen gaat na bewaren meteen live. Mislukt dat: "“{cursus}” is bewaard, maar nog niet
   gepubliceerd. Open de cursus om hem te publiceren."
-- Leeg: "Vul een naam in. De oude naam is teruggezet." of "Vul een beschrijving in. De oude beschrijving is teruggezet."
-- Mislukt: "Niet opgeslagen. Probeer het opnieuw." met "Opnieuw proberen" en "Annuleren".
+- Lege titel: de oude titel komt terug zonder melding (gewijzigd door spec 026). Lege beschrijving: "Vul een beschrijving in. De oude beschrijving
+  is teruggezet."
+- Mislukt: "Niet opgeslagen. Probeer het opnieuw." met "Opnieuw proberen" en "Annuleren". Zonder netwerk zegt de melding dat er
+  geen internetverbinding is (gewijzigd door spec 026).
 - De afbeelding (`.cc-open`) is de link naar de editor: "{cursus} openen".
 - Een eigen cursus heeft geen herkomstlabel; een eigen kopie wel.
 

@@ -2,7 +2,7 @@
 // Read-only log of administrator actions, newest first (FR-028).
 import { computed, onMounted, ref } from 'vue'
 import { api } from '../../api/client'
-import { AVAILABILITY_STATUS } from '../../lib/availability'
+import AvailabilityBadge from '../../components/AvailabilityBadge.vue'
 
 const ACTION_LABELS = {
   create: 'Aangemaakt',
@@ -40,10 +40,15 @@ async function load(target = 1) {
   }
 }
 
+/** The details of a line in pieces, see videoChangePieces. */
 function describe(entry) {
+  if (entry.action === 'videoUpdate') return videoChangePieces(entry.details ?? {})
+  return [describeAsText(entry)]
+}
+
+function describeAsText(entry) {
   const details = entry.details ?? {}
   if (entry.action === 'create') return `${details.name} (${details.loginCode})`
-  if (entry.action === 'videoUpdate') return `“${details.videoName}”: ${describeVideoChanges(details.changes ?? {})}`
   if (entry.action === 'videoDelete') {
     const n = details.courseCount ?? 0
     const usage = n === 0 ? 'niet in gebruik' : `in ${n} ${n === 1 ? 'cursus' : 'cursussen'}`
@@ -55,17 +60,17 @@ function describe(entry) {
     .join(', ')
 }
 
-/** The changed fields of a video, as in specs/014 contracts/ui.md § Logboek. */
-function describeVideoChanges(changes) {
-  const parts = []
-  if (changes.name) parts.push(`naam: ${changes.name.old} → ${changes.name.new}`)
-  if (changes.description) parts.push('beschrijving gewijzigd')
-  if (changes.visibility) {
-    const label = (v) => AVAILABILITY_STATUS[v]?.label ?? v
-    parts.push(`beschikbaarheid: ${label(changes.visibility.old)} → ${label(changes.visibility.new)}`)
-  }
-  if (changes.accessOrganisations) parts.push(`organisaties: ${changes.accessOrganisations.new.join(', ') || 'geen'}`)
-  return parts.join(', ')
+/**
+ * The changed fields of a video, as in specs/014 contracts/ui.md § Logboek, in pieces: a text, or a
+ * { visibility } that is shown as its badge (specs/026 research R10).
+ */
+function videoChangePieces({ videoName, changes = {} }) {
+  const fields = []
+  if (changes.name) fields.push([`naam: ${changes.name.old} → ${changes.name.new}`])
+  if (changes.description) fields.push(['beschrijving gewijzigd'])
+  if (changes.visibility) fields.push(['beschikbaarheid: ', { visibility: changes.visibility.old }, ' → ', { visibility: changes.visibility.new }])
+  if (changes.accessOrganisations) fields.push([`organisaties: ${changes.accessOrganisations.new.join(', ') || 'geen'}`])
+  return [`“${videoName}”: `, ...fields.flatMap((field, i) => (i ? [', ', ...field] : field))]
 }
 
 onMounted(() => load())
@@ -89,7 +94,9 @@ onMounted(() => load())
             <td>{{ e.administrator }}</td>
             <td>{{ ACTION_LABELS[e.action] ?? e.action }}</td>
             <td>{{ e.organisation.name }}<span v-if="e.organisation.deleted" class="muted"> (verwijderd)</span></td>
-            <td class="muted">{{ describe(e) }}</td>
+            <td class="muted">
+              <template v-for="(piece, i) in describe(e)" :key="i"><AvailabilityBadge v-if="piece.visibility" :visibility="piece.visibility" /><template v-else>{{ piece }}</template></template>
+            </td>
           </tr>
         </tbody>
       </table>

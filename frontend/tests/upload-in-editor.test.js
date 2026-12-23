@@ -134,6 +134,17 @@ describe('uploads in the video list', () => {
     expect(ed.course.nodes[0].videoId).toBe(3)
   })
 
+  it('leave out what succeeded before the block was opened, also while the videos load (specs/026 FR-025)', async () => {
+    await upload('eerder.mp4')
+    await finish(1, 'Bad')
+    vi.mocked(listVideos).mockReturnValue(new Promise(() => {}))
+    await open()
+    expect(find('upload-row').exists()).toBe(false)
+    await upload('nu.mp4')
+    expect(wrapper.findAll('[data-test="upload-row"]')).toHaveLength(1)
+    expect(find('upload-row').text()).toContain('nu')
+  })
+
   it('cannot be chosen when the new video is of the other type', async () => {
     await open(docs.video({ video: { id: 17, name: 'Al gekozen', durationSeconds: 60, thumbnailUrl: '/t/17', available: true, keptByLiveVersion: false, videoMode: '360' } }))
     await upload()

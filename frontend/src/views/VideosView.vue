@@ -2,10 +2,11 @@
 // Central video library (specs/002 and specs/003 contracts/ui.md): own videos and videos of other
 // organisations that are available to this one, in one list. Search, filter and sort work on that
 // list in the browser (FR-025a). Videos are changed on their card, and added with the drop zone
-// (specs/023). A change is put in the list itself, so the page stays as it is (research R8).
-import { computed, nextTick, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+// (specs/023).
+import { computed, onMounted, ref, watch } from 'vue'
 import { deleteVideo, listOtherOrganisations, listVideos, updateVideo } from '../api/videos'
 import { confirmDialog, toast } from '../lib/ui'
+import { useVideoCards } from '../lib/videoCards'
 import { DEFAULT_SORT, libraryView, OWNERSHIP_OPTIONS, SORT_OPTIONS, VIDEO_MODE_OPTIONS } from '../lib/videoLibrary'
 import { useUploads } from '../stores/uploads'
 import DropZone from '../components/DropZone.vue'
@@ -13,9 +14,6 @@ import ResumeNotice from '../components/ResumeNotice.vue'
 import VideoCard from '../components/VideoCard.vue'
 
 const uploads = useUploads()
-const videos = ref([])
-const loaded = ref(false)
-const loadError = ref('')
 const organisations = ref(null) // the other organisations, null when they could not be loaded
 
 const query = ref('')
@@ -25,33 +23,20 @@ const videoMode = ref('all')
 const sort = ref(DEFAULT_SORT)
 // Organisation chosen by clicking its pill: { id, name }, or null (FR-025b).
 const ownerFilter = ref(null)
-const view = computed(() =>
-  libraryView(videos.value, {
-    query: query.value,
-    ownership: ownership.value,
-    ownerId: ownerFilter.value?.id ?? null,
-    videoMode: videoMode.value,
-    sort: sort.value,
-  }),
-)
-// While a card is being changed, every card stays where it is; new videos come last.
-const editing = reactive(new Set())
-const order = shallowRef(null)
-const ids = (list) => list.map((v) => v.id)
-watch(() => editing.size > 0, (busy) => (order.value = busy ? ids(view.value) : null), { flush: 'sync' })
-watch(sort, () => order.value && (order.value = ids(view.value)))
-const shown = computed(() => {
-  if (!order.value) return view.value
-  const byId = new Map(videos.value.map((v) => [v.id, v]))
-  const visible = new Set([...ids(view.value), ...editing])
-  return [...new Set([...order.value, ...visible])].filter((id) => visible.has(id) && byId.has(id)).map((id) => byId.get(id))
-})
-// The browser loses the focus of a card that moves to another place. Only then: opening a text also
-// changes the list, and its field has the focus already.
-watch(shown, async () => {
-  const focused = document.activeElement
-  await nextTick()
-  if (focused?.isConnected && (document.activeElement ?? document.body) === document.body) focused.focus()
+const dropZone = ref(null)
+const { videos, loaded, loadError, shown, load, change, save, setCard, setEditing, takeOut, gone } = useVideoCards({
+  list: listVideos,
+  update: updateVideo,
+  view: (list) =>
+    libraryView(list, {
+      query: query.value,
+      ownership: ownership.value,
+      ownerId: ownerFilter.value?.id ?? null,
+      videoMode: videoMode.value,
+      sort: sort.value,
+    }),
+  sort: () => sort.value,
+  lastFocus: () => dropZone.value,
 })
 const filtering = computed(
   () => query.value.trim() !== '' || ownership.value !== 'all' || ownerFilter.value !== null || videoMode.value !== 'all',
@@ -59,28 +44,6 @@ const filtering = computed(
 
 function filterOnOwner(owner) {
   ownerFilter.value = { id: owner.id, name: owner.name }
-}
-
-// Counts every change of the list by this page. A list that was asked before a change is old.
-let revision = 0
-let lastRequest = 0
-async function load() {
-  const request = ++lastRequest
-  try {
-    let list
-    let asked
-    do {
-      asked = revision
-      list = await listVideos()
-      if (request !== lastRequest) return
-    } while (asked !== revision)
-    videos.value = list
-    loadError.value = ''
-  } catch (err) {
-    if (request === lastRequest && err.status !== 401) loadError.value = "De video's konden niet worden geladen. Probeer het later opnieuw."
-  } finally {
-    loaded.value = true
-  }
 }
 
 onMounted(() => {
@@ -101,47 +64,6 @@ function clearFilters() {
   ownership.value = 'all'
   ownerFilter.value = null
   videoMode.value = 'all'
-}
-
-function change(id, changes) {
-  revision++
-  videos.value = videos.value.map((v) => (v.id === id ? { ...v, ...changes } : v))
-}
-
-/** Saves one field. Only that field is taken from the answer: another change may be on its way. */
-async function save(video, changes) {
-  try {
-    const saved = await updateVideo(video.id, changes)
-    const [field] = Object.keys(changes)
-    change(video.id, { [field]: saved[field] })
-    return saved
-  } catch (err) {
-    if (err.status === 404) gone(video)
-    throw err
-  }
-}
-
-const cards = new Map()
-const setCard = (id, card) => (card ? cards.set(id, card) : cards.delete(id))
-const dropZone = ref(null)
-
-/** Takes a video out of the list. Its focus goes to the next card, or else the one before it. */
-async function takeOut(id) {
-  if (!videos.value.some((v) => v.id === id)) return
-  const before = ids(shown.value)
-  const at = before.indexOf(id)
-  revision++
-  editing.delete(id)
-  videos.value = videos.value.filter((v) => v.id !== id)
-  await nextTick()
-  if (document.activeElement && document.activeElement !== document.body) return
-  ;(cards.get(before[at + 1]) ?? cards.get(before[at - 1]) ?? dropZone.value)?.focus()
-}
-
-function gone(video) {
-  if (!videos.value.some((v) => v.id === video.id)) return
-  toast('Deze video is niet meer beschikbaar.')
-  takeOut(video.id)
 }
 
 async function remove(video) {
@@ -229,7 +151,7 @@ async function remove(video) {
             :description-max-length="uploads.settings?.descriptionMaxLength ?? 1000"
             :save="(changes) => save(video, changes)"
             @changed="change(video.id, $event)"
-            @editing="$event ? editing.add(video.id) : editing.delete(video.id)"
+            @editing="setEditing(video.id, $event)"
             @delete="remove(video)"
             @gone="gone(video)"
             @filter-owner="filterOnOwner"

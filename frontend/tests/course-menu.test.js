@@ -198,7 +198,7 @@ describe('everything else about the course (US3)', () => {
   })
 
   it('closes for a question, and then gives the focus to the title button; "Annuleren" changes nothing', async () => {
-    await mountWith(live({ availability: { visibility: 'public', accessOrganisations: [] } }))
+    await mountWith(live({ availability: { visibility: 'public', accessOrganisations: [] }, receivers: [{ id: 5, name: 'Zwembad B' }] }))
     await open()
     await inPanel('availability-button').trigger('click')
     await inPanel('pick-private').trigger('click')

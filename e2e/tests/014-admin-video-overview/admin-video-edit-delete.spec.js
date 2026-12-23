@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { uniqueName } from '../../helpers/admin.js';
 import { ADMIN_STATE, createTracker } from '../../helpers/org-api.js';
-import { openLibraryAs, uploadVideos } from '../../helpers/video-upload.js';
+import { expectAvailability, openLibraryAs, pickOnCard, uploadVideos } from '../../helpers/video-upload.js';
 
 // Spec 014, US2: de beheerder wijzigt en verwijdert een video van een organisatie, met dezelfde regels
 // als de eigenaar, en beide acties staan in het logboek.
@@ -26,28 +26,25 @@ test('US2: wijzigen, beschikbaarheid beperken, verwijderen en het logboek', asyn
 
   await page.goto('/admin/videos');
   await page.locator('[data-test="search"]').fill(name);
-  await row(page, name).getByRole('button', { name: `${name} openen` }).click();
-  const dialog = page.getByRole('dialog');
-
-  // Een lege naam geeft dezelfde melding als bij de eigenaar.
-  await dialog.locator('[data-test="edit"]').click();
-  await expect(dialog.locator('[data-test="edit-note"]')).toContainText(owner.name);
-  await dialog.locator('[data-test="edit-name"]').fill('');
-  await dialog.locator('[data-test="save"]').click();
-  await expect(dialog.getByText('Vul een naam in.')).toBeVisible();
-
-  // Nieuwe naam en Privé: eerst de bevestiging, daarna ziet de ander hem niet meer.
+  // Wijzigen gaat op de kaart, net als in de videobibliotheek (spec 026, FR-053). Een lege naam verandert niets.
+  const rename = async (from, to) => {
+    await row(page, from).locator('[data-test="edit-name"]').click();
+    await page.locator('[data-test="name-input"]').fill(to);
+    await page.keyboard.press('Enter');
+  };
+  await rename(name, '');
+  await expect(row(page, name).locator('[data-test="name"]')).toHaveText(name);
   const renamed = `${name} gewijzigd`;
-  await dialog.locator('[data-test="edit-name"]').fill(renamed);
-  await dialog.locator('[data-test="visibility-private"]').check();
-  await dialog.locator('[data-test="save"]').click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Wijzigen' }).click();
-  await expect(page.getByText('Wijzigingen opgeslagen')).toBeVisible();
-  await expect(dialog.locator('[data-test="availability-text"]')).toContainText('Privé');
+  await rename(name, renamed);
+  await expect(row(page, renamed).locator('.name [data-test="save-state"]')).toHaveText('Opgeslagen');
+
+  // Privé: geen vraag, want niemand gebruikt hem (spec 026). De ander ziet hem niet meer.
+  await pickOnCard(page, renamed, 'private');
+  await expectAvailability(page, renamed, 'Privé');
   expect(await seenByOther(renamed)).toBe(false);
 
   // Verwijderen.
-  await dialog.locator('[data-test="delete"]').click();
+  await row(page, renamed).locator('[data-test="delete"]').click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Verwijderen' }).click();
   await expect(page.getByText('Video verwijderd')).toBeVisible();
   await expect(row(page, renamed)).toHaveCount(0);
@@ -56,5 +53,9 @@ test('US2: wijzigen, beschikbaarheid beperken, verwijderen en het logboek', asyn
   await page.goto('/admin/log');
   const logRows = page.locator('tbody tr').filter({ hasText: owner.name });
   await expect(logRows.filter({ hasText: 'Video verwijderd' })).toContainText(renamed);
-  await expect(logRows.filter({ hasText: 'Video gewijzigd' })).toContainText('naam:');
+  // Met veel tests tegelijk kan de eerdere regel al op de volgende pagina staan.
+  const edited = logRows.filter({ hasText: 'Video gewijzigd' });
+  if ((await edited.count()) === 0) await page.getByRole('button', { name: 'Volgende' }).click();
+  await expect(edited.filter({ hasText: 'naam:' })).toHaveCount(1);
+  await expect(edited.filter({ hasText: 'beschikbaarheid:' })).toHaveCount(1);
 });

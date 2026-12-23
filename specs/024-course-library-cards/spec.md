@@ -106,7 +106,8 @@ en controleer als andere organisatie wat er zichtbaar is.
 4. **Given** een cursus die al Selectief is, **When** de docent opnieuw Selectief kiest, **Then** zijn de gekozen
    organisaties aangevinkt en aan te passen.
 5. **Given** een gepubliceerde, publieke cursus, **When** de docent Privé kiest en andere organisaties daardoor toegang
-   verliezen, **Then** volgt eerst de bestaande bevestiging; bij annuleren verandert er niets.
+   verliezen, **Then** volgt alleen een bevestiging als zo'n organisatie de cursus heeft overgenomen (gewijzigd door spec 026);
+   bij annuleren verandert er niets.
 6. **Given** het opslaan mislukt, **When** de fout bekend is, **Then** leest de docent dat en toont de card de oude
    beschikbaarheid.
 7. **Given** een eigen kopie, **When** de docent de beschikbaarheid bekijkt, **Then** staat er Privé en is te lezen waarom
@@ -258,7 +259,7 @@ Een docent klikt op de titel of beschrijving van een eigen cursus en wijzigt die
 **Titel en beschrijving op de card**
 
 - **FR-026**: Titel en beschrijving van een eigen cursus MUST op de card te wijzigen zijn met een klik op de tekst. In rust MUST
-  de tekst eruitzien als op andere cards; een potlood MUST pas bij hover of focus verschijnen.
+  de tekst eruitzien als op andere cards; bij hover en focus MUST de tekst gemarkeerd zijn. Er is geen potlood (gewijzigd door spec 026).
 - **FR-027**: De tekst MUST bewaard worden bij het verlaten van het tekstvak en, bij de titel, met Enter. Escape MUST NOT bewaren.
   Titel (255 tekens) en beschrijving (1000 tekens) zijn verplicht; een lege tekst MUST NOT worden bewaard.
 - **FR-028**: Een klik in of naast een open tekstvak MUST NOT de editor openen. De editor MUST altijd de laatst bewaarde

@@ -44,7 +44,10 @@ const notFittingReason = computed(() =>
     : "360°-video: deze cursus gebruikt platte video's.",
 )
 
-const settled = ref(new Set()) // uploads that were finished before the list was loaded
+const doneIds = () => uploads.items.filter((i) => i.state === 'done').map((i) => i.id)
+// Uploads that were finished before the list was loaded; the history of this tab is not shown here,
+// also not while the list loads (specs/026 FR-025).
+const settled = ref(new Set(doneIds()))
 const uploadRows = computed(() => uploadsToShow(uploads.items, videos.value, settled.value))
 const reloadFailed = ref(false)
 let lastRequest = 0
@@ -52,7 +55,7 @@ let lastRequest = 0
 /** Loads the library. `silent` keeps the list on screen: a finished upload only adds a video. */
 async function load({ silent = false } = {}) {
   const request = ++lastRequest
-  const done = uploads.items.filter((i) => i.state === 'done').map((i) => i.id)
+  const done = doneIds()
   if (!silent) loadState.value = 'loading'
   try {
     const list = await listVideos()

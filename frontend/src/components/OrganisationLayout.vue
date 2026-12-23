@@ -42,7 +42,8 @@ function onPointer(event) {
   if (menuPanel.value?.contains(event.target) || menuButton.value?.contains(event.target)) return
   closeMenu()
 }
-watch(() => route.fullPath, () => closeMenu())
+// Not on fullPath: the course library adds its tab to the address after loading, and that closed the menu.
+watch(() => route.path, () => closeMenu())
 onMounted(() => {
   document.addEventListener('keydown', onKey)
   document.addEventListener('pointerdown', onPointer)
@@ -122,7 +123,7 @@ async function logout() {
       >
         <Icon :name="menuOpen ? 'x' : 'menu'" :size="22" />
       </button>
-      <nav v-show="menuOpen" id="org-menu" ref="menuPanel" class="menu-panel" aria-label="Hoofdmenu (smal scherm)" data-test="menu-panel">
+      <nav v-show="menuOpen" id="org-menu" ref="menuPanel" class="menu-panel" aria-label="Hoofdmenu (smal scherm)" data-test="menu-panel" @click="$event.target.closest('a') && closeMenu()">
         <RouterLink to="/course-library" :class="{ on: inLibrary }">
           Cursusbibliotheek
           <span v-if="references.noticeCount > 0" class="count" :aria-label="noticeCountLabel(references.noticeCount)">{{ references.noticeCount }}</span>

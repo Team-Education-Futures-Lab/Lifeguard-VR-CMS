@@ -74,6 +74,19 @@ describe('the menu', () => {
     wrapper.unmount()
   })
 
+  it('stays open when the page adds its tab to the address, and closes on a choice of the same page', async () => {
+    mockApi([])
+    const { wrapper, router } = await mountLayout()
+    const button = wrapper.get('[data-test="menu-button"]')
+    await button.trigger('click')
+    await router.replace({ query: { tab: 'mine' } })
+    await flushPromises()
+    expect(button.attributes('aria-expanded')).toBe('true')
+    await wrapper.get('[data-test="menu-panel"]').findAll('a')[0].trigger('click')
+    await flushPromises()
+    expect(button.attributes('aria-expanded')).toBe('false')
+  })
+
   it('shows the counter at Cursusbibliotheek and next to the menu button', async () => {
     mockApi([ref(1, true)])
     const { wrapper } = await mountLayout()

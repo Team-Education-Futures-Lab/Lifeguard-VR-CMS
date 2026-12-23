@@ -59,14 +59,12 @@ test('US5: de knoppen staan direct na de titel en verschuiven niet bij een ander
   const slotWidth = (measured) => measured[1920].parts.find((p) => p.name === 'title-slot').w;
   expect(slotWidth(before)).toBeLessThan(210);
 
-  // Onderaan het titelmenu: twee even grote knoppen onder elkaar, de versie er los van.
+  // Onderaan het titelmenu: de versie, en daaronder "Cursus verwijderen" (spec 027).
   const panel = await openCourseMenu(page);
-  const who = await panel.locator('[data-test="availability-button"]').boundingBox();
   const remove = await panel.locator('[data-test="delete-course"]').boundingBox();
   const version = await panel.locator('[data-test="course-version"]').boundingBox();
-  for (const key of ['x', 'width', 'height']) expect.soft(Math.abs(who[key] - remove[key]), `knoppen: ${key}`).toBeLessThanOrEqual(1);
-  expect(remove.y).toBeGreaterThan(who.y + who.height);
-  expect(version.x - (who.x + who.width)).toBeGreaterThanOrEqual(24);
+  expect(Math.abs(version.x - remove.x)).toBeLessThanOrEqual(1);
+  expect(remove.y).toBeGreaterThan(version.y + version.height);
 
   await renameCourse(api, course, LONG_NAME);
   const long = await measureAll(page, course.id, 'lange titel');

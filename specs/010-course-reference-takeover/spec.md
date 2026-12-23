@@ -350,7 +350,7 @@ steeds downloaden, en het bestand wordt niet opgeruimd.
 
 **De verwijzing bij de ontvanger**
 
-- **FR-006**: Het cursusoverzicht van een organisatie MUST naast de eigen cursussen ook haar
+- **FR-006** *(gewijzigd door spec 027: op de kaart staan alleen het icoon en de naam van de eigenaar)*: Het cursusoverzicht van een organisatie MUST naast de eigen cursussen ook haar
   verwijzingen tonen, met de naam, beschrijving en thumbnail van de gekozen versie, de
   pil "Overgenomen van <naam eigenaar>", en waar van toepassing de melding van FR-012 of de uitleg van
   FR-017. Versienummer en datum MUST alleen in het venster staan (gewijzigd door spec 024).

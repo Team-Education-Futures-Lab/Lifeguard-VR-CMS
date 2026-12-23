@@ -71,7 +71,7 @@ test('US4: een eigen kopie verwijderen, ook met niet-opgeslagen wijzigingen', as
   await addReference(apiB, owner.course.id);
   const page = await t.pageAs(browser, b.loginCode);
   const copyId = await copyTakenOverCourse(page, owner.course.name);
-  await expect((await openCourseMenu(page)).locator('[data-test="course-menu-origin"]')).toHaveText(/^Gebaseerd op /);
+  await expect((await openCourseMenu(page)).locator('[data-test="course-menu-origin"]')).toHaveText(owner.org.name);
   await page.keyboard.press('Escape');
 
   // Een niet-opgeslagen wijziging: na bevestigen komt er geen tweede vraag.

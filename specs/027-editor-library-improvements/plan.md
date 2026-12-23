@@ -30,7 +30,7 @@ Alleen onderdeel 3 raakt de server, met één extra veld in een bestaand antwoor
 
 **Testing**: Vitest en Vue Test Utils (frontend), Vitest met een testdatabase (backend), Playwright (e2e, ook voor verspringen en snelheid)
 
-**Target Platform**: Linux-VPS met Docker Compose; moderne browsers, de bibliotheek vanaf 375 px breed
+**Target Platform**: Linux-VPS met Docker Compose; moderne browsers op een laptop of computer
 
 **Project Type**: webapplicatie (frontend + backend)
 

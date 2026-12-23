@@ -136,6 +136,7 @@ onMounted(() => {
         :organisations="organisations && others(organisations, video)"
         :editable="!video.deletedAt"
         subject="adminVideo"
+        icon-only-availability
         :load-choices="loadChoices"
         :save="(changes) => save(video, changes)"
         @changed="change(video.id, $event)"

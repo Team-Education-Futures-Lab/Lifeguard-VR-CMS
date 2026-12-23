@@ -321,7 +321,7 @@ vervolg meer en is "Einde", C is "Niet bereikbaar". Ctrl+Z: A → B → C staat 
 - **FR-022**: Elk blok MUST in één oogopslag tonen: "Start" bij het startonderdeel, "Einde" bij
   een einde (FR-005), het aantal binnenkomende verbindingen als dat meer dan één is, en of het
   onvolledig is (een stip en de eerste melding). Een compleet blok heeft geen markering.
-- **FR-022a**: Een melding MUST meteen verschijnen in een rustige oranje stijl ("nog te doen",
+- **FR-022a** *(gewijzigd door spec 027: in de zijbalk blijft een opgeloste melding van het open blok staan, met een vinkje, tot je het blok opnieuw opent)*: Een melding MUST meteen verschijnen in een rustige oranje stijl ("nog te doen",
   geen fout). Klikt de docent op "Opslaan als concept", dan MUST elke melding die er op dat moment
   is rood worden, op het blok en in de lijst "nog te doen"; het concept wordt toch opgeslagen
   (FR-009). Een melding die na die opslag ontstaat, begint weer oranje; een opgeloste melding

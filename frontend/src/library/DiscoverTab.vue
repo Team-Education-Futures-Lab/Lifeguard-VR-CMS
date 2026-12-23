@@ -1,7 +1,7 @@
 <script setup>
 // Tab "Ontdekken" of the course library (specs/016 US3, contracts/ui.md): the live versions of the
 // courses other organisations share (specs/009), as cards (specs/015), with "Al overgenomen" for a
-// course the organisation already has; that one opens the same window as in "Overgenomen", without a
+// course the organisation already has, or a label when it only has an own copy (specs/027 US3). A course that was taken over opens the same window as in "Overgenomen", without a
 // step in between (FR-013, specs/024 FR-007). The course window
 // opens on top, so the list keeps its state (specs/009 FR-019).
 import { computed, onBeforeUnmount, ref } from 'vue'
@@ -9,6 +9,7 @@ import { useRouter } from 'vue-router'
 import { getLibraryCourse } from '../api/courseLibrary'
 import { fromLibraryCourse } from '../lib/courseCard'
 import { libraryView } from '../lib/courseLibrary'
+import { HAS_COPY_LABEL } from '../lib/courseReference'
 import { takeOver } from '../lib/takeOver'
 import { toast } from '../lib/ui'
 import { useCourseReferences } from '../stores/courseReferences'
@@ -26,7 +27,8 @@ const props = defineProps({
   loadState: { type: String, required: true }, // loading | ready | error
   filters: { type: Object, required: true },
 })
-const emit = defineEmits(['update:filters', 'retry', 'reload', 'gone'])
+// refresh: load the list again, while it stays on the screen; details: the course as the server knows it now.
+const emit = defineEmits(['update:filters', 'retry', 'reload', 'refresh', 'details', 'gone'])
 const router = useRouter()
 const references = useCourseReferences()
 const openCourse = ref(null) // the course in the course window, or null when it is closed
@@ -53,7 +55,9 @@ async function open(course) {
   openReference.value = references.references.find((r) => r.courseId === course.id) ?? null
   if (openReference.value) return
   try {
-    openCourse.value = { ...(await getLibraryCourse(course.id)) }
+    const details = await getLibraryCourse(course.id)
+    emit('details', details)
+    openCourse.value = { ...details }
   } catch (err) {
     if (err.status === 404) {
       toast(NOT_AVAILABLE)
@@ -110,6 +114,7 @@ onBeforeUnmount(() => (openCourse.value = null))
         <CourseCard :card="card" owner-filter @open="open(course)" @filter-owner="setOwner">
           <template #status>
             <span v-if="takenOver" class="taken-over-label" data-test="already-taken-over"><Icon name="check" :size="13" />Al overgenomen</span>
+            <span v-else-if="course.hasCopy" class="has-copy-label" data-test="has-copy-label"><Icon name="copy" :size="14" />{{ HAS_COPY_LABEL }}</span>
           </template>
         </CourseCard>
       </li>
@@ -135,10 +140,22 @@ onBeforeUnmount(() => (openCourse.value = null))
     @close="openReference = null"
     @removed="openReference = null"
     @copied="openCopy"
-    @stale="openReference = null; references.load()"
+    @stale="openReference = null; references.load(); emit('refresh')"
   />
 </template>
 
 <style scoped>
 .taken-over-label { display: inline-flex; gap: 4px; align-items: center; font-size: 0.8rem; font-weight: 600; color: var(--ok); }
+.has-copy-label {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--todo);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
 </style>

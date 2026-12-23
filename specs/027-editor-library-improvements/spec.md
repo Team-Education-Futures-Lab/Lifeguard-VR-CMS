@@ -50,6 +50,7 @@ afgerond.
 | 021 | FR-015, FR-017, FR-018 | Geen beschikbaarheid meer in het titelmenu. |
 | 021 | FR-022 | Het titelmenu van een kopie toont alleen het icoon en de organisatie. |
 | 022 | FR-015, FR-018 | Het eigen blok staat onderaan in "Gaat naar", met een eigen tooltip. |
+| 023 | FR-034 | In de videobibliotheek toont de kaart de beschikbaarheid als knop met icoon en naam. |
 | 024 | FR-017 | De uitleg bij een kopie verschijnt sneller, en ook bij focus met het toetsenbord. |
 | 024 | FR-019 | Kortere herkomst bij een eigen kopie; een nieuw label bij een gedeelde cursus. |
 
@@ -336,7 +337,7 @@ Wie de documenten leest, ziet welke controles de gebruiker heeft goedgekeurd, en
 - **FR-014**: Heeft de organisatie minstens één niet verwijderde eigen kopie van een publieke cursus, en heeft ze die cursus nu niet
   overgenomen, dan MUST de kaart in "Publieke cursussen" een label tonen dat dat zegt.
 - **FR-015**: Dat label MUST opvallen tussen de andere teksten op de kaart, met een icoon en een eigen vlak, duidelijk te
-  onderscheiden zijn van "Al overgenomen", en vanaf 375 px breed volledig te lezen zijn. Kaarten MUST even hoog blijven.
+  onderscheiden zijn van "Al overgenomen", en volledig te lezen zijn. Kaarten MUST even hoog blijven.
 - **FR-016**: In het venster van die cursus MUST direct bij de overneemknop een opvallende melding staan, vóór de knop in de
   leesvolgorde en zichtbaar zonder te scrollen. Ze MUST zeggen dat er al een aangepaste kopie is, dat opnieuw overnemen de
   oorspronkelijke cursus ernaast zet, en dat de kopie niet verandert. Ze vervangt de kleine tekst van nu.
@@ -369,7 +370,7 @@ Wie de documenten leest, ziet welke controles de gebruiker heeft goedgekeurd, en
   met het toetsenbord. Dat geldt op de kaart en in de bovenbalk van de editor. De tekst blijft gelijk.
 - **FR-028**: De uitleg MUST blijven staan zolang de knop of de uitleg wordt aangewezen of de knop focus heeft, ook na een klik. Escape
   MUST alleen de uitleg sluiten.
-- **FR-029**: De uitleg MUST vanaf 375 px breed volledig in beeld staan en MUST NOT iets op de pagina laten verspringen.
+- **FR-029**: De uitleg MUST volledig in beeld staan en MUST NOT iets op de pagina laten verspringen.
 - **FR-030**: Er MUST NOT daarnaast een tweede, tragere tooltip verschijnen. Een schermlezer MUST de uitleg één keer voorlezen.
 - **FR-031**: Klikken, tikken, Enter en spatie MUST geen menu openen. Tikken op een aanraakscherm MUST de uitleg tonen.
 
@@ -407,6 +408,12 @@ Wie de documenten leest, ziet welke controles de gebruiker heeft goedgekeurd, en
 - **FR-042**: `docs/backlog.md` MUST worden bijgewerkt: het onderdeel over spec 027, en bij spec 021 en 024 wat gedaan en wat nog open
   is. Wat op spec 026 wacht, MUST blijven staan tot dat is goedgekeurd.
 - **FR-043**: Niets MUST als gecontroleerd worden genoteerd dat niet is gecontroleerd.
+
+**Na feedback: beschikbaarheid in de videobibliotheek**
+
+- **FR-047**: In de videobibliotheek van een organisatie MUST de kaart van een eigen video de beschikbaarheid tonen als volledige knop
+  met icoon, naam en pijl, zoals op de cursuskaart. "Eigen" en 360°/Plat ernaast MUST volledig te lezen blijven. Bij de beheerder
+  blijft het alleen het icoon, want daar heeft de naam van de organisatie de ruimte nodig.
 
 **Algemeen**
 

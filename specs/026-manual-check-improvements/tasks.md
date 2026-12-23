@@ -216,7 +216,9 @@ Er is geen gedeelde basis nodig. US1 tot en met US6 kunnen na T001 in elke volgo
 ## Phase 12: Afronden, na akkoord van de gebruiker
 
 - [ ] T052 Draai alle tests: `npm test` en `npm run lint` in `frontend/` en `backend/`, en `npm run test:local` in `e2e/`. Vergelijk met de startlijn uit T001 en noteer de uitkomst onder deze taak in `specs/026-manual-check-improvements/tasks.md`. Niet afvinken zolang er iets faalt.
-- [ ] T053 [US8] Vink in `docs/handmatige-controle-ui-specs.md` van 4.8, 4.10, 4.11, 4.13, 4.15, 4.16 en 6.18 af wat de gebruiker heeft goedgekeurd. Haal bij 2.5, 4.17 en 6.15 "nog te bevestigen" weg als de gebruiker de nieuwe werking heeft goedgekeurd. Tel na: 79 afgevinkt, 4 open voor spec 027, 1 vervallen en 1 niet van toepassing (SC-010). Vink daarna T044 in `specs/023-video-library-cards/tasks.md` af, als alle zeven zijn goedgekeurd, en werk de specs 023 en 026 bij in `docs/backlog.md`.
+  - 2026-12-23: de hele testsuite is geslaagd bij het afronden van spec 027, met de code van spec 026 erin. Blijft open tot de gebruiker de
+    quickstart heeft gedaan; draai alles opnieuw als daar feedback uit komt.
+- [ ] T053 [US8] Vink in `docs/handmatige-controle-ui-specs.md` van 4.8, 4.10, 4.11, 4.13, 4.15, 4.16 en 6.18 af wat de gebruiker heeft goedgekeurd. Haal bij 2.5, 4.17 en 6.15 "nog te bevestigen" weg als de gebruiker de nieuwe werking heeft goedgekeurd. Tel na: 83 afgevinkt (met de vier van spec 027), 1 vervallen en 1 niet van toepassing (SC-010). Vink daarna T044 in `specs/023-video-library-cards/tasks.md` af, als alle zeven zijn goedgekeurd, en werk de specs 023 en 026 bij in `docs/backlog.md`.
 
 ---
 

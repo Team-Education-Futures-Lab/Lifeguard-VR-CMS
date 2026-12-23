@@ -234,7 +234,7 @@ publicatietoestanden.
   | Nieuwe wijzigingen | Niet bijgewerkt | Bijwerken | #f2a81d | #241800 |
   | Alles bijgewerkt | Alles bijgewerkt | Gepubliceerd | #135a63 | wit |
 
-- **FR-004**: Een cursus op de bril MUST "Niet bijgewerkt" tonen zodra de inhoud in de editor afwijkt van de
+- **FR-004** *(gewijzigd door spec 027: alleen de plek van een blok wijzigen telt niet)*: Een cursus op de bril MUST "Niet bijgewerkt" tonen zodra de inhoud in de editor afwijkt van de
   versie op de bril, opgeslagen of niet.
 - **FR-005**: "Publiceren" en "Bijwerken" MUST eerst alle wijzigingen opslaan. Lukt dat niet, dan MUST er niets
   gepubliceerd worden.
@@ -259,21 +259,21 @@ publicatietoestanden.
 
 - **FR-011**: De titelknop MUST het beschikbaarheidsicoon (slot, gebouw of wereldbol, elk met deelteken) in de
   kleur van de status tonen, daarna de titel en een pijltje. Dit icoon vervangt het herkomsticoon.
-- **FR-012**: Bij aanwijzen en bij toetsenbordfocus MUST een potloodicoon verschijnen.
+- **FR-012** *(gewijzigd door spec 027: er is geen potlood meer)*: Bij aanwijzen en bij toetsenbordfocus MUST een potloodicoon verschijnen.
 - **FR-013**: De tooltip MUST de beschikbaarheid noemen, en ook de volledige titel zodat een afgekapte titel te
   lezen is.
 - **FR-014**: Een titel die niet past, MUST worden afgekapt met "…".
 
 **Titelmenu**
 
-- **FR-015**: De titelknop MUST een menu openen dat onder de knop staat, met van boven naar beneden: het veld
+- **FR-015** *(gewijzigd door spec 027: zonder beschikbaarheid)*: De titelknop MUST een menu openen dat onder de knop staat, met van boven naar beneden: het veld
   "Titel", een groot veld "Beschrijving", de beschikbaarheid, de versie en "Cursus verwijderen".
 - **FR-016**: Titel en beschrijving MUST in het menu zelf aan te passen zijn. "Naam en beschrijving…" en de
   bijbehorende pop-up MUST verdwijnen. Een leeg beschrijvingsveld MUST de voorbeeldtekst "Voor wie is deze cursus,
   welk niveau en hoe lang duurt hij?" tonen.
-- **FR-017**: De beschikbaarheid MUST een knop met icoon en status zijn, met dezelfde opties, vragen en
+- **FR-017** *(gewijzigd door spec 027: de beschikbaarheid staat alleen in de topbar)*: De beschikbaarheid MUST een knop met icoon en status zijn, met dezelfde opties, vragen en
   waarschuwingen als de beschikbaarheidsknop in de topbar. Die topbarknop MUST blijven bestaan.
-- **FR-018**: De titelknop, het titelmenu en de beschikbaarheidsknop MUST altijd dezelfde, opgeslagen status
+- **FR-018** *(gewijzigd door spec 027: het titelmenu toont geen beschikbaarheid meer)*: De titelknop, het titelmenu en de beschikbaarheidsknop MUST altijd dezelfde, opgeslagen status
   tonen.
 - **FR-019**: Van een cursus op de bril MUST het menu het versienummer en de datum en tijd van publicatie tonen;
   anders "Niet gepubliceerd".
@@ -281,7 +281,7 @@ publicatietoestanden.
   de topbar MUST verdwijnen.
 - **FR-021**: Verwijderen MUST altijd een bevestiging vragen die zegt dat de hele cursus wordt verwijderd, met de
   bestaande tekst uit feature 020.
-- **FR-022**: Bij een eigen kopie MUST het onderste deel van het menu één regel "Gebaseerd op [cursus] van
+- **FR-022** *(gewijzigd door spec 027: alleen het icoon en de naam van de organisatie; de beschikbaarheid staat alleen in de topbar)*: Bij een eigen kopie MUST het onderste deel van het menu één regel "Gebaseerd op [cursus] van
   [organisatie]" tonen; bij andere cursussen niet. Bij een eigen kopie MUST de beschikbaarheid Privé
   en niet te wijzigen zijn, met de bestaande uitleg.
 

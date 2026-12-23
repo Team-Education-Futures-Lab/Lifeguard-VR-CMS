@@ -254,7 +254,7 @@ onderdelen staan erop en niets loopt buiten de kaart.
 - **FR-002**: Op een scherm breder dan 900 px MUST kaarten van alle soorten op dezelfde pagina even hoog
   zijn, en MUST elk onderdeel op elke kaart dezelfde breedte en plek hebben. Smaller lopen de onderdelen
   onder elkaar (User Story 5) en mag de hoogte per kaart verschillen.
-- **FR-003**: De herkomst MUST per soort een tekst en een icoon tonen: "Eigen" bij een eigen cursus,
+- **FR-003** *(gewijzigd door spec 027: zichtbaar zijn alleen het icoon en de naam van de organisatie; de betekenis is er voor schermlezers)*: De herkomst MUST per soort een tekst en een icoon tonen: "Eigen" bij een eigen cursus,
   "Gebaseerd op <cursus> van <organisatie>" bij een eigen kopie (feature 011), "Overgenomen van
   <organisatie>" bij een overgenomen cursus (feature 010). Het icoon MUST per soort verschillen en op elke
   kaart op dezelfde plek staan; de betekenis MUST ook als tekst beschikbaar zijn (niet alleen als icoon).

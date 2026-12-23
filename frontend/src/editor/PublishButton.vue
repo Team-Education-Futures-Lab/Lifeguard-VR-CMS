@@ -20,7 +20,7 @@ const STATES = Object.values(PUBLISH_STATES)
 const STATUS_LABELS = STATES.map((s) => s.status)
 const ACTION_LABELS = [...STATES.map((s) => s.action), BUSY]
 
-const state = computed(() => publishState({ status: ed.publication.status, dirty: ed.dirty }))
+const state = computed(() => publishState({ status: ed.publication.status, dirty: ed.contentDirty }))
 const action = computed(() => (ed.publishing ? BUSY : state.value.action))
 const name = computed(() => `${state.value.status}: ${ed.publishing ? BUSY : `${state.value.action} op de VR-brillen`}`)
 const disabled = computed(() => ed.publishing || ed.saving)

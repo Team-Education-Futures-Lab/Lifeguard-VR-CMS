@@ -9,7 +9,7 @@ import Icon from '../components/Icon.vue'
 
 const props = defineProps({
   value: { type: String, default: null }, // id of the chosen block, or null
-  options: { type: Array, required: true }, // [{ id, type, label }]
+  options: { type: Array, required: true }, // [{ id, type, label, hint? }]; the hint explains the option
   name: { type: String, required: true }, // what is chosen, for screen readers: "Daarna"
   testId: { type: String, required: true },
   id: { type: String, default: undefined },
@@ -112,8 +112,8 @@ function onListKey(e) {
         role="option"
         tabindex="-1"
         :aria-selected="row.id === chosen.id"
-        :aria-label="fullName(row)"
-        :title="row.label"
+        :aria-label="row.hint ? `${fullName(row)}. ${row.hint}` : fullName(row)"
+        :title="row.hint ?? row.label"
         data-test="block-option"
         :data-value="row.id ?? ''"
         @click="choose(row)"

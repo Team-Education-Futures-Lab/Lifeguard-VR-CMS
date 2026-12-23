@@ -17,7 +17,8 @@ const props = defineProps({
   loadState: { type: String, required: true }, // loading | ready | error
   filters: { type: Object, required: true },
 })
-const emit = defineEmits(['update:filters', 'retry', 'reload'])
+// stale: a course is gone meanwhile, or a colleague made a copy of it.
+const emit = defineEmits(['update:filters', 'retry', 'stale'])
 const route = useRoute()
 const router = useRouter()
 const openReference = ref(null)
@@ -97,7 +98,7 @@ watch(
     @close="openReference = null"
     @removed="openReference = null"
     @copied="openCopy"
-    @stale="openReference = null; emit('reload')"
+    @stale="openReference = null; emit('stale')"
   />
 </template>
 

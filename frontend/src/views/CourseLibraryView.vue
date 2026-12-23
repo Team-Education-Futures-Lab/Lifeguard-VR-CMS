@@ -50,15 +50,39 @@ async function loadReferences() {
   await references.load()
   referencesState.value = references.loaded ? 'ready' : 'error'
 }
-async function loadShared() {
+// Own shared courses stay in "Mijn cursussen" only (specs/016 FR-008).
+const fetchShared = async () => (await listLibraryCourses()).filter((course) => !course.owner.isOwn)
+let loadingShared = Promise.resolve()
+function loadShared() {
   sharedState.value = 'loading'
+  loadingShared = fetchShared().then(
+    (courses) => {
+      shared.value = courses
+      sharedState.value = 'ready'
+    },
+    (err) => (sharedState.value = err.status === 401 ? 'loading' : 'error'),
+  )
+  return loadingShared
+}
+/**
+ * Loads the public courses again while the list stays on the screen: a copy was made or deleted, so
+ * `hasCopy` changed (specs/027 FR-019, research R3). When it fails, the list stays as it was.
+ */
+let refreshes = 0
+async function refreshShared() {
+  const mine = ++refreshes
+  await loadingShared
+  if (sharedState.value !== 'ready') return
   try {
-    // Own shared courses stay in "Mijn cursussen" only (specs/016 FR-008).
-    shared.value = (await listLibraryCourses()).filter((course) => !course.owner.isOwn)
-    sharedState.value = 'ready'
-  } catch (err) {
-    sharedState.value = err.status === 401 ? 'loading' : 'error'
+    const courses = await fetchShared()
+    if (mine === refreshes) shared.value = courses
+  } catch {
+    // Opening a course asks the server again.
   }
+}
+/** The window of a course heard from the server whether there is a copy; the card says the same. */
+function detailsLoaded({ id, hasCopy }) {
+  shared.value = shared.value.map((c) => (c.id === id ? { ...c, hasCopy } : c))
 }
 onMounted(() => Promise.all([loadOwn(), loadReferences(), loadShared()]))
 
@@ -112,7 +136,9 @@ const setFilters = (which, value) => memory.setFilters(which, value)
 
 // ---- changes from the tabs ----
 function removed(id) {
+  const isCopy = Boolean(own.value.find((c) => c.id === id)?.basedOn)
   own.value = own.value.filter((c) => c.id !== id)
+  if (isCopy) refreshShared()
 }
 /** Only the availability changes: the course keeps its place in the list (specs/024 FR-017). */
 function visibilityChanged(id, visibility) {
@@ -256,7 +282,7 @@ async function create() {
         :filters="filters['taken-over']"
         @update:filters="setFilters('taken-over', $event)"
         @retry="loadReferences"
-        @reload="loadReferences"
+        @stale="loadReferences(); refreshShared()"
       />
       <DiscoverTab
         v-else
@@ -266,6 +292,8 @@ async function create() {
         @update:filters="setFilters('discover', $event)"
         @retry="loadShared"
         @reload="loadShared"
+        @refresh="refreshShared"
+        @details="detailsLoaded"
         @gone="gone"
       />
     </div>

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { agentWithSession, createAdmin, createOrganisationRow, createVideoRow, newAgent, resetDatabase } from '../helpers/testApp.js'
 import { publishedCourse } from '../helpers/quest.js'
+import { addReference, copyReference } from '../helpers/references.js'
 
 // What the course library never gives away (specs/009 FR-016, FR-018, FR-021, FR-022, FR-028,
 // SC-002, research R6).
@@ -59,6 +60,16 @@ describe('course library isolation', () => {
     for (const key of ['steps', 'answers', 'videoId', 'videoIds', 'draftVersionNumber', 'status', 'visibility', 'accessOrganisations']) {
       expect(response.body, key).not.toHaveProperty(key)
     }
+  })
+
+  it('tells about a copy only to the organisation that made it (specs/027 FR-020)', async () => {
+    const shared = await course('public', publicVideo.id)
+    expect((await addReference(agentB, shared.courseId)).status).toBe(201)
+    expect((await copyReference(agentB, shared.courseId)).status).toBe(201)
+    const both = async (agent) => [(await agent.get('/api/organisation/course-library')).body.courses[0], (await agent.get(url(shared.courseId))).body]
+    for (const row of await both(agentB)) expect(row.hasCopy).toBe(true)
+    for (const row of await both(agentC)) expect(row.hasCopy).toBe(false)
+    for (const row of await both(agentA)) expect(row).not.toHaveProperty('hasCopy')
   })
 
   it('hides the course image when it comes from a video the viewer cannot see (research R6)', async () => {

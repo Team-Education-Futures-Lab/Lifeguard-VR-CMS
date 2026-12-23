@@ -96,16 +96,13 @@ async function loadReceivers() {
     return false
   }
 }
-// The setting chosen in one of the two availability buttons (specs/020 FR-016, specs/021 FR-018).
+// The setting chosen in the availability button (specs/020 FR-016).
 const availabilityTo = ref('private')
 let choosing = false
-// Chosen in the title menu: that closes when there is something to ask, and gets the focus back.
-let fromMenu = false
 async function pickAvailability(visibility) {
   if (choosing || dialog.value) return
   if (visibility !== 'selective' && visibility === ed.availability.visibility) return
   choosing = true
-  fromMenu = ed.detailsOpen
   const restricts = visibility !== 'public' && Boolean(live.value)
   const loaded = await Promise.all([loadOrganisations(), restricts ? loadReceivers() : true])
   choosing = false
@@ -117,19 +114,13 @@ async function pickAvailability(visibility) {
   availabilityTo.value = visibility
   dialog.value = 'availability'
 }
-async function closeAvailability() {
-  dialog.value = null
-  if (!fromMenu || ed.detailsOpen) return
-  await nextTick()
-  courseMenu.value?.focus()
-}
 function courseGone() {
-  closeAvailability()
+  dialog.value = null
   toast('Deze cursus is niet meer beschikbaar.')
 }
 function availabilitySaved(result) {
   ed.applyAvailability(result)
-  closeAvailability()
+  dialog.value = null
 }
 
 // "Publiceren" and "Bijwerken" (specs/006 US1–US3, specs/021 US1, research R4): everything is saved
@@ -274,7 +265,7 @@ onBeforeRouteLeave(async (to) => {
       <div class="left">
         <RouterLink to="/course-library" class="btn back" data-test="back"><Icon name="arrowleft" />Cursusbibliotheek</RouterLink>
         <div class="title-slot" data-test="title-slot">
-          <CourseMenu ref="courseMenu" @pick="pickAvailability" @delete="onDelete" />
+          <CourseMenu ref="courseMenu" @delete="onDelete" />
           <VideoModePill v-if="ed.videoMode === '360' || ed.videoMode === 'flat'" :mode="ed.videoMode" data-test="editor-video-mode" />
         </div>
         <PublishButton ref="publishButton" class="bar-button" @publish="onPublish" @unpublish="dialog = 'unpublish'" />
@@ -326,9 +317,8 @@ onBeforeRouteLeave(async (to) => {
       :live="Boolean(live)"
       :to="availabilityTo"
       :save="(choices) => changeCourseAvailability(props.doc.id, choices)"
-      @ask="ed.detailsOpen = false"
       @saved="availabilitySaved"
-      @cancel="closeAvailability"
+      @cancel="dialog = null"
       @gone="courseGone"
     />
     <PublishDialog

@@ -210,7 +210,7 @@ async function remove(video) {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(264px, 100%), 1fr));
   gap: 20px 16px;
 }
 .chip {

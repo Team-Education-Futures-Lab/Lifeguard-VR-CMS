@@ -25,6 +25,8 @@ const props = defineProps({
   descriptionMaxLength: { type: Number, default: 1000 },
   // (changes) => Promise<video>; only the changed field is in `changes`.
   save: { type: Function, required: true },
+  // Only the icon of the availability, where the name of the owner needs the room (specs/027 T050).
+  iconOnlyAvailability: { type: Boolean, default: false },
   // Whether it can be changed; without it only an own video.
   editable: { type: Boolean, default: undefined },
   // 'video', or 'adminVideo' for the administrator, who is not the owner.
@@ -87,7 +89,7 @@ defineExpose({ focus: () => (root.value?.querySelector('button') ?? root.value)?
       <AvailabilityMenu
         v-if="canEdit"
         class="availability"
-        icon-only
+        :icon-only="iconOnlyAvailability"
         :visibility="video.visibility"
         :label="`Beschikbaarheid van ${video.name}: ${AVAILABILITY_STATUS[video.visibility].label}, wijzigen`"
         :selective-disabled="organisations?.length === 0 && video.visibility !== 'selective'"
@@ -151,9 +153,11 @@ defineExpose({ focus: () => (root.value?.querySelector('button') ?? root.value)?
   border-bottom: 1px solid var(--line);
   background: var(--surface-2);
 }
-.labels { display: flex; gap: 6px; align-items: center; min-width: 0; height: 34px; }
+.labels { display: flex; gap: 6px; align-items: center; min-width: 0; height: 36px; }
 .labels > :deep(.pill) { min-width: 0; flex-shrink: 1; }
 .availability { margin-left: auto; flex-shrink: 0; }
+/* A bit tighter, so the owner and the type fit next to it on the narrowest card. */
+.availability:not(.icon-only) > :deep(.availability-button) { padding: 0 6px; gap: 4px; }
 .meta { font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
 .actions { display: flex; gap: 8px; height: 30px; }
 </style>

@@ -31,6 +31,7 @@ test('naam, beschrijving en beschikbaarheid staan er na verversen nog', async ({
   await saved(page, 'Nieuwe naam', 'description');
   await pickOnCard(page, 'Nieuwe naam', 'public'); // ruimer: zonder vraag
   await expectAvailability(page, 'Nieuwe naam', 'Publiek');
+  await expect(card(page, 'Nieuwe naam').locator('[data-test="availability-button"]')).toHaveText('Publiek'); // spec 027
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // Niemand gebruikt de video in een cursus, dus beperken vraagt niets (spec 026).
@@ -101,6 +102,10 @@ test('kaarten in een rij zijn even hoog, ook tijdens het aanpassen, en niets val
       await page.keyboard.press('Escape');
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // Naast de knop met tekst is "Eigen" helemaal te lezen (spec 027).
+    for (const own of await page.locator('[data-test="owner"] .text').all()) {
+      expect(await own.evaluate((el) => el.scrollWidth <= el.clientWidth), `${width} px`).toBe(true);
+    }
   }
 });
 

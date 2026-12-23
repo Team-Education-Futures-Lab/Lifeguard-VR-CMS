@@ -29,10 +29,11 @@ const mountDialog = (props = {}) =>
   })
 
 describe('the origin in the window of a shared course', () => {
-  it('shows the globe with "Gedeeld door <organisatie>" on the first line, before the type', () => {
+  it('shows the globe with only the name of the organisation (specs/027 US4) on the first line, before the type', () => {
     const wrapper = mountDialog()
     const origin = wrapper.get('[data-test="library-origin"]')
-    expect(origin.text().replace(/\s+/g, ' ')).toBe('Gedeeld door Brandweer Noord')
+    expect(origin.text()).toBe('Brandweer Noord')
+    expect(origin.attributes('title')).toBe('Brandweer Noord')
     const icon = origin.findComponent(Icon)
     expect(icon.props('name')).toBe(ORIGIN_ICON.shared)
     expect(icon.props('size')).toBe(18)
@@ -44,7 +45,8 @@ describe('the origin in the window of a shared course', () => {
   it('filters the library on the organisation when its name is clicked', async () => {
     const wrapper = mountDialog()
     const org = wrapper.get('[data-test="library-origin"] [data-test="owner"]')
-    expect(org.attributes('title')).toBe('Toon alleen cursussen van Brandweer Noord')
+    expect(org.attributes('title')).toBeUndefined()
+    expect(org.attributes('aria-label')).toBe('Gedeeld door Brandweer Noord. Alleen cursussen van deze organisatie tonen.')
     await org.trigger('click')
     expect(wrapper.emitted('filter-owner')).toEqual([[OWNER]])
   })
@@ -124,8 +126,49 @@ describe('taking over', () => {
     expect(state(wrapper)).toBe('busy')
   })
 
-  it('shows the hint about an own copy in the window itself, not between the buttons', () => {
-    const wrapper = mountDialog({ course: { ...COURSE, hasCopy: true } })
-    expect(wrapper.get('.modal-body [data-test="has-copy-hint"]').text()).toBe('Jullie hebben al een aangepaste kopie van deze cursus.')
+})
+
+// An own copy already (specs/027 US3, contracts/ui.md § 3): said right above the button.
+describe('with an own copy', () => {
+  const NOTICE =
+    'Jullie hebben al een aangepaste kopie van deze cursus. Neem je hem opnieuw over, dan komt de oorspronkelijke cursus erbij. Jullie kopie verandert niet.'
+  const copied = { ...COURSE, hasCopy: true }
+  const notice = (wrapper) => wrapper.find('.modal-foot [data-test="has-copy-notice"]')
+  const add = (wrapper) => wrapper.get('[data-test="add-course"]')
+
+  it('says so before the button, which refers to it, in the part that never scrolls', () => {
+    const wrapper = mountDialog({ course: copied })
+    expect(notice(wrapper).text().replace(/\s+/g, ' ')).toBe(NOTICE)
+    expect(notice(wrapper).element.compareDocumentPosition(add(wrapper).element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(add(wrapper).attributes('aria-describedby')).toBe(notice(wrapper).attributes('id'))
+    expect(wrapper.find('[data-test="has-copy-hint"]').exists()).toBe(false)
+  })
+
+  it('is not there without a copy, or when the course is taken over', () => {
+    for (const course of [COURSE, { ...COURSE, hasCopy: false }, { ...copied, takenOver: true }]) {
+      const wrapper = mountDialog({ course })
+      expect(notice(wrapper).exists()).toBe(false)
+      expect(add(wrapper).attributes('aria-describedby')).toBeUndefined()
+    }
+  })
+
+  it('takes over with one click; then the notice is gone, but its room stays so the button does not move', async () => {
+    const takeOver = vi.fn(async () => ({ outcome: 'done' }))
+    ui.confirm = null
+    const wrapper = mountDialog({ course: copied, takeOver })
+    await add(wrapper).trigger('click')
+    await flushPromises()
+    expect(ui.confirm).toBe(null)
+    expect(takeOver).toHaveBeenCalledTimes(1)
+    expect(notice(wrapper).element.style.visibility).toBe('hidden')
+    expect(add(wrapper).attributes('aria-describedby')).toBeUndefined()
+  })
+
+  it('shows a failure between the notice and the button', async () => {
+    const wrapper = mountDialog({ course: copied, takeOver: async () => ({ outcome: 'failed', message: 'Overnemen is niet gelukt.' }) })
+    await add(wrapper).trigger('click')
+    await flushPromises()
+    expect([...wrapper.get('.foot').element.children].slice(0, 3).map((el) => el.dataset.test)).toEqual(['has-copy-notice', 'add-error', 'add-course'])
+    expect(notice(wrapper).element.style.visibility).toBe('')
   })
 })

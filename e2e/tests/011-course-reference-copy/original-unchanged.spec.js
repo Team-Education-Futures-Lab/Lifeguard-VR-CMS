@@ -51,9 +51,9 @@ test('US4: het origineel blijft gelijk, de hint in de bibliotheek, één kopie b
   // C merkt niets.
   expect((await questVersions(t, c.questLinkCode)).get(shared.course.id)).toBe(1);
 
-  // B ziet de hint in de bibliotheek en kan het origineel opnieuw toevoegen.
+  // B ziet de melding in de bibliotheek (spec 027) en kan het origineel opnieuw toevoegen.
   await openCourseLibrary(tab1);
   await libraryCard(tab1, shared.course.name).click();
-  await expect(tab1.locator('[data-test="has-copy-hint"]')).toHaveText('Jullie hebben al een aangepaste kopie van deze cursus.');
+  await expect(tab1.locator('[data-test="has-copy-notice"]')).toContainText('Jullie hebben al een aangepaste kopie van deze cursus.');
   await expect(tab1.locator('[data-test="add-course"]')).toHaveAttribute('data-state', 'idle');
 });

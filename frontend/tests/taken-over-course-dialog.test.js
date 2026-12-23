@@ -67,7 +67,7 @@ describe('TakenOverCourseDialog', () => {
     mockApi()
     const wrapper = await mountDialog(REFERENCE)
     const text = wrapper.text()
-    expect(text).toContain('Overgenomen van Brandweer Noord')
+    expect(text).toContain('Brandweer Noord')
     expect(text).toContain('Stroming.')
     expect(text).toContain("14 onderdelen")
     expect(text).toContain('Toegevoegd op')
@@ -217,15 +217,18 @@ describe('TakenOverCourseDialog', () => {
 })
 
 describe('the origin in the window (specs/018 US5, FR-022)', () => {
-  it('shows the link icon with "Overgenomen van …" on the first line, before the type', async () => {
+  it('shows the link icon with only the name of the organisation (specs/027 US4) on the first line, before the type', async () => {
     const wrapper = await mountDialog({ ...REFERENCE, videoMode: '360' })
     const pill = wrapper.get('[data-test="taken-over-pill"]')
-    expect(pill.text()).toBe('Overgenomen van Brandweer Noord')
-    const icon = pill.findComponent(Icon)
+    expect(pill.text()).toBe('Brandweer Noord')
+    const label = wrapper.get('.pill')
+    expect(label.attributes('title')).toBe('Brandweer Noord')
+    expect(label.text()).toBe('Overgenomen van Brandweer Noord')
+    const icon = label.findComponent(Icon)
     expect(icon.props('name')).toBe(ORIGIN_ICON.takenOver)
     expect(icon.props('size')).toBe(18)
     const line = wrapper.get('p.owner').element
-    expect(line.firstElementChild).toBe(pill.element)
+    expect(line.firstElementChild).toBe(label.element)
     expect(line.querySelector('[data-test="video-mode"]')).not.toBe(null)
   })
 })

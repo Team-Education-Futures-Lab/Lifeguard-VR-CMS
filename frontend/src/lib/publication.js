@@ -27,7 +27,7 @@ export const PUBLISH_STATES = {
   current: { status: 'Alles bijgewerkt', action: 'Gepubliceerd', background: '#135a63', color: '#fff' },
 }
 
-/** The state for this status of the server, with or without unsaved changes in the editor. */
+/** The state for this status of the server, with or without unsaved changes of the content in the editor. */
 export function publishState({ status, dirty }) {
   let state = 'off'
   if (status === 'published_changed') state = 'outdated'

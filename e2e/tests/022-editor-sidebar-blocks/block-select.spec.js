@@ -55,6 +55,10 @@ test('regels zijn groot genoeg en een lange naam wordt afgekapt, met de volledig
 
   const long = page.getByRole('option', { name: `Vraagblok: ${LONG}` });
   await expect(long).toHaveAttribute('title', LONG);
+  // Het blok zelf staat onderaan, met uitleg (spec 027).
+  await expect(options.last()).toHaveText('Wat doe je?');
+  await expect(options.last()).toHaveAttribute('title', 'Dit is hetzelfde blok');
+  await expect(options.last()).toHaveAccessibleName('Vraagblok: Wat doe je?. Dit is hetzelfde blok');
   const cut = await long.locator('.name').evaluate((el) => ({ cut: el.scrollWidth > el.clientWidth, dots: getComputedStyle(el).textOverflow }));
   expect(cut).toEqual({ cut: true, dots: 'ellipsis' });
 });

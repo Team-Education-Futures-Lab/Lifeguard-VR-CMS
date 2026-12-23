@@ -629,10 +629,10 @@ describe('"Mijn cursussen": the list (specs/004, 006, 009, 015)', () => {
     wrapper.unmount()
   })
 
-  it('shows "Gebaseerd op" at an own copy', async () => {
+  it('shows the organisation an own copy comes from', async () => {
     mockApi({ courses: [{ ...COURSE, id: 87, name: 'Redden', basedOn: { courseName: 'Redden', ownerName: 'Brandweer Noord' } }] })
     const { wrapper } = await mountView()
-    expect(wrapper.get('[data-test="based-on"]').text()).toBe('Gebaseerd op Redden van Brandweer Noord')
+    expect(wrapper.get('[data-test="based-on"]').text()).toBe('Brandweer Noord')
     wrapper.unmount()
   })
 
@@ -755,7 +755,7 @@ describe('"Overgenomen" (specs/010, 011, 015)', () => {
     mockApi()
     const { wrapper } = await mountView('/course-library?tab=taken-over')
     const row = wrapper.get('[data-test="taken-over-row"]')
-    expect(row.get('[data-test="taken-over-pill"]').text()).toBe('Overgenomen van Brandweer Noord')
+    expect(row.get('[data-test="taken-over-pill"]').text()).toBe('Brandweer Noord')
     expect(row.get('img').attributes('src')).toBe(REF.thumbnailUrl)
     expect(row.get('[data-test="owner-logo"]').attributes()).toMatchObject({ src: '/media/logos/noord.png', alt: 'Logo Brandweer Noord' })
     expect(row.get('[data-test="course-counts"]').text()).toBe('2 video’s · 1 vraag')
@@ -849,7 +849,7 @@ describe('"Ontdekken" (specs/009, 010, 012, 016 US3, US4)', () => {
     const { wrapper } = await discover()
     const [duiken, redden] = libraryCards(wrapper)
     expect(redden.find('.course-card').exists()).toBe(true)
-    expect(redden.get('[data-test="shared-by"]').text()).toBe('Gedeeld door Brandweer Noord')
+    expect(redden.get('[data-test="shared-by"]').text()).toBe('Brandweer Noord')
     expect(redden.get('[data-test="owner-logo"]').attributes('src')).toBe('/media/logos/noord.png')
     expect(redden.get('img.cc-thumb').attributes('src')).toBe('/api/organisation/course-library/31/thumbnail')
     expect(redden.get('[data-test="course-counts"]').text()).toBe('6 video’s · 8 vragen')
@@ -963,13 +963,94 @@ describe('"Ontdekken" (specs/009, 010, 012, 016 US3, US4)', () => {
     wrapper.unmount()
   })
 
-  it('shows the hint when the organisation already has an own copy (specs/011 FR-021)', async () => {
-    mockApi()
-    vi.mocked(getLibraryCourse).mockImplementation(async (id) => ({ ...SHARED.find((c) => c.id === id), hasCopy: true }))
-    const { wrapper } = await discover()
-    await openWindow(wrapper, 'Duiken')
-    expect(wrapper.get('[data-test="has-copy-hint"]').text()).toBe('Jullie hebben al een aangepaste kopie van deze cursus.')
-    wrapper.unmount()
+  // An own copy already (specs/027 US3): on the card and in the window, right without reloading the page.
+  describe('with an own copy', () => {
+    const withCopy = (hasCopy) => SHARED.map((c) => (c.owner.isOwn ? c : { ...c, hasCopy }))
+    const label = (wrapper, i) => libraryCards(wrapper)[i].find('[data-test="has-copy-label"]')
+    const COPY = { ...COURSE, id: 87, name: 'Duiken', basedOn: { courseName: 'Duiken', ownerName: 'Reddingsbrigade Zuid' } }
+    /** Deletes the first own course and goes to "Publieke cursussen". */
+    async function deleteFirst(wrapper) {
+      await wrapper.get('[title="Verwijderen"]').trigger('click')
+      await answer(true)
+      await openTab(wrapper, 'discover')
+    }
+
+    it('has a label, but never next to "Al overgenomen"', async () => {
+      mockApi()
+      vi.mocked(listLibraryCourses).mockResolvedValue(withCopy(true))
+      const { wrapper } = await discover()
+      expect(label(wrapper, 0).text()).toBe('Al een eigen kopie')
+      expect(label(wrapper, 0).find('svg').exists()).toBe(true)
+      // The second one is taken over now.
+      expect(label(wrapper, 1).exists()).toBe(false)
+      expect(libraryCards(wrapper)[1].find('[data-test="already-taken-over"]').exists()).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('gets the label back when the taken-over course is removed', async () => {
+      mockApi({ extra: (url, init) => (init.method === 'DELETE' ? new Response(null, { status: 204 }) : null) })
+      vi.mocked(listLibraryCourses).mockResolvedValue(withCopy(true))
+      const { wrapper } = await discover()
+      await openWindow(wrapper, 'Redden in open water')
+      await wrapper.get('[data-test="remove-reference"]').trigger('click')
+      await answer(true)
+      expect(label(wrapper, 1).exists()).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('loses the label when the copy is deleted', async () => {
+      mockApi({ courses: [COPY] })
+      vi.mocked(listLibraryCourses).mockResolvedValueOnce(withCopy(true)).mockResolvedValue(withCopy(false))
+      const { wrapper } = await mountView()
+      await deleteFirst(wrapper)
+      expect(listLibraryCourses).toHaveBeenCalledTimes(2)
+      expect(label(wrapper, 0).exists()).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('keeps the list when it cannot be loaded again, and does not load it for a course that is no copy', async () => {
+      mockApi({ courses: [COPY] })
+      vi.mocked(listLibraryCourses).mockResolvedValueOnce(withCopy(true)).mockRejectedValue(Object.assign(new Error('Mislukt'), { status: 500 }))
+      const first = await mountView()
+      await deleteFirst(first.wrapper)
+      expect(libraryCards(first.wrapper)).toHaveLength(2)
+      expect(label(first.wrapper, 0).exists()).toBe(true)
+      first.wrapper.unmount()
+
+      mockApi()
+      vi.mocked(listLibraryCourses).mockReset().mockResolvedValue(withCopy(false))
+      const second = await mountView()
+      await deleteFirst(second.wrapper)
+      expect(listLibraryCourses).toHaveBeenCalledTimes(1)
+      second.wrapper.unmount()
+    })
+
+    it('shows on the card what the window just heard from the server', async () => {
+      mockApi()
+      vi.mocked(getLibraryCourse).mockImplementation(async (id) => ({ ...SHARED.find((c) => c.id === id), hasCopy: true }))
+      const { wrapper } = await discover()
+      expect(label(wrapper, 0).exists()).toBe(false)
+      await openWindow(wrapper, 'Duiken')
+      expect(wrapper.find('[data-test="has-copy-notice"]').exists()).toBe(true)
+      expect(label(wrapper, 0).exists()).toBe(true)
+      wrapper.unmount()
+    })
+
+    it.each(['discover', 'taken-over'])('loads the list again when a colleague made the copy first (%s)', async (tab) => {
+      const refused = jsonResponse(409, { error: { code: 'course_already_copied', message: 'Er is al een kopie.' } })
+      mockApi({ extra: (url) => (url === '/api/organisation/course-references/31/copy' ? refused : null) })
+      vi.mocked(listLibraryCourses).mockResolvedValueOnce(withCopy(false)).mockResolvedValue(withCopy(true))
+      const { wrapper } = await mountView(`/course-library?tab=${tab}`)
+      if (tab === 'discover') await openWindow(wrapper, 'Redden in open water')
+      else await wrapper.get('[data-test="taken-over-row"] .cc-open, [data-test="taken-over-row"] .cc-main').trigger('click')
+      await flushPromises()
+      mockApi({ references: [], extra: (url) => (url === '/api/organisation/course-references/31/copy' ? refused : null) })
+      await wrapper.get('[data-test="copy-reference"]').trigger('click')
+      await answer(true)
+      if (tab !== 'discover') await openTab(wrapper, 'discover')
+      expect(label(wrapper, 1).exists()).toBe(true)
+      wrapper.unmount()
+    })
   })
 
   // Taking over (specs/024 US1): no question first, and the button of the window shows the outcome.

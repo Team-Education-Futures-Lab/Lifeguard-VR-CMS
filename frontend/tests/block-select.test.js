@@ -75,6 +75,24 @@ describe('the list', () => {
     expect(wrapper.find('input').exists()).toBe(false)
   })
 
+  it('has the hint of an option as its tooltip, and after its name for a screen reader (specs/027 US7)', async () => {
+    wrapper = mount(BlockSelect, {
+      attachTo: document.body,
+      props: { value: 'q1', options: [OPTIONS[0], { ...OPTIONS[1], hint: 'Dit is hetzelfde blok' }], name: 'Na antwoord A', testId: 'target' },
+    })
+    expect(button().attributes()).toMatchObject({ title: 'Wat doe je?', 'aria-label': 'Na antwoord A: Vraagblok: Wat doe je?' })
+    await button().trigger('click')
+    expect(rows()[1].attributes().title).toBe('Zwembad')
+    expect(rows()[2].text()).toBe('Wat doe je?')
+    expect(rows()[2].attributes()).toMatchObject({ title: 'Dit is hetzelfde blok', 'aria-label': 'Vraagblok: Wat doe je?. Dit is hetzelfde blok' })
+    await press('Home')
+    await press('End')
+    expect(focused()).toBe('q1')
+    await press('Home')
+    await press('w')
+    expect(focused()).toBe('q1')
+  })
+
   it('chooses with a click, also "Geen volgend onderdeel"', async () => {
     open('q1')
     await button().trigger('click')

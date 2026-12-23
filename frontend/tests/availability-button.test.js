@@ -170,15 +170,22 @@ describe('the availability button', () => {
     wrapper.unmount()
   })
 
-  it('cannot be changed for an own copy, and says why', async () => {
+  it('cannot be changed for an own copy, and quickly says why (specs/027 US5)', async () => {
     const { wrapper } = await mountCourseEditor(doc({ basedOn: { courseName: 'Origineel', ownerName: 'Zwembad B', versionNumber: 1 } }))
     expect(button(wrapper).text()).toBe('Privé')
     expect(arrow(wrapper).exists()).toBe(false)
-    expect(button(wrapper).attributes()).toMatchObject({ 'aria-disabled': 'true', title: COPY_NOT_SHARED })
+    expect(button(wrapper).attributes()).toMatchObject({ 'aria-disabled': 'true' })
+    // No second, slower tooltip.
+    expect(button(wrapper).attributes('title')).toBeUndefined()
+    const tip = () => wrapper.get('[data-test="quick-tooltip"]')
+    expect(tip().text()).toBe(COPY_NOT_SHARED)
+    expect(button(wrapper).attributes('aria-describedby')).toBe(tip().attributes('id'))
+    expect(tip().element.style.display).toBe('none')
     // Still reachable with the keyboard, so the explanation can be read.
     expect(button(wrapper).attributes('disabled')).toBeUndefined()
     await button(wrapper).trigger('click')
     await flushPromises()
+    expect(tip().element.style.display).toBe('')
     expect(menu(wrapper).exists()).toBe(false)
     expect(dialogOpen(wrapper)).toBe(false)
   })

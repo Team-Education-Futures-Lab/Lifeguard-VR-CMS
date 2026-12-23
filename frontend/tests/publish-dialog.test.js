@@ -59,7 +59,7 @@ describe('saving first (specs/021 FR-004)', () => {
       publish: () => jsonResponse(200, { ...doc, draftVersionNumber: 2, publication: publication(2) }),
     })
     const { course } = wrapper.vm.$.setupState
-    course.nodes[0].x = 99
+    course.nodes[0].videoId = 8
     course.name = 'Net getypt'
     await flushPromises()
     await choose(wrapper, 'publish')
@@ -70,7 +70,7 @@ describe('saving first (specs/021 FR-004)', () => {
 
   it('sends nothing to the headsets when saving fails', async () => {
     const { wrapper, calls } = await mountCourseEditor(withStatus(complete(), 'published'), { PUT: () => jsonResponse(500, {}) })
-    wrapper.vm.$.setupState.course.nodes[0].x = 99
+    wrapper.vm.$.setupState.course.nodes[0].videoId = 8
     await flushPromises()
     await choose(wrapper, 'publish')
     expect(actions(calls)).toEqual(['PUT'])
@@ -90,7 +90,7 @@ describe('saving first (specs/021 FR-004)', () => {
   it('says "Alles is al bijgewerkt" when there turns out to be nothing new', async () => {
     const doc = withStatus(complete(), 'published')
     const { wrapper, calls } = await mountCourseEditor(doc, { PUT: () => jsonResponse(200, doc) })
-    wrapper.vm.$.setupState.course.nodes[0].x = 0.4
+    wrapper.vm.$.setupState.course.nodes[0].videoId = 8
     await flushPromises()
     await choose(wrapper, 'publish')
     expect(actions(calls)).toEqual(['PUT'])
@@ -102,7 +102,7 @@ describe('saving first (specs/021 FR-004)', () => {
     let answer
     const { wrapper } = await mountCourseEditor(doc, { PUT: () => new Promise((resolve) => (answer = () => resolve(jsonResponse(200, doc)))) })
     const { course } = wrapper.vm.$.setupState
-    course.nodes[0].x = 99
+    course.nodes[0].videoId = 8
     await flushPromises()
     await choose(wrapper, 'publish')
     expect(wrapper.get('.stage').attributes('inert')).toBeDefined()
@@ -111,7 +111,7 @@ describe('saving first (specs/021 FR-004)', () => {
       expect(wrapper.get(`[data-test="${name}"]`).attributes('disabled'), name).toBeDefined()
     }
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))
-    expect(course.nodes[0].x).toBe(99)
+    expect(course.nodes[0].videoId).toBe(8)
     answer()
     await flushPromises()
     expect(wrapper.get('.stage').attributes('inert')).toBeUndefined()

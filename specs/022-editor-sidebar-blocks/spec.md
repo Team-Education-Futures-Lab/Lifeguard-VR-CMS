@@ -235,11 +235,11 @@ functie.
 - **FR-013**: Elke regel met een blok MUST het icoon in de kleur van het bloktype en de naam tonen. De gekozen waarde
   in het gesloten menu MUST dat ook tonen.
 - **FR-014**: De regels en de tekst MUST groter zijn dan nu; elke regel MUST minstens 40 pixels hoog zijn.
-- **FR-015**: Een naam die niet past MUST worden afgekapt met "…". De volledige naam MUST te lezen zijn bij aanwijzen
+- **FR-015** *(gewijzigd door spec 027: bij het eigen blok is de tooltip "Dit is hetzelfde blok")*: Een naam die niet past MUST worden afgekapt met "…". De volledige naam MUST te lezen zijn bij aanwijzen
   en beschikbaar zijn voor schermlezers.
 - **FR-016**: Het menu MUST NOT een videoduur, zoekveld of filters tonen.
 - **FR-017**: "Geen volgend onderdeel" MUST een keuze blijven, en de gekozen waarde zijn als er geen verbinding is.
-- **FR-018**: Onder een antwoord en bij "Daarna" MUST het menu er hetzelfde uitzien en hetzelfde werken. Welke blokken
+- **FR-018** *(gewijzigd door spec 027: het eigen blok staat onderaan)*: Onder een antwoord en bij "Daarna" MUST het menu er hetzelfde uitzien en hetzelfde werken. Welke blokken
   erin staan en hun volgorde MUST gelijk blijven aan nu.
 
 **Kleur en icoon per bloktype**

@@ -38,6 +38,16 @@ describe('AvailabilityMenu', () => {
     expect(button().attributes()).toMatchObject({ title: 'Beschikbaarheid: Selectief', 'aria-label': 'Beschikbaarheid van Bad: Selectief, wijzigen' })
   })
 
+  it('has the quick tooltip only when it cannot be changed', () => {
+    mountMenu()
+    expect(document.querySelector('[data-test="quick-tooltip"]')).toBe(null)
+    expect(button().attributes('aria-describedby')).toBeUndefined()
+    wrapper.unmount()
+    mountMenu({ lockedReason: 'Daarom.' })
+    expect(document.querySelector('[data-test="quick-tooltip"]').textContent.trim()).toBe('Daarom.')
+    expect(button().attributes('title')).toBeUndefined()
+  })
+
   it('switches "Selectief" off when there are no other organisations, and says why', async () => {
     mountMenu({ selectiveDisabled: true })
     await open()

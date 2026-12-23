@@ -140,6 +140,8 @@ describe('"Startonderdeel" at the top (specs/022 US5)', () => {
   it.each(['video', 'question'])('comes right after the messages of a %s block, or first without them', async (type) => {
     const step = type === 'video' ? docs.video({ isStart: true, videoId: null, video: null }) : docs.question({ isStart: true, questionText: '' })
     const { wrapper, ed: editor } = mountEditor(docs.doc(step, docs.video()), { component: NodeEditForm, props: (course) => ({ node: course.nodes[0] }) })
+    editor.open(editor.course.nodes[0].id)
+    await wrapper.vm.$nextTick()
     const parts = () => [...wrapper.get('.form').element.children]
     expect(parts()[0].dataset.test).toBe('step-issues')
     expect(parts()[1].querySelector('[data-test="start"]')).not.toBeNull()
@@ -156,6 +158,43 @@ describe('"Startonderdeel" at the top (specs/022 US5)', () => {
   it('is the first part of a block without messages', () => {
     const { wrapper } = mountEditor(docs.doc(docs.video({ isStart: true })), { component: NodeEditForm, props: (course) => ({ node: course.nodes[0] }) })
     expect(wrapper.get('.form').element.children[0].querySelector('[data-test="start"]')).not.toBeNull()
+  })
+})
+
+describe('the tasks at the top (specs/027 US1)', () => {
+  const open = async (step) => {
+    const mounted = mountEditor(docs.doc(step), { component: NodeEditForm, props: (course) => ({ node: course.nodes[0] }) })
+    mounted.ed.open(mounted.ed.course.nodes[0].id)
+    await mounted.wrapper.vm.$nextTick()
+    return mounted
+  }
+  const tasks = (wrapper) => wrapper.findAll('[data-test="step-task"]')
+
+  it('keeps a solved task in its place, with a check mark and a text for screen readers', async () => {
+    const { wrapper } = await open(docs.question({ isStart: true, questionText: '' }))
+    expect(tasks(wrapper).map((li) => [li.attributes('data-done'), li.text()])).toEqual([['false', 'Vul de vraag in']])
+    expect(tasks(wrapper)[0].find('svg').exists()).toBe(false)
+
+    await wrapper.get('[data-test="question"]').setValue('Wat doe je?')
+    expect(tasks(wrapper).map((li) => [li.attributes('data-done'), li.text()])).toEqual([['true', 'Opgelost: Vul de vraag in']])
+    expect(tasks(wrapper)[0].get('.sr-only').text()).toBe('Opgelost:')
+    expect(tasks(wrapper)[0].find('svg').exists()).toBe(true)
+  })
+
+  it('makes open tasks red after "Opslaan", never the solved ones (FR-009)', async () => {
+    const { wrapper, ed: editor, save } = await open(docs.question({ isStart: true, questionText: '', answers: [{ id: 1, answerText: '', isCorrect: true, nextStepId: null }, { id: 2, answerText: 'B', isCorrect: false, nextStepId: null }] }))
+    save.mockRejectedValue(Object.assign(new Error('Mislukt'), { status: 500 }))
+    await editor.saveDraft()
+    await wrapper.vm.$nextTick()
+    expect(tasks(wrapper).map((li) => li.classes('flagged'))).toEqual([true, true])
+    await wrapper.get('[data-test="question"]').setValue('Wat doe je?')
+    expect(tasks(wrapper).map((li) => li.classes('flagged'))).toEqual([false, true])
+  })
+
+  it('shows no list when the block has no tasks at the moment it opens', async () => {
+    const { wrapper } = await open(docs.question({ isStart: true }))
+    await wrapper.get('[data-test="question"]').setValue('')
+    expect(wrapper.find('[data-test="step-issues"]').exists()).toBe(false)
   })
 })
 

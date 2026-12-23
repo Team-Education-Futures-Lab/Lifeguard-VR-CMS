@@ -6,12 +6,11 @@ zodra het wordt opgepakt.
 ## Handmatige controles van de UI-specs 021 tot en met 025
 
 Deel 1 tot en met 6 van [handmatige-controle-ui-specs.md](handmatige-controle-ui-specs.md) zijn doorlopen (stand 2026-12-23). De nummers
-hieronder (zoals 5.21) verwijzen daarnaar; `021-16` is controle 16 uit de quickstart van spec 021. Wat niet klopte, wordt opgelost in
-spec 026 en spec 027. De controles met alleen het toetsenbord en op andere schermbreedtes zijn niet met de hand gedaan.
+hieronder (zoals 5.21) verwijzen daarnaar; `021-16` is controle 16 uit de quickstart van spec 021. Wat niet klopte, is opgelost in
+spec 026 en spec 027; spec 026 moet nog bekeken worden. De controles met alleen het toetsenbord en op andere schermbreedtes zijn niet met de hand gedaan.
 
 - [ ] **Spec 021, publiceerknop, titelmenu en terugknop** ([quickstart](../specs/021-publish-title-menu/quickstart.md))
-  - Gedaan: alles uit deel 5 en 6, behalve wat hieronder staat.
-  - Open voor spec 027: 5.21, 5.25 en 6.10.
+  - Gedaan: alles uit deel 5 en 6; 5.21, 5.25 en 6.10 na aanpassing met spec 027.
   - Niet gedaan: alleen het toetsenbord (`021-17`) en een korte en een lange titel op 1024 en 1920 px (`021-16`).
 - [ ] **Spec 022, sidebar en blokken van de editor** ([quickstart](../specs/022-editor-sidebar-blocks/quickstart.md))
   - Gedaan: alles uit deel 5.
@@ -24,13 +23,18 @@ spec 026 en spec 027. De controles met alleen het toetsenbord en op andere scher
   - Open: 9.2, schermlezer (`023-24`), en 9.4, slepen in Firefox en Edge.
   - Niet gedaan: alleen het toetsenbord (`023-23`) en 1024 en 800 px (`023-25`). Alleen automatisch getest: `023-9` en `023-10`.
 - [ ] **Spec 024, cursusbibliotheek** ([quickstart](../specs/024-course-library-cards/quickstart.md))
-  - Gedaan: alles uit deel 6, behalve wat hieronder staat.
-  - Open voor spec 027: 6.11. Open: 9.3, schermlezer (`024-18`).
+  - Gedaan: alles uit deel 6; 6.11 na aanpassing met spec 027.
+  - Open: 9.3, schermlezer (`024-18`).
   - Niet gedaan: alleen het toetsenbord (`024-17`) en 1280, 901 en 375 px (`024-19`).
 - [ ] **Spec 025, kleine verbeteringen en de bovenbalk** ([quickstart](../specs/025-usability-improvements/quickstart.md))
   - Gedaan: alles uit deel 1, 2, 3 en 5, ook het wachtwoordveld met alleen het toetsenbord (2.3).
   - Vervallen: 3.7. Niet van toepassing: 5.4. Nog te bevestigen: de gewijzigde tekst van 2.5 en 6.15 (spec 026).
   - Open: 9.1, de QR-code scannen met een echte Quest 3 (`025-7`).
+- [ ] **Spec 026, verbeteringen na de handmatige controle, deel 1** ([quickstart](../specs/026-manual-check-improvements/quickstart.md))
+  - Niet gedaan: de hele tabel uit stap 2, 17 controles. Vink daarna de controles af die hierboven op spec 026 wachten.
+- [x] **Spec 027, verbeteringen na de handmatige controle, deel 2** ([quickstart](../specs/027-editor-library-improvements/quickstart.md))
+  - Gedaan: de hele tabel uit stap 2 (2026-12-23). De volledige beschikbaarheidsknop in de videobibliotheek kwam daar als wens uit en is
+    daarna gebouwd.
 - [ ] **Deel 9, met extra spullen**: 9.1 (Quest 3), 9.2 en 9.3 (schermlezer), 9.4 (Firefox en Edge) en 9.5 (oude cursus met
   feedback).
 
@@ -38,12 +42,15 @@ spec 026 en spec 027. De controles met alleen het toetsenbord en op andere scher
 
 In opbouw met spec 026 (`specs/026-manual-check-improvements`): inlogschermen die stilstaan, vaste herstelknoppen bij "Huisstijl", een
 uploadgeschiedenis, een fout bestand overslaan, teksten op de kaart zonder potlood, alleen nog een waarschuwing als een ander de
-video of cursus echt gebruikt, en video's wijzigen op de kaart bij de beheerder. Eerste feedbackronde verwerkt. Wacht op feedback van de gebruiker en de hele
-testsuite.
+video of cursus echt gebruikt, en video's wijzigen op de kaart bij de beheerder. Eerste feedbackronde verwerkt. Wacht op de
+quickstart door de gebruiker, zie "Handmatige controles" hierboven.
 
-## Verbeteringen na de handmatige controle, deel 2 (spec 027)
+## Verbeteringen na de handmatige controle, deel 2 — gebouwd (spec 027)
 
-Nog te beschrijven: de cursuseditor en de cursusbibliotheek (5.21, 5.25, 6.10 en 6.11).
+Gebouwd met spec 027 (`specs/027-editor-library-improvements`): een takenlijst in de zijbalk die stilstaat, een blok verplaatsen zonder
+te hoeven bijwerken, het eigen blok onderaan "Gaat naar", een titelmenu zonder potlood en beschikbaarheid, als herkomst alleen het icoon
+en de organisatie, een snelle uitleg bij een kopie op Privé, een duidelijk label en een melding als je al een eigen kopie hebt, en in
+de videobibliotheek de beschikbaarheid als volledige knop.
 
 ## Organisatiecode en wachtwoord meteen naar de organisatie mailen (misschien)
 
@@ -294,8 +301,8 @@ Wat er nu in de editor kan staan (`frontend/src/editor/`):
 
 - **Kop**
   - Terugknop "Cursusbibliotheek" (spec 021).
-  - Titelknop, en het titelmenu (spec 021): titel, beschrijving, beschikbaarheid,
-    versie, "Gebaseerd op …" bij een kopie, en "Cursus verwijderen".
+  - Titelknop, en het titelmenu (spec 021 en 027): titel, beschrijving, versie, de
+    herkomst bij een kopie, en "Cursus verwijderen".
   - Knop voor de beschikbaarheid: Privé, Selectief of Publiek (spec 020).
   - Publiceerknop: Publiceren, Bijwerken of Gepubliceerd, met "Van bril halen" in het menu (spec 021).
   - Ongedaan maken en Opnieuw.

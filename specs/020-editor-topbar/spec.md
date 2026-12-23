@@ -268,7 +268,7 @@ FR-004 en FR-009 tot en met FR-012 zijn vervallen, omdat ze over het ongewijzigd
   toegang houdt.
 - **FR-018**: Het beschikbaarheidsvenster van een cursus MUST dezelfde namen gebruiken als de knop: Privé,
   Selectief en Publiek. Het publiceervenster MUST dat ook doen. "Mijn cursussen" houdt de huidige namen.
-- **FR-019**: Bij een eigen kopie MUST de knop Privé tonen, geen pijltje hebben, niet te wijzigen zijn en
+- **FR-019** *(gewijzigd door spec 027: de uitleg verschijnt binnen 0,2 seconde, en meteen bij focus met het toetsenbord)*: Bij een eigen kopie MUST de knop Privé tonen, geen pijltje hebben, niet te wijzigen zijn en
   uitleggen waarom.
 - **FR-020**: Icoon, naam en kleur van een status MUST op één plek vastliggen en herbruikbaar zijn, met en
   zonder tekst, zodat de bibliotheken ze later kunnen gebruiken.

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   COPY_NOT_SHARED,
-  HAS_COPY_HINT,
-  basedOnText,
+  HAS_COPY_LABEL,
+  HAS_COPY_NOTICE,
   copyConfirmation,
   losingReceiversQuestion,
   newVersionLabel,
@@ -66,11 +66,6 @@ describe('sentences for the owner', () => {
 describe('copy texts (specs/011)', () => {
   const reference = { name: 'Redden', owner: { name: 'Zwembad A' }, version: { versionNumber: 2 } }
 
-  it('basedOnText', () => {
-    expect(basedOnText({ courseName: 'Redden', ownerName: 'Zwembad A' })).toBe('Gebaseerd op Redden van Zwembad A')
-    expect(basedOnText(null)).toBe('')
-  })
-
   it('copyConfirmation is short and names the owner (specs/024 FR-009)', () => {
     expect(copyConfirmation(reference)).toEqual({
       title: 'Cursus aanpassen',
@@ -79,8 +74,9 @@ describe('copy texts (specs/011)', () => {
     })
   })
 
-  it('hint and sharing texts', () => {
-    expect(HAS_COPY_HINT).toBe('Jullie hebben al een aangepaste kopie van deze cursus.')
+  it('own copy and sharing texts', () => {
+    expect(HAS_COPY_LABEL).toBe('Al een eigen kopie')
+    expect(HAS_COPY_NOTICE.title).toBe('Jullie hebben al een aangepaste kopie van deze cursus.')
     expect(COPY_NOT_SHARED).toBe('Een aangepaste cursus is alleen voor jouw organisatie en kan niet gedeeld worden.')
   })
 })

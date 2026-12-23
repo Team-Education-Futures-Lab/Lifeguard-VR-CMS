@@ -92,6 +92,54 @@ describe('unsaved changes', () => {
   })
 })
 
+// The place of a block on the canvas is no content: the publish button leaves it out, "Opslaan" and
+// leaving the page do not (specs/027 US2, research R2).
+describe('content changes, without the places of the blocks', () => {
+  const move = () => (ed.course.nodes[0].x += 40)
+
+  it('has none after moving a block or "Canvas ordenen", but there is something to save', async () => {
+    mountEditor()
+    move()
+    await nextTick()
+    expect([ed.contentDirty, ed.blocksDirty, ed.dirty, ed.canSave]).toEqual([false, true, true, true])
+    ed.course.nodes[0].y = 900
+    ed.tidyCanvas()
+    await nextTick()
+    expect([ed.contentDirty, ed.blocksDirty]).toEqual([false, true])
+  })
+
+  it.each([
+    ['the title', () => (ed.course.name = 'Nieuwe titel')],
+    ['the description', () => (ed.course.description = 'Nieuwe tekst')],
+    ['a question', () => (ed.course.nodes[0].question = 'Wat nu?')],
+    ['an answer', () => (ed.course.nodes[0].answers[1].text = 'Wachten')],
+    ['the correct answer', () => ed.course.nodes[0].answers.forEach((a) => (a.correct = !a.correct))],
+    ['a connection', () => ed.connect('s103', 'a-a501', 's103')],
+    ['the start block', () => ed.setStart(null)],
+    ['a new block', () => ed.addNode('video', { x: 0, y: 300 })],
+    ['a removed block', () => ed.removeNode('s103')],
+  ])('has some after changing %s, also together with a move', async (_name, change) => {
+    mountEditor()
+    move()
+    await change()
+    await nextTick()
+    expect(ed.contentDirty).toBe(true)
+  })
+
+  it('has some after choosing another video, and none after saving it', async () => {
+    const source = { ...doc, steps: [{ id: 7, stepType: 'video', isStart: true, positionX: 0, positionY: 0, videoId: null, video: null }] }
+    mountEditor(source)
+    ed.course.nodes[0].videoId = 17
+    await nextTick()
+    expect(ed.contentDirty).toBe(true)
+    save.mockResolvedValue({ ...source, steps: [{ ...source.steps[0], videoId: 17 }] })
+    await ed.saveDraft()
+    move()
+    await nextTick()
+    expect([ed.contentDirty, ed.blocksDirty]).toEqual([false, true])
+  })
+})
+
 // Title and description are kept apart from the blocks (specs/021 research R2, data-model.md).
 describe('title and description apart from the blocks', () => {
   it('a changed block is a block change only, and can be saved', async () => {

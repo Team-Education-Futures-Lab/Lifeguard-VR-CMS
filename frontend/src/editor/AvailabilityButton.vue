@@ -1,7 +1,7 @@
 <script setup>
-// The button with who sees the course, in the bar and in the title menu (specs/020 US2, FR-013 – FR-019,
-// specs/021 FR-018). It always shows the stored availability, also before the course is published. An
-// own copy is never shared (specs/011 FR-013): the button then only says why.
+// The button with who sees the course, in the bar (specs/020 US2, FR-013 – FR-019). It always
+// shows the stored availability, also before the course is published. An own copy is never shared
+// (specs/011 FR-013): the button then only says why.
 import { computed } from 'vue'
 import { useEditor } from './context'
 import { COPY_NOT_SHARED } from '../lib/courseReference'

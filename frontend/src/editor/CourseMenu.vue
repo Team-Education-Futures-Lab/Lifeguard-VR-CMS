@@ -1,18 +1,18 @@
 <script setup>
 // The title of the course in the bar, with a menu for everything about the course that is not in its
 // blocks (specs/021 US2, US3, contracts/ui.md § 3, § 4): title and description (saved by themselves),
-// who sees it, the version on the headsets, and deleting. There are fields in it, so it is a
+// the version on the headsets, where a copy comes from, and deleting. There are fields in it, so it is a
 // non-modal dialog and not a menu for assistive technology (research R6).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useEditor } from './context'
 import { availabilityStatus } from '../lib/availability'
-import { basedOnText } from '../lib/courseReference'
+import { ORIGIN_ICON, ORIGIN_MEANING } from '../lib/origin'
 import { formatPublishedAt } from '../lib/publication'
 import DescriptionField from '../components/DescriptionField.vue'
 import Icon from '../components/Icon.vue'
-import AvailabilityButton from './AvailabilityButton.vue'
+import OriginIcon from '../components/OriginIcon.vue'
 
-const emit = defineEmits(['pick', 'delete'])
+const emit = defineEmits(['delete'])
 const ed = useEditor()
 const root = ref(null)
 const trigger = ref(null)
@@ -77,8 +77,6 @@ defineExpose({ focus })
       @click="ed.detailsOpen = !ed.detailsOpen"
     >
       <span class="name truncate">{{ title }}</span>
-      <!-- Always has its room, so pointing at the title moves nothing (FR-012). -->
-      <span class="pencil"><Icon name="pencil" :size="15" /></span>
       <Icon name="down" :size="14" />
     </button>
     <div
@@ -120,10 +118,13 @@ defineExpose({ focus })
       </div>
       <p class="hint state" :class="{ err: ed.detailsState === 'failed' }" role="status" data-test="details-state">{{ stateText }}</p>
       <div class="about">
-        <AvailabilityButton class="who" @pick="emit('pick', $event)" />
         <div class="facts">
           <p data-test="course-version">{{ version }}</p>
-          <p v-if="ed.basedOn" data-test="course-menu-origin">{{ basedOnText(ed.basedOn) }}</p>
+          <p v-if="ed.basedOn?.ownerName" class="origin" :title="ed.basedOn.ownerName">
+            <OriginIcon :origin="{ icon: ORIGIN_ICON.copy, text: '' }" decorative />
+            <span class="sr-only">{{ `${ORIGIN_MEANING.copy} ` }}</span>
+            <span class="truncate" data-test="course-menu-origin">{{ ed.basedOn.ownerName }}</span>
+          </p>
         </div>
         <button class="btn btn-danger-solid delete" data-test="delete-course" :disabled="ed.saving || ed.publishing" @click="emit('delete')">
           <Icon name="trash" />Cursus verwijderen
@@ -154,9 +155,6 @@ defineExpose({ focus })
 .trigger:disabled { cursor: not-allowed; }
 .trigger > * { flex-shrink: 0; }
 .name { flex: 0 1 auto; min-width: 0; text-align: left; font-size: 1.05rem; font-weight: 600; color: var(--fg); }
-.pencil { display: inline-flex; visibility: hidden; }
-.trigger:hover:not(:disabled) .pencil,
-.trigger:focus-visible .pencil { visibility: visible; }
 .pop {
   position: absolute;
   top: calc(100% + 8px);
@@ -175,9 +173,8 @@ defineExpose({ focus })
 .field-block { display: grid; gap: 4px; }
 /* Always there, so saving moves nothing. */
 .state { min-height: 1.5em; }
-/* Two buttons of the same size below each other, and the version apart from them. */
-.about { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 32px; padding-top: 12px; border-top: 1px solid var(--line); }
-.who :deep(.availability-button) { width: 100%; justify-content: space-between; }
-.facts { grid-column: 2; grid-row: 1 / span 2; padding-top: 8px; min-width: 0; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
-.delete { grid-column: 1; }
+.about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.facts { display: grid; gap: 4px; min-width: 0; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
+.origin { position: relative; display: flex; align-items: center; gap: 6px; }
+.delete { justify-self: start; }
 </style>

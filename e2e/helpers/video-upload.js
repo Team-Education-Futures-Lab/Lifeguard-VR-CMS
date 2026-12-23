@@ -166,6 +166,6 @@ export async function pickOnCard(page, name, value) {
   await card(page, name).locator(`[data-test="pick-${value}"]`).click();
 }
 
-/** De beschikbaarheid op de kaart; het woord staat in de tooltip van het icoon. */
+/** De beschikbaarheid op de kaart. Bij de beheerder staat alleen het icoon er, dus telt de naam voor schermlezers. */
 export const expectAvailability = (page, name, label) =>
-  expect(card(page, name).locator('[data-test="availability-button"]')).toHaveAttribute('title', `Beschikbaarheid: ${label}`);
+  expect(card(page, name).locator('[data-test="availability-button"]')).toHaveAccessibleName(new RegExp(`: ${label}, wijzigen$`));

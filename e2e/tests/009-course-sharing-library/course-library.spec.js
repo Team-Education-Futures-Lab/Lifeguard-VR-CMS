@@ -27,7 +27,7 @@ test('US2: gedeelde cursussen vinden en bekijken', async ({ browser }) => {
   // De gedeelde cursus staat erin met de pil van de eigenaar; de cursus op Privé niet.
   const card = libraryCard(page, shared.course.name);
   await expect(card).toBeVisible();
-  await expect(card.locator('[data-test="shared-by"]')).toHaveText(`Gedeeld door ${shared.org.name}`);
+  await expect(card.locator('[data-test="shared-by"]')).toHaveText(shared.org.name);
   await expect(card).not.toContainText('versie 1'); // alleen in het venster (spec 024)
   await expect(libraryCard(page, own.course.name)).toHaveCount(0);
   // De afbeelding komt van een video op Privé, dus B ziet de neutrale afbeelding (research R6).

@@ -70,7 +70,7 @@ test('US2: een nieuwe cursus op Publiek zetten en daarna publiceren', async ({ b
   await expect(libraryCard(otherPage, course.name)).toBeVisible();
 });
 
-test('021 US3: het titelmenu en de topbar tonen altijd dezelfde beschikbaarheid', async ({ browser }) => {
+test('027 US6: de beschikbaarheid staat alleen in de topbar; de tooltip van de titel noemt haar nog', async ({ browser }) => {
   const org = await t.organisation({ name: uniqueName('E2E-021-US3') });
   const course = await createCourse(await t.login(org.loginCode), { name: uniqueName('US3-021 cursus') });
   const page = await t.pageAs(browser, org.loginCode);
@@ -78,23 +78,26 @@ test('021 US3: het titelmenu en de topbar tonen altijd dezelfde beschikbaarheid'
   const inBar = page.locator('.left > [data-test="availability-control"] [data-test="availability-button"]');
   const title = page.locator('[data-test="course-menu"]');
 
-  // In het titelmenu kiezen: dezelfde opties, en het menu blijft open.
+  // Niet meer in het titelmenu.
   const menu = await openCourseMenu(page);
-  await menu.locator('[data-test="availability-button"]').click();
-  await expect(menu.getByRole('menuitemradio')).toHaveText(['Privé', 'Selectief', 'Publiek']);
+  await expect(menu.locator('[data-test="delete-course"]')).toBeVisible();
+  await expect(page.locator('[data-test="availability-button"]')).toHaveCount(1);
+  await expect(menu.locator('[data-test="availability-button"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await expect(menu).toBeVisible();
-  await menu.locator('[data-test="availability-button"]').click();
-  await menu.locator('[data-test="pick-public"]').click();
-  for (const button of [inBar, menu.locator('[data-test="availability-button"]')]) await expect(button).toHaveText('Publiek');
+
+  // Ook op het smalste scherm te bedienen.
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await inBar.click();
+  await expect(page.getByRole('menuitemradio')).toHaveText(['Privé', 'Selectief', 'Publiek']);
+  await page.locator('[data-test="pick-public"]').click();
+  await expect(inBar).toHaveText('Publiek');
   await expect(title).toHaveAttribute('title', `${course.name}\nBeschikbaarheid: Publiek`);
 
-  // Na herladen staat het er nog; in de topbar kiezen verandert het titelmenu ook.
+  // Na herladen staat het er nog.
   await page.reload();
   await expect(inBar).toHaveText('Publiek');
   await inBar.click();
   await page.locator('[data-test="pick-private"]').click();
   await expect(inBar).toHaveText('Privé');
   await expect(title).toHaveAttribute('title', `${course.name}\nBeschikbaarheid: Privé`);
-  await expect((await openCourseMenu(page)).locator('[data-test="availability-button"]')).toHaveText('Privé');
 });

@@ -81,4 +81,4 @@ npm --prefix e2e run test:local
 ```
 
 Vink daarna 4.8, 4.10, 4.11, 4.13, 4.15, 4.16 en 6.18 af in `docs/handmatige-controle-ui-specs.md` en werk T044 (spec 023) en
-`docs/backlog.md` bij. Bevestig ook de gewijzigde teksten van 2.5, 4.17 en 6.15. Tel na: 79 afgevinkt, 4 open voor spec 027, 1 vervallen, 1 niet van toepassing (SC-010).
+`docs/backlog.md` bij. Bevestig ook de gewijzigde teksten van 2.5, 4.17 en 6.15. Tel na: 83 afgevinkt (met de vier van spec 027), 1 vervallen, 1 niet van toepassing (SC-010).

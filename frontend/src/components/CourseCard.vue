@@ -8,6 +8,7 @@ import { computed, ref, useId, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { defaultStyle } from '../config/defaultStyle'
 import { countsText } from '../lib/courseCard'
+import { ownerFilterLabel } from '../lib/origin'
 import Icon from './Icon.vue'
 import InlineTextField from './InlineTextField.vue'
 import VideoModePill from './VideoModePill.vue'
@@ -93,12 +94,15 @@ function onCardClick(event) {
           v-if="canFilterOwner"
           type="button"
           class="cc-origin-filter"
-          :title="`Alleen cursussen van ${card.owner.name} tonen`"
+          :aria-label="ownerFilterLabel(card.originMeaning, card.owner.name)"
           @click="emit('filter-owner', card.owner)"
         >
           <span class="cc-origin-text" :data-test="originTest">{{ card.origin }}</span>
         </button>
-        <span v-else class="cc-origin-text" :data-test="originTest">{{ card.origin }}</span>
+        <template v-else>
+          <span class="sr-only">{{ `${card.originMeaning} ` }}</span>
+          <span class="cc-origin-text" :data-test="originTest">{{ card.origin }}</span>
+        </template>
       </span>
       <VideoModePill :mode="card.videoMode" />
       </span>
@@ -195,6 +199,7 @@ function onCardClick(event) {
 .cc-edit-text :deep(.input) { max-height: none; }
 
 .cc-origin {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;

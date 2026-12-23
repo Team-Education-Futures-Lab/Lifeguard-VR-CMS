@@ -79,5 +79,5 @@ Titel, status en aantal kopieën maken niet uit. Bij een eigen cursus is er geen
 | Veld | Was | Wordt |
 |---|---|---|
 | `origin` | hele zin, zoals "Gedeeld door Brandweer Noord" | alleen de naam; leeg bij een eigen cursus of een onbekende naam |
-| `originMeaning` | — | de hele zin, alleen voor schermlezers |
+| `originMeaning` | — | de woorden voor de naam ("Gedeeld door"), alleen voor schermlezers |
 | `icon` | per soort | gelijk |

@@ -61,6 +61,6 @@ describe('without colour', () => {
     expect(wrapper.get('aside.panel h2').text()).toBe('Vraagblok')
     await wrapper.get('[data-test="target"]').trigger('click')
     const names = wrapper.findAll('[data-test="block-option"]').map((o) => o.attributes('aria-label'))
-    expect(names).toEqual(['Geen volgend onderdeel', 'Vraagblok: Wat doe je?', 'Videoblok: Kies een video'])
+    expect(names).toEqual(['Geen volgend onderdeel', 'Videoblok: Kies een video', 'Vraagblok: Wat doe je?. Dit is hetzelfde blok']) // specs/027 US7
   })
 })

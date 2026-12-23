@@ -120,6 +120,14 @@ export async function expectCourseVersion(page, text) {
   await expect(panel).toHaveCount(0);
 }
 
+/** Klikt in de editor op "Opslaan" en wacht tot de server het heeft; de knop is ook tijdens het opslaan uit. */
+export async function saveInEditor(page) {
+  const stored = page.waitForResponse((r) => r.request().method() === 'PUT' && /\/api\/organisation\/courses\/\d+$/.test(r.url()));
+  await page.locator('[data-test="save"]').click();
+  expect((await stored).ok()).toBe(true);
+  await expect(page.locator('[data-test="save"]')).toBeDisabled();
+}
+
 /** Klikt in de editor op "Publiceren" en bevestigt; alleen bij een cursus die niet live is. */
 export async function publishInEditor(page) {
   await page.locator('[data-test="publish"]').click();

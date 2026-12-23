@@ -2,10 +2,11 @@
 // The button with the availability of a course or a video, and its menu with the three settings, which
 // look like the button itself (specs/020 US2, specs/023 contracts/ui.md § 5). Used in the course
 // editor, the window "Video toevoegen" and on the video card. It only says what was picked.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { AVAILABILITY_STATUS, availabilityStatus } from '../lib/availability'
 import AvailabilityBadge from './AvailabilityBadge.vue'
 import Icon from './Icon.vue'
+import QuickTooltip from './QuickTooltip.vue'
 
 const props = defineProps({
   // 'private' | 'selective' | 'public'
@@ -15,7 +16,7 @@ const props = defineProps({
   // The accessible name; without it "Beschikbaarheid: Privé".
   label: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
-  // Why it cannot be changed. The button stays reachable, so the reason can be read.
+  // Why it cannot be changed. The button stays reachable, so the reason can be read (specs/027 US5).
   lockedReason: { type: String, default: '' },
   // There are no other organisations to choose.
   selectiveDisabled: { type: Boolean, default: false },
@@ -32,6 +33,7 @@ const button = ref(null)
 const list = ref(null)
 const status = computed(() => availabilityStatus(props.visibility))
 const text = computed(() => `Beschikbaarheid: ${status.value.label}`)
+const reasonId = useId()
 const isOff = (value) => value === 'selective' && props.selectiveDisabled
 
 async function toggle() {
@@ -79,7 +81,8 @@ onBeforeUnmount(() => window.removeEventListener('mousedown', closeOutside, true
       :aria-haspopup="lockedReason ? undefined : 'menu'"
       :aria-expanded="lockedReason ? undefined : open"
       :aria-disabled="lockedReason ? 'true' : undefined"
-      :title="lockedReason || (iconOnly ? text : undefined)"
+      :aria-describedby="lockedReason ? reasonId : undefined"
+      :title="iconOnly && !lockedReason ? text : undefined"
       :disabled="disabled"
       @click="toggle"
     >
@@ -93,6 +96,7 @@ onBeforeUnmount(() => window.removeEventListener('mousedown', closeOutside, true
         <Icon v-if="!lockedReason" class="arrow" name="down" :size="14" />
       </template>
     </button>
+    <QuickTooltip v-if="lockedReason" :id="reasonId" :target="button" :text="lockedReason" />
     <div v-if="open" class="pop" data-test="availability-menu" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)">
       <div ref="list" class="items" role="menu" aria-label="Beschikbaarheid">
         <button

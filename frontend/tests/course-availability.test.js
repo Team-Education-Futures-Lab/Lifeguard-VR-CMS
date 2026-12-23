@@ -156,14 +156,16 @@ describe('CourseAvailability', () => {
     expect(messages()).toEqual([])
   })
 
-  it('cannot be changed for an own copy, and says why', async () => {
+  it('cannot be changed for an own copy, and quickly says why (specs/027 US5)', async () => {
     mountIt({ basedOn: { courseName: 'Redden', ownerName: 'Brandweer Noord' } })
     const button = find('availability-button')
     expect(button.attributes()).toMatchObject({
       'aria-disabled': 'true',
       'aria-label': 'Beschikbaarheid van Redden: Privé',
-      title: 'Een aangepaste cursus is alleen voor jouw organisatie en kan niet gedeeld worden.',
     })
+    expect(button.attributes('title')).toBeUndefined()
+    const tip = document.getElementById(button.attributes('aria-describedby'))
+    expect(tip.textContent).toBe('Een aangepaste cursus is alleen voor jouw organisatie en kan niet gedeeld worden.')
     await button.trigger('click')
     expect(find('availability-menu').exists()).toBe(false)
   })

@@ -23,7 +23,7 @@ test('US2: een overgenomen cursus bekijken en verwijderen', async ({ browser }) 
   await openTakenOver(page);
   await expect(page.locator('[data-test="taken-over-section"]')).toBeVisible();
   const row = takenOverRow(page, shared.course.name);
-  await expect(row.locator('[data-test="taken-over-pill"]')).toHaveText(`Overgenomen van ${shared.org.name}`);
+  await expect(row.locator('[data-test="taken-over-pill"]')).toHaveText(shared.org.name);
 
   // Het venster: samenvatting, geen weg naar de editor.
   await row.locator('button.cc-main').click();

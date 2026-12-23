@@ -8,7 +8,7 @@ Vink af wat goed is. Klopt iets niet, zet er dan kort achter wat je zag en ga do
 
 **Tekens**: `[x]` gecontroleerd en goed; `[ ]` nog open; ⊘ vervallen of niet van toepassing, dus niet gecontroleerd.
 
-**Stand 2026-12-23**: deel 1 tot en met 6 zijn doorlopen. Wat daar open staat, wacht op spec 026 of spec 027. De controles met
+**Stand 2026-12-23**: deel 1 tot en met 6 zijn doorlopen. Wat daar open staat, wacht op spec 026. De controles met
 alleen het toetsenbord (behalve 2.3) en op andere schermbreedtes zijn niet gedaan en uit dit document gehaald; welke dat zijn, staat
 in [backlog.md](backlog.md). Deel 9 staat nog open.
 
@@ -113,7 +113,7 @@ daarna drie cursussen met één videoblok met die video, publiceer ze en zet ze 
 - [ ] **4.16** Zet hem op Privé. → Meteen Privé, zonder vraag. Zet hem daarna op Publiek, laat B hem in een cursus gebruiken en kies
   weer Privé. → Nu wel een korte waarschuwing "1 organisatie gebruikt deze video in een cursus…"; "Annuleren" verandert niets.
   `023-17` *Wacht op spec 026.*
-- [x] **4.17** Bekijk de video van B. → Geen icoon of "Verwijderen", en de tekst is niet aan te passen; de hele
+- [x] **4.17** Bekijk de video van B. → Geen beschikbaarheid of "Verwijderen", en de tekst is niet aan te passen; de hele
   beschrijving is te openen. Ook op je eigen kaarten staat geen potlood. `023-18` *Tekst gewijzigd door spec 026, nog te bevestigen.*
 - [x] **4.18** Verwijder een eigen video. → Eerst een bevestiging met de naam; daarna staat de focus op een kaart ernaast.
   `023-19`
@@ -160,17 +160,18 @@ daarna drie cursussen met één videoblok met die video, publiceer ze en zet ze 
 **Publiceren.** Geef elk videoblok een video, zodat de cursus compleet is.
 
 - [x] **5.20** Bekijk de publiceerknop. → Donkere knop "Niet gepubliceerd / Publiceren", zonder pijltje. `021-1`
-- [ ] **5.21** Wijzig een blok en klik op "Publiceren". → Wijziging opgeslagen, korte bevestiging zonder keuze voor
-  beschikbaarheid. `021-2` *Wordt aangepast in spec 027.*
+- [x] **5.21** Wijzig een blok en klik op "Publiceren". → Wijziging opgeslagen, korte bevestiging zonder keuze voor
+  beschikbaarheid. Bevestig, en verplaats daarna alleen een blok. → De publiceerknop blijft "Alles bijgewerkt"; "Opslaan" is wel te
+  gebruiken. `021-2`
 - [x] **5.22** Bevestig. → Blauwgroene knop "Alles bijgewerkt / Gepubliceerd"; een klik opent het menu met alleen "Van bril
   halen". `021-3`
-- [x] **5.23** Wijzig een blok. → Meteen oranje "Niet bijgewerkt / Bijwerken". `021-4`
+- [x] **5.23** Wijzig de inhoud van een blok, bijvoorbeeld de vraag. → Meteen oranje "Niet bijgewerkt / Bijwerken". `021-4`
 - [x] **5.24** Klik op "Bijwerken". → Direct een nieuwe versie, geen venster. `021-5`
 
 **Titel en beschikbaarheid**
 
-- [ ] **5.25** Klik op de titel, wijzig hem en wacht 2 seconden. → "Opgeslagen" in het menu, de knop wordt oranje; na herladen
-  staat de titel er nog. `021-6` *Wordt aangepast in spec 027.*
+- [x] **5.25** Klik op de titel, wijzig hem en wacht 2 seconden. → Geen potlood bij de titel; "Opgeslagen" in het menu, de knop
+  wordt oranje; na herladen staat de titel er nog. `021-6`
 - [x] **5.26** Wijzig een blok en daarna de titel, en herlaad zonder op te slaan. → De titel is bewaard, de blokwijziging niet.
   `021-7`
 - [x] **5.27** Maak de titel leeg en sluit het menu. → Uitleg bij het veld; daarna staat de oude titel er weer. `021-8`
@@ -178,8 +179,8 @@ daarna drie cursussen met één videoblok met die video, publiceer ze en zet ze 
   `021-9`
 - [x] **5.29** Wijzig een blok, dan de titel, en klik op "Ongedaan maken". → De titel blijft; alleen de laatste blokwijziging
   gaat terug. `021-10`
-- [x] **5.30** Wijzig de beschikbaarheid in het titelmenu. → De knop in de balk, het menu en het icoon bij de titel tonen
-  hetzelfde; de publiceerknop verandert niet. `021-11`
+- [x] **5.30** Wijzig de beschikbaarheid in de bovenbalk. → De knop toont de nieuwe keuze; de publiceerknop verandert niet. In het
+  titelmenu staat geen beschikbaarheid. `021-11`
 
 **Weggaan en verwijderen**
 
@@ -210,8 +211,10 @@ niet gepubliceerd is.
 - [x] **6.8** Kies bij een overgenomen cursus "Aanpassen" en dan "Annuleren". → Een tekst met de naam van B; daarna is er niets
   veranderd. `024-8`
 - [x] **6.9** Doe het opnieuw en kies "Kopie maken". → De editor opent met de kopie. `024-9`
-- [ ] **6.10** Open het titelmenu van die kopie. → "Privé" vast, met "Gebaseerd op … van …". `021-13` *Wordt aangepast in spec 027.*
-- [ ] **6.11** Ga terug en klik op de beschikbaarheid van de kopie. → Geen menu; de tooltip legt uit waarom. `024-15` *Wordt aangepast in spec 027.*
+- [x] **6.10** Open het titelmenu van die kopie, en wijs daarna de beschikbaarheid in de bovenbalk aan. → In het menu alleen het
+  icoon van een kopie en de naam van B. In de bovenbalk "Privé" vast; de uitleg staat er vrijwel meteen. `021-13`
+- [x] **6.11** Ga terug, wijs de beschikbaarheid van de kopie aan, klik erop, en ga er ook met Tab naartoe. → De uitleg staat er
+  vrijwel meteen, ook met Tab; er opent geen menu. `024-15`
 
 **Kaarten en beschikbaarheid**
 
@@ -250,4 +253,4 @@ met de hand niet voor elkaar. De e2e-tests bootsen het na: `022-12`, `023-9`, `0
 ## Na afloop
 
 - [ ] Alles goed, of wat niet klopte is genoteerd en besproken.
-- [ ] De vijf specs zijn bijgewerkt in `docs/backlog.md`; wat bij 9 open bleef en wat op spec 026 of 027 wacht, staat daar nog.
+- [ ] De vijf specs zijn bijgewerkt in `docs/backlog.md`; wat bij 9 open bleef en wat op spec 026 wacht, staat daar nog.

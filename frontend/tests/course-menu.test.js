@@ -1,6 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { COPY_NOT_SHARED } from '../src/lib/courseReference'
 import { formatPublishedAt } from '../src/lib/publication'
 import { ui } from '../src/lib/ui'
 import { docs } from './editorHarness'
@@ -51,8 +50,9 @@ describe('the title button', () => {
       'aria-haspopup': 'dialog',
       'aria-expanded': 'false',
     })
-    // The pencil always has its room; it only becomes visible (FR-012).
-    expect(button().find('.pencil svg').exists()).toBe(true)
+    // Only the title and the arrow, so without the pencil and its room (specs/027 US6).
+    expect(button().find('.pencil').exists()).toBe(false)
+    expect(button().findAll('svg')).toHaveLength(1)
   })
 
   it('shows the text of the field, or the last saved title when it is empty', async () => {
@@ -166,50 +166,42 @@ describe('closing', () => {
     await flushPromises()
     expect(panel().exists()).toBe(false)
   })
-
-  it('Escape first closes open availability options', async () => {
-    await mountWith(base())
-    await open()
-    await inPanel('availability-button').trigger('click')
-    await flushPromises()
-    await inPanel('availability-menu').trigger('keydown', { key: 'Escape' })
-    expect(inPanel('availability-menu').exists()).toBe(false)
-    expect(panel().exists()).toBe(true)
-  })
 })
 
 describe('everything else about the course (US3)', () => {
-  const buttons = () => wrapper.findAll('[data-test="availability-button"]').map((b) => b.text())
+  const availability = () => wrapper.findAll('[data-test="availability-button"]')
 
-  it('has the same availability as the bar, wherever it is chosen', async () => {
+  it('has no availability: that is only in the bar (specs/027 US6)', async () => {
     const doc = base()
-    const { sent } = await mountWith(doc, {
+    await mountWith(doc, {
       availability: (body) => jsonResponse(200, { ...doc, availability: { visibility: body.visibility, accessOrganisations: [] } }),
     })
     await open()
-    await inPanel('availability-button').trigger('click')
-    expect(panel().findAll('[role="menuitemradio"]').map((i) => i.text())).toEqual(['Privé', 'Selectief', 'Publiek'])
-    await inPanel('pick-public').trigger('click')
+    expect(inPanel('availability-button').exists()).toBe(false)
+    expect(availability()).toHaveLength(1)
+    expect([...panel().element.querySelectorAll('[data-test]')].map((el) => el.dataset.test).filter((name) => !name.endsWith('-counter'))).toEqual([
+      'settings-name',
+      'settings-description',
+      'details-state',
+      'course-version',
+      'delete-course',
+    ])
+    await availability()[0].trigger('click')
+    await wrapper.get('[data-test="pick-public"]').trigger('click')
     await flushPromises()
-    expect(sent('availability')).toHaveLength(1)
-    expect(panel().exists()).toBe(true)
-    expect(buttons()).toEqual(['Publiek', 'Publiek'])
     expect(button().attributes('title')).toContain('Beschikbaarheid: Publiek')
   })
 
-  it('closes for a question, and then gives the focus to the title button; "Annuleren" changes nothing', async () => {
+  it('gives the focus back to the button in the bar after a question about the availability', async () => {
     await mountWith(live({ availability: { visibility: 'public', accessOrganisations: [] }, receivers: [{ id: 5, name: 'Zwembad B' }] }))
-    await open()
-    await inPanel('availability-button').trigger('click')
-    await inPanel('pick-private').trigger('click')
+    await availability()[0].trigger('click')
+    await wrapper.get('[data-test="pick-private"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-test="restrict-question"]').exists()).toBe(true)
-    expect(panel().exists()).toBe(false)
     await wrapper.get('[data-test="restrict-cancel"]').trigger('click')
     await flushPromises()
-    expect(focused()).toBe('course-menu')
-    expect(buttons()).toEqual(['Publiek'])
-    expect(button().attributes('title')).toContain('Beschikbaarheid: Publiek')
+    expect(focused()).toBe('availability-button')
+    expect(availability()[0].text()).toBe('Publiek')
   })
 
   it('shows the version on the headsets with date and time, or "Niet gepubliceerd"', async () => {
@@ -223,12 +215,16 @@ describe('everything else about the course (US3)', () => {
     expect(inPanel('course-menu-origin').exists()).toBe(false)
   })
 
-  it('says where an own copy comes from, and keeps it "Privé"', async () => {
+  it('says where an own copy comes from', async () => {
     await mountWith(base({ basedOn: { courseName: 'Redden', ownerName: 'Brandweer Noord' } }))
     expect(button().attributes('title')).toBe('Redding\nBeschikbaarheid: Privé')
     await open()
-    expect(inPanel('course-menu-origin').text()).toBe('Gebaseerd op Redden van Brandweer Noord')
-    expect(inPanel('availability-button').attributes()).toMatchObject({ 'aria-disabled': 'true', title: COPY_NOT_SHARED })
+    // Icon and name only; a screen reader hears what the icon means (specs/027 US4).
+    const origin = inPanel('course-menu-origin')
+    expect(origin.text()).toBe('Brandweer Noord')
+    expect(origin.element.parentElement.title).toBe('Brandweer Noord')
+    expect(origin.element.parentElement.textContent).toBe('Gebaseerd op een cursus van Brandweer Noord')
+    expect(origin.element.parentElement.querySelector('svg')).not.toBe(null)
   })
 
   it('closes for the question of "Cursus verwijderen", and gives the focus back after "Annuleren"', async () => {

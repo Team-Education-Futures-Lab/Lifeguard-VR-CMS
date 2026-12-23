@@ -51,20 +51,29 @@ export async function insertCopyCourse(trx, organisationId, originalCourseId) {
 }
 
 /**
- * The id of a not deleted own copy of `originalCourseId`, or undefined (specs/011 research R3,
- * R8): a course with that parentCourseId that the organisation owns.
+ * The only definition of "own copies of these courses" (specs/011 research R3, R8): courses with that
+ * parentCourseId that the organisation owns and did not delete.
  */
-export async function findOwnCopyOf(organisationId, originalCourseId, trx = db) {
+function ownCopiesOf(organisationId, originalCourseIds, trx) {
   requireId(organisationId)
-  const row = await trx('Course as c')
+  return trx('Course as c')
     .join('OrganisationCourse as oc', function joinOwner() {
       this.on('oc.courseId', '=', 'c.id').andOnVal('oc.organisationId', '=', organisationId).andOnVal('oc.isOwner', '=', true)
     })
-    .where('c.parentCourseId', originalCourseId)
+    .whereIn('c.parentCourseId', originalCourseIds)
     .whereNull('c.deletedAt')
-    .orderBy('c.id')
-    .first('c.id')
+}
+
+/** The id of a not deleted own copy of `originalCourseId`, or undefined. */
+export async function findOwnCopyOf(organisationId, originalCourseId, trx = db) {
+  const row = await ownCopiesOf(organisationId, [originalCourseId], trx).orderBy('c.id').first('c.id')
   return row?.id
+}
+
+/** The courses of `originalCourseIds` the organisation has an own copy of, as a Set (specs/027 research R3). */
+export async function originalsWithOwnCopy(organisationId, originalCourseIds, trx = db) {
+  const rows = await ownCopiesOf(organisationId, originalCourseIds, trx).distinct('c.parentCourseId')
+  return new Set(rows.map((row) => row.parentCourseId))
 }
 
 /**

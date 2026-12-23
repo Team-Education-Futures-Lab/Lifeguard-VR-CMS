@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
-import { createCompleteCourse, draftSteps, openCourseMenu, saveCourse } from '../../helpers/course.js';
+import { createCompleteCourse, draftSteps, saveCourse } from '../../helpers/course.js';
 import { libraryCard, openCourseLibrary, shareCourse } from '../../helpers/sharing.js';
 import { addReference, copyTakenOverCourse, questVersions } from '../../helpers/references.js';
 
@@ -29,14 +29,11 @@ test('US2: de kopie bijwerken, niet delen, van de bril halen en verwijderen', as
   await expect(page.getByText('Bijgewerkt naar versie 2')).toBeVisible();
   expect((await questVersions(t, b.questLinkCode)).get(copyId)).toBe(2);
 
-  // De beschikbaarheid is "Privé" en niet te wijzigen: niet in de topbar en niet in het titelmenu.
-  const menu = await openCourseMenu(page);
-  for (const button of [page.locator('.left > [data-test="availability-control"] button'), menu.locator('[data-test="availability-button"]')]) {
-    await expect(button).toHaveText('Privé');
-    await expect(button).toHaveAttribute('aria-disabled', 'true');
-    await expect(button).toHaveAttribute('title', 'Een aangepaste cursus is alleen voor jouw organisatie en kan niet gedeeld worden.');
-  }
-  await page.keyboard.press('Escape');
+  // De beschikbaarheid is "Privé" en niet te wijzigen.
+  const button = page.locator('[data-test="availability-button"]');
+  await expect(button).toHaveText('Privé');
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await expect(button).toHaveAccessibleDescription('Een aangepaste cursus is alleen voor jouw organisatie en kan niet gedeeld worden.');
 
   // In geen enkele bibliotheek.
   await openCourseLibrary(page);

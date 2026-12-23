@@ -9,7 +9,7 @@
 // The setting `to` was already chosen in the menu of an availability button (specs/020 FR-016):
 // "selective" only asks for the organisations; the others are sent at once and show nothing,
 // unless one of those two questions comes up.
-import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import AvailabilityPicker, { isAvailabilityValid } from './AvailabilityPicker.vue'
 import Icon from './Icon.vue'
 import SharedVideosWarningDialog from './SharedVideosWarningDialog.vue'
@@ -33,8 +33,8 @@ const props = defineProps({
   // (choices) => Promise<what was saved>
   save: { type: Function, required: true },
 })
-// 'ask': there is something to see, a choice or a question. 'gone': the course or video no longer exists.
-const emit = defineEmits(['saved', 'cancel', 'ask', 'gone'])
+// 'gone': the course or video no longer exists.
+const emit = defineEmits(['saved', 'cancel', 'gone'])
 const isCourse = computed(() => props.subject === 'course')
 
 const current = computed(() => ({
@@ -61,7 +61,6 @@ const busy = ref(false)
 
 const root = ref(null)
 useDialogFocus(root)
-watch(() => !direct.value || askRestrict.value || Boolean(warning.value), (visible) => visible && emit('ask'), { immediate: true })
 
 const choices = () => ({
   visibility: choice.value.visibility,

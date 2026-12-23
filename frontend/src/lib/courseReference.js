@@ -64,13 +64,12 @@ export function copyConfirmation(reference) {
   }
 }
 
-/** "Gebaseerd op …" of a copy (specs/011 FR-012); '' for any other course. */
-export function basedOnText(basedOn) {
-  return basedOn ? `Gebaseerd op ${basedOn.courseName} van ${basedOn.ownerName}` : ''
+/** In the course library: the organisation already has an own copy (specs/011 FR-021, specs/027 US3). */
+export const HAS_COPY_LABEL = 'Al een eigen kopie'
+export const HAS_COPY_NOTICE = {
+  title: 'Jullie hebben al een aangepaste kopie van deze cursus.',
+  text: 'Neem je hem opnieuw over, dan komt de oorspronkelijke cursus erbij. Jullie kopie verandert niet.',
 }
-
-/** In the course library: the organisation already has an own copy (specs/011 FR-021). */
-export const HAS_COPY_HINT = 'Jullie hebben al een aangepaste kopie van deze cursus.'
 
 /** In the publish dialog of a copy (specs/011 FR-013). */
 export const COPY_NOT_SHARED = 'Een aangepaste cursus is alleen voor jouw organisatie en kan niet gedeeld worden.'

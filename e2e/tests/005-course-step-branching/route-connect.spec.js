@@ -103,7 +103,9 @@ test('scenario 6: antwoord B terug naar video A (lus)', async ({ browser }) => {
 
   await expect(page.getByRole('img', { name: `Edge from ${newId} to s${videoA}` })).toHaveCount(1);
   await expect(page.locator('[data-letter="B"]').filter({ hasText: '↺' })).toHaveCount(1);
-  await expect(page.getByText('Antwoord B is nog niet verbonden')).toHaveCount(0);
+  // De taak is opgelost; hij blijft in de zijbalk staan met een vinkje (spec 027).
+  await expect(page.getByText('Antwoord B is nog niet verbonden')).toHaveCount(1);
+  await expect(page.locator('[data-test="step-task"]').filter({ hasText: 'Antwoord B is nog niet verbonden' })).toHaveAttribute('data-done', 'true');
   await nodeA.locator('[data-test="block"]').hover();
   await expect(nodeA.locator('[data-test="block"]')).toHaveAttribute('title', 'Wordt bereikt vanuit 2 verbindingen');
   await expect(nodeA).not.toContainText('←');

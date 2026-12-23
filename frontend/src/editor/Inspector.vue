@@ -26,7 +26,8 @@ onMounted(() => {
       <h2><BlockTypeIcon :type="node.type" />{{ BLOCK_TYPES[node.type].label }}</h2>
       <button class="icon-btn" aria-label="Sluiten" @click="ed.clearSelection()"><Icon name="x" /></button>
     </div>
-    <NodeEditForm :key="node.id" :node="node" />
+    <!-- Not `node.id`: the first save gives a new block another one, and the form would start again. -->
+    <NodeEditForm :key="ed.openBlock?.key" :node="node" />
   </aside>
 </template>
 

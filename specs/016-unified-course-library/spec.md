@@ -354,7 +354,7 @@ toetsenbord te bereiken zijn.
 
 **Kaart en "Al overgenomen"**
 
-- **FR-012**: Alle cursussen in de drie tabbladen MOETEN dezelfde kaart gebruiken (feature 015). Voor een
+- **FR-012** *(gewijzigd door spec 027: als herkomst alleen het icoon en de naam van de organisatie)*: Alle cursussen in de drie tabbladen MOETEN dezelfde kaart gebruiken (feature 015). Voor een
   gedeelde cursus in "Ontdekken": herkomst "Gedeeld door <organisatie>", het logo van die organisatie
   (anders het standaardlogo), het aantal video's en vragen, en de beschrijving. Versienummer, datum en
   "bewerkt" MUST NOT op de kaart staan (gewijzigd door spec 024, FR-018). Beschikbaarheid en verwijderen staan alleen bij eigen cursussen en kopieën.

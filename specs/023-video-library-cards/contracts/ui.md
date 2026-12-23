@@ -61,7 +61,7 @@ Kunnen de uploadinstellingen niet worden geladen, dan een korte melding onderaan
 zoals nu in de editor. Volgorde Privé, Selectief, Publiek.
 
 - In het venster: knop met icoon, naam en pijl.
-- Op de card: alleen het icoon in de statuskleur, minstens 32 bij 32 px. Tooltip "Beschikbaarheid: Privé". Toegankelijke naam
+- Op de card (gewijzigd door spec 027): knop met icoon, naam en pijl. Bij de beheerder alleen het icoon in de statuskleur, minstens 32 bij 32 px. Tooltip "Beschikbaarheid: Privé". Toegankelijke naam
   "Beschikbaarheid van {titel}: Privé, wijzigen".
 - Selectief is uit als er geen andere organisaties zijn: "Er zijn nog geen andere organisaties."
 
@@ -89,7 +89,7 @@ Van boven naar beneden, met vaste hoogte per regel zodat elke card even hoog is:
 
 1. Beeld, zonder klikactie.
 2. Titel (`name`), hooguit 2 regels.
-3. Eigenaar, 360° of plat, en rechts het beschikbaarheidsicoon bij een eigen video.
+3. Eigenaar, 360° of plat, en rechts de beschikbaarheid bij een eigen video.
 4. Beschrijving (`description`), hooguit 2 regels. Eigen video zonder beschrijving: "Beschrijving toevoegen".
 5. Duur en grootte.
 6. "Verwijderen" (`delete`), rood, bij een eigen video; toegankelijke naam "Verwijderen: {titel}". Anders blijft de regel leeg.

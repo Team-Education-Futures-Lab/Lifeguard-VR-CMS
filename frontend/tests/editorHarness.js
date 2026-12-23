@@ -10,14 +10,14 @@ import { editorStubs } from './editorStubs'
  * Mounts a provided editor for `doc` (a draft document as the API returns it), optionally with a
  * component that gets `props(course)` as its props. Returns { wrapper, ed, history, save }.
  */
-export function mountEditor(doc, { component = null, props = () => ({}), save = vi.fn(), saveDetails = vi.fn().mockResolvedValue(doc) } = {}) {
+export function mountEditor(doc, { component = null, props = () => ({}), save = vi.fn(), saveDetails = vi.fn().mockResolvedValue(doc), publish = vi.fn() } = {}) {
   const harness = {}
   const Harness = defineComponent({
     setup() {
       const initial = toEditor(doc)
       const course = ref(initial.course)
       harness.history = useCourseHistory(() => course.value)
-      harness.ed = provideEditor({ course, stepVideos: reactive(initial.stepVideos), doc, history: harness.history, save, saveDetails })
+      harness.ed = provideEditor({ course, stepVideos: reactive(initial.stepVideos), doc, history: harness.history, save, saveDetails, publish })
       return () => (component ? h(component, props(course.value)) : h('div'))
     },
   })

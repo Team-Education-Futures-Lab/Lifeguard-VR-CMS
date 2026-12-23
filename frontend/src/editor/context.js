@@ -16,7 +16,8 @@ import {
   toEditor,
   toPayload,
 } from '../lib/courseMapping'
-import { snapBlocks } from '../lib/history'
+import { snapBlocks, snapContent } from '../lib/history'
+import { renameTaskId } from '../lib/taskList'
 import { modeOfVideos } from '../lib/videoMode'
 import { confirmDialog, toast } from '../lib/ui'
 
@@ -58,6 +59,9 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
   })
   const detailsState = ref('idle') // idle | saving | saved | failed
   const dirty = computed(() => blocksDirty.value || detailsDirty.value)
+  // A change that asks for an update on the VR headsets: a moved block does not (specs/027 US2).
+  const savedContent = computed(() => snapContent(JSON.parse(savedSnapshot.value)))
+  const contentDirty = computed(() => detailsDirty.value || (blocksDirty.value && snapContent(course.value) !== savedContent.value))
   // Typing a title saves itself; "Opslaan" is only for that when it failed (specs/021 FR-028), also
   // while it is tried again: the click takes the focus out of the field, and that is another try.
   const detailsFailed = ref(false)
@@ -87,7 +91,7 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
   const availability = reactive({ ...(doc.availability ?? { visibility: 'private', accessOrganisations: [] }) })
   // The organisations that took this course over from the course library (specs/010 FR-019).
   const receivers = ref(doc.receivers ?? [])
-  // "Gebaseerd op …" of an own copy of a taken-over course (specs/011 FR-012); never saved.
+  // Where an own copy of a taken-over course comes from (specs/011 FR-012); never saved.
   const basedOn = doc.basedOn ?? null
   const shareWarning = ref(null)
 
@@ -99,6 +103,27 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
   const flaggedIssueIds = reactive(new Set())
   const isFlagged = (issue) => flaggedIssueIds.has(issue.id)
 
+  // The open block, with the tasks it had when it was opened: the list in the side panel stands still
+  // (specs/027 US1, research R1). `key` stays the same when a save gives the block another id.
+  const openBlock = ref(null) // { key, tasks: [{ id, msg }] }
+  const tasksOf = (id) => (issues.value.byNode[id] ?? []).map(({ id: taskId, msg }) => ({ id: taskId, msg }))
+  function setSelected(id) {
+    selectedId.value = id
+    openBlock.value = id ? { key: id, tasks: tasksOf(id) } : null
+  }
+  function refreshTasks() {
+    if (openBlock.value) openBlock.value.tasks = tasksOf(selectedId.value)
+  }
+  // The letter of an answer can change; a solved task keeps the text it had last.
+  watch(issues, ({ issues: list }) => {
+    for (const task of openBlock.value?.tasks ?? []) task.msg = list.find((issue) => issue.id === task.id)?.msg ?? task.msg
+  })
+  // Undo can take the open block away and redo can bring it back: that opens it again.
+  watch(
+    () => [selectedId.value, Boolean(C.findNode(course.value, selectedId.value))],
+    ([id, there], [previousId, wasThere]) => id === previousId && there && !wasThere && refreshTasks(),
+  )
+
   // The connection in focus (hovered, else selected) and its two steps: they come to the front,
   // the rest dims, so crossing lines stay apart (verbeterronde 005, punt 4).
   const focusEdge = computed(() => hoverEdge.value ?? selectedEdge.value)
@@ -108,21 +133,23 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
     return [source, C.targetOf(course.value, source, handle)]
   })
 
+  /** A click on the block that is already open is not opening it again (specs/027 FR-005). */
   function select(id) {
-    selectedId.value = id
+    if (id !== selectedId.value) setSelected(id)
     selectedEdge.value = null
   }
   function selectEdge(id) {
     selectedEdge.value = id
-    selectedId.value = null
+    setSelected(null)
   }
   function clearSelection() {
-    selectedId.value = null
+    setSelected(null)
     selectedEdge.value = null
   }
   /** Show a part for editing: selected, and in the middle of the canvas. */
   function open(id) {
     select(id)
+    refreshTasks()
     focusRequest.value = { id, t: Date.now() }
   }
 
@@ -185,7 +212,7 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
   async function removeNode(id) {
     if (!(await confirmLosingVideo(C.findNode(course.value, id)))) return false
     C.deleteNode(course.value, id)
-    if (selectedId.value === id) selectedId.value = null
+    if (selectedId.value === id) setSelected(null)
     toast('Onderdeel verwijderd', { actionLabel: 'Ongedaan maken', action: () => history.undo() })
     return true
   }
@@ -302,11 +329,12 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
       }
       // Issue ids contain step and answer keys; keep flagged issues red under their new keys.
       for (const id of [...flaggedIssueIds]) {
-        const renamed = id.split(':').map((part) => changes[part] ?? part).join(':')
+        const renamed = renameTaskId(id, changes)
         if (renamed === id) continue
         flaggedIssueIds.delete(id)
         flaggedIssueIds.add(renamed)
       }
+      for (const task of openBlock.value?.tasks ?? []) task.id = renameTaskId(task.id, changes)
       // What was sent, with the new keys, is what is stored now; later edits stay unsaved.
       savedSnapshot.value = JSON.stringify(applyKeyChanges(sent, changes))
       savedDetails.value = details
@@ -360,6 +388,7 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
     if (own.length) {
       flagIssues(own)
       publishIssues.value = own
+      refreshTasks()
       return null
     }
     return publication.status === 'published' ? 'nothing' : 'ready'
@@ -383,6 +412,7 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
         const list = (error.issues ?? []).map(fromServerIssue)
         flagIssues(list)
         publishIssues.value = list
+        refreshTasks()
       } else if (error.code === 'draft_replaced') draftReplaced.value = error.message
       else if (error.status !== 401) toast(`${publication.publication ? 'Bijwerken' : 'Publiceren'} is niet gelukt. Probeer het opnieuw.`)
       return null
@@ -425,8 +455,8 @@ export function provideEditor({ course, stepVideos: initialVideos, doc, history,
 
   const ctx = reactive({
     course, stepVideos, history, ordered, issues, videoMode, videoModeFor,
-    selectedId, selectedEdge, hoverEdge, focusEdge, focusEnds, focusRequest, detailsOpen,
-    blocksDirty, detailsDirty, savedDetails, detailsState, dirty, canSave, saving, fieldErrors, lostVideoNotices, draftVersionNumber, publication, draftReplaced, publishing, publishIssues,
+    selectedId, openBlock, selectedEdge, hoverEdge, focusEdge, focusEnds, focusRequest, detailsOpen,
+    blocksDirty, detailsDirty, savedDetails, detailsState, dirty, contentDirty, canSave, saving, fieldErrors, lostVideoNotices, draftVersionNumber, publication, draftReplaced, publishing, publishIssues,
     availability, receivers, shareWarning, basedOn,
     select, selectEdge, clearSelection, open, isFlagged,
     addNode, addLinked, connect, disconnect, tidyCanvas, removeNode, setStart, clearVideo, chooseVideo, confirmLosingVideo, saveDraft,

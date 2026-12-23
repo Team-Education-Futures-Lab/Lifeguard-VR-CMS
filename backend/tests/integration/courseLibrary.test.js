@@ -87,9 +87,9 @@ describe('GET /course-library', () => {
       videoMode: '360',
       thumbnailUrl: `/api/organisation/course-library/${course.courseId}/thumbnail`,
       takenOver: false,
+      hasCopy: false,
     })
-    // The window also says whether B has an own copy (specs/011 FR-021).
-    expect((await agentB.get(`/api/organisation/course-library/${course.courseId}`)).body).toEqual({ ...row, hasCopy: false })
+    expect((await agentB.get(`/api/organisation/course-library/${course.courseId}`)).body).toEqual(row)
   })
 
   it('puts the newest publication first', async () => {
@@ -126,7 +126,34 @@ describe('leaving the library (FR-023, FR-024, SC-004)', () => {
   })
 })
 
-describe('hasCopy in the window (specs/011 FR-021)', () => {
+describe('hasCopy (specs/011 FR-021, in the list since specs/027 FR-014)', () => {
+  it('is in the list for every course of another organisation, with the value of the window', async () => {
+    const one = await live('Redden', { visibility: 'public' })
+    const two = await live('Duiken', { visibility: 'public' })
+    const flags = async (agent) => {
+      const list = await library(agent)
+      for (const row of list) {
+        const window = (await agent.get(`/api/organisation/course-library/${row.id}`)).body
+        expect(window.hasCopy, row.name).toBe(row.hasCopy)
+      }
+      return Object.fromEntries(list.map((row) => [row.name, row.hasCopy]))
+    }
+    expect(await flags(agentB)).toEqual({ Redden: false, Duiken: false })
+
+    // Two copies of the same course: the label stays until the last one is deleted.
+    const copyIds = []
+    for (let i = 0; i < 2; i++) {
+      expect((await addReference(agentB, one.courseId)).status).toBe(201)
+      copyIds.push((await copyReference(agentB, one.courseId)).body.courseId)
+    }
+    expect(await flags(agentB)).toEqual({ Redden: true, Duiken: false })
+    expect(two.courseId).not.toBe(one.courseId)
+    await agentB.delete(`/api/organisation/courses/${copyIds[0]}`)
+    expect(await flags(agentB)).toEqual({ Redden: true, Duiken: false })
+    await agentB.delete(`/api/organisation/courses/${copyIds[1]}`)
+    expect(await flags(agentB)).toEqual({ Redden: false, Duiken: false })
+  })
+
   it('says whether the organisation already has an own copy; adding again stays possible', async () => {
     const course = await live('Redden', { visibility: 'public' })
     await createReferenceRow({ organisationId: b.id, courseId: course.courseId, courseVersionId: course.versionIds[0] })

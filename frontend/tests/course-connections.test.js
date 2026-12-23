@@ -104,13 +104,20 @@ describe('"Daarna" and "Gaat naar" (FR-021)', () => {
     expect(ed.course.nodes[0].next).toBeNull()
   })
 
-  it('offers the question itself per answer', async () => {
+  it('offers the question itself per answer, at the end and with an explanation (specs/027 US7)', async () => {
     const q = docs.question({ isStart: true })
-    const { wrapper } = mountForm(q, [])
+    const v = docs.video()
+    const { wrapper, ed } = mountForm(q, [v])
     expect(wrapper.text()).toContain('Gaat naar')
-    await wrapper.findAll('[data-test="target"]')[0].trigger('click')
-    const options = wrapper.findAll('[data-test="block-option"]').map((o) => o.attributes('aria-label'))
-    expect(options).toEqual(['Geen volgend onderdeel', 'Vraagblok: Wat doe je?'])
+    const target = wrapper.findAll('[data-test="target"]')[0]
+    await target.trigger('click')
+    const options = wrapper.findAll('[data-test="block-option"]')
+    expect(options.map((o) => o.text())).toEqual(['Geen volgend onderdeel', 'Zwembad', 'Wat doe je?'])
+    expect(options.at(-1).attributes()).toMatchObject({ title: 'Dit is hetzelfde blok', 'aria-label': 'Vraagblok: Wat doe je?. Dit is hetzelfde blok' })
+    await options.at(-1).trigger('click')
+    expect(ed.course.nodes[0].answers[0].target).toBe(s(q.id))
+    // The closed choice says the name.
+    expect(target.attributes()).toMatchObject({ title: 'Wat doe je?', 'aria-label': expect.stringMatching(/: Vraagblok: Wat doe je\?$/) })
   })
 })
 

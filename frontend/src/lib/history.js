@@ -2,10 +2,17 @@ import { ref, watch, computed } from 'vue'
 import { applyKeyChanges } from './courseMapping'
 
 /**
- * The blocks of a course as JSON; canvas positions count as content (specs/004 FR-009). The title and
- * description are saved by themselves and are not part of undo (specs/021 FR-029a, research R2).
+ * The blocks of a course as JSON, with their canvas positions: a move can be saved and undone
+ * (specs/004 FR-009). The title and description are saved by themselves and are not part of undo
+ * (specs/021 FR-029a, research R2).
  */
 export const snapBlocks = (c) => JSON.stringify({ startId: c.startId, nodes: c.nodes })
+
+/**
+ * The same without the canvas positions: what the VR headset gets. The publish button compares this, as
+ * the server does (specs/027 US2, research R2).
+ */
+export const snapContent = (c) => JSON.stringify({ startId: c.startId, nodes: c.nodes }, (key, value) => (key === 'x' || key === 'y' ? undefined : value))
 
 // Undo/redo for a course: snapshots of its blocks, grouped with a short debounce
 // so typing a sentence is one undo step. Only the editor's copy changes; nothing is saved until

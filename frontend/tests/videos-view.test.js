@@ -315,7 +315,7 @@ describe('changing a video on its card (specs/023 research R8)', () => {
     await leave()
     const card = cardOf(wrapper, 'Plank')
     expect(card.text()).not.toContain('oud')
-    expect(card.get('[data-test="availability-button"]').attributes('title')).toBe('Beschikbaarheid: Privé')
+    expect(card.get('[data-test="availability-button"]').text()).toBe('Privé')
   })
 
   it('moves the card after saving, and the focus goes with it, without being marked (specs/026 FR-010, FR-011)', async () => {
@@ -370,7 +370,7 @@ describe('changing a video on its card (specs/023 research R8)', () => {
     await card().get('[data-test="availability-button"]').trigger('click')
     await card().get('[data-test="pick-public"]').trigger('click')
     await flushPromises()
-    expect(card().get('[data-test="availability-button"]').attributes('title')).toBe('Beschikbaarheid: Publiek')
+    expect(card().get('[data-test="availability-button"]').text()).toBe('Publiek')
   })
 })
 

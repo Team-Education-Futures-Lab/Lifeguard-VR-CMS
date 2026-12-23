@@ -147,7 +147,10 @@ test('een eigen kopie blijft Privé en legt uit waarom', async ({ browser }) => 
   await page.goto('/course-library?tab=mine');
   const button = availability(page, shared.course.name);
   await expect(button).toHaveText('Privé');
-  await expect(button).toHaveAttribute('title', 'Een aangepaste cursus is alleen voor jouw organisatie en kan niet gedeeld worden.');
+  const reason = 'Een aangepaste cursus is alleen voor jouw organisatie en kan niet gedeeld worden.';
+  await expect(button).toHaveAccessibleDescription(reason); // de snelle tooltip van spec 027
+  await button.hover();
+  await expect(page.locator('[data-test="quick-tooltip"]')).toHaveText(reason);
   await button.click({ force: true });
   await expect(page.locator('[data-test="availability-menu"]')).toHaveCount(0);
   await expect(page).toHaveURL(LIBRARY);

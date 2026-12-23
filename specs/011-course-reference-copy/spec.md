@@ -327,7 +327,7 @@ van B staat, veranderen niet en B krijgt geen meldingen.
 - **FR-011**: De kopie MUST voor de organisatie in alles werken als een eigen cursus: openen in de
   editor, opslaan, publiceren, onpubliceren en verwijderen (feature 004 t/m 006), en op de Quests
   van de organisatie volgens de regels voor eigen cursussen (feature 007).
-- **FR-012**: In het cursusoverzicht en in de editor MUST bij de kopie de tekst "Gebaseerd op <naam
+- **FR-012** *(gewijzigd door spec 027: alleen het icoon en de naam van de eigenaar)*: In het cursusoverzicht en in de editor MUST bij de kopie de tekst "Gebaseerd op <naam
   cursus> van <naam eigenaar>" staan, met de naam van de nieuwste gepubliceerde versie van het
   origineel (nooit de naam uit een concept van de eigenaar) en de huidige naam van de eigenaar. Ook
   als het origineel of de eigenaar verwijderd is, MUST de tekst blijven staan met de laatste namen.
@@ -368,7 +368,7 @@ van B staat, veranderen niet en B krijgt geen meldingen.
 - **FR-020**: Aanpassen MUST alleen werken voor de overgenomen cursussen van de eigen organisatie uit
   de sessie; elk ander verzoek MUST geweigerd worden alsof de cursus niet bestaat. De beheerder MUST
   NOT functies voor aanpassen of kopieën krijgen.
-- **FR-021**: Heeft een organisatie een (niet verwijderde) kopie van een cursus die voor haar in de
+- **FR-021** *(gewijzigd door spec 027: een label op de kaart en een duidelijke melding bij de knop, die uitlegt wat opnieuw overnemen doet)*: Heeft een organisatie een (niet verwijderde) kopie van een cursus die voor haar in de
   cursusbibliotheek staat, dan MUST het venster van die cursus in de bibliotheek naast de knop
   "Toevoegen aan mijn organisatie" de tekst "Jullie hebben al een aangepaste kopie van deze cursus"
   tonen. Opnieuw toevoegen MUST toegestaan blijven (feature 010, FR-001 t/m FR-005).

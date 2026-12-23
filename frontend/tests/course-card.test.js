@@ -33,6 +33,7 @@ describe('lib/courseCard', () => {
       name: 'Redden',
       videoMode: '360',
       origin: '',
+      originMeaning: '',
       icon: 'building',
       thumbnailUrl: '/t.jpg',
       logoUrl: '/media/logos/eigen.png',
@@ -45,7 +46,9 @@ describe('lib/courseCard', () => {
 
   it('makes the card of an own copy', () => {
     const card = fromOwnCourse({ ...OWN, basedOn: { courseName: 'Stroming', ownerName: 'Brandweer Noord' } }, {})
-    expect(card).toMatchObject({ kind: 'copy', origin: 'Gebaseerd op Stroming van Brandweer Noord', icon: 'copy', logoUrl: defaultStyle.logoUrl })
+    expect(card).toMatchObject({ kind: 'copy', origin: 'Brandweer Noord', originMeaning: 'Gebaseerd op een cursus van', icon: 'copy', logoUrl: defaultStyle.logoUrl })
+    // Nothing to say without a name.
+    expect(fromOwnCourse({ ...OWN, basedOn: { courseName: 'Stroming', ownerName: '' } }, {}).origin).toBe('')
   })
 
   it('makes the card of a taken-over course from its chosen version', () => {
@@ -53,7 +56,8 @@ describe('lib/courseCard', () => {
       kind: 'takenOver',
       name: 'Stroming',
       videoMode: 'flat',
-      origin: 'Overgenomen van Brandweer Noord',
+      origin: 'Brandweer Noord',
+      originMeaning: 'Overgenomen van',
       owner: { id: 4, name: 'Brandweer Noord' },
       icon: 'link',
       thumbnailUrl: '/r.jpg',
@@ -226,12 +230,18 @@ describe('CourseCard', () => {
     wrapper.unmount()
   })
 
-  it('keeps the origin text free of the icon, with the data-test of its kind', async () => {
+  // Icon and name only; the meaning of the icon is there for a screen reader (specs/027 US4).
+  it('shows only the name as origin, also in the tooltip, with the data-test of its kind', async () => {
     const { wrapper } = await mountCard(fromReference(REFERENCE))
-    expect(wrapper.get('[data-test="taken-over-pill"]').text()).toBe('Overgenomen van Brandweer Noord')
+    expect(wrapper.get('[data-test="taken-over-pill"]').text()).toBe('Brandweer Noord')
+    expect(wrapper.get('.cc-origin').attributes('title')).toBe('Brandweer Noord')
+    expect(wrapper.get('.cc-origin').text()).toBe('Overgenomen van Brandweer Noord')
+    expect(wrapper.get('.cc-origin .sr-only').text()).toBe('Overgenomen van')
     wrapper.unmount()
     const copy = await mountCard(fromOwnCourse({ ...OWN, basedOn: { courseName: 'Stroming', ownerName: 'Brandweer Noord' } }), { to: '/courses/12' })
-    expect(copy.wrapper.get('[data-test="based-on"]').text()).toBe('Gebaseerd op Stroming van Brandweer Noord')
+    expect(copy.wrapper.get('[data-test="based-on"]').text()).toBe('Brandweer Noord')
+    expect(copy.wrapper.get('.cc-origin').attributes('title')).toBe('Brandweer Noord')
+    expect(copy.wrapper.get('.cc-origin').text()).toBe('Gebaseerd op een cursus van Brandweer Noord')
     copy.wrapper.unmount()
   })
 })
@@ -252,7 +262,8 @@ describe('a shared course as a card (specs/016)', () => {
   it('maps the course with owner, logo and counts, and falls back to the default logo', () => {
     expect(fromLibraryCourse(SHARED)).toMatchObject({
       kind: 'shared',
-      origin: 'Gedeeld door Brandweer Noord',
+      origin: 'Brandweer Noord',
+      originMeaning: 'Gedeeld door',
       owner: { id: 4, name: 'Brandweer Noord' },
       icon: 'globe',
       logoUrl: '/media/logos/noord.png',
@@ -266,7 +277,11 @@ describe('a shared course as a card (specs/016)', () => {
 
   it('makes the origin a button that filters on the owner, only with ownerFilter', async () => {
     const { wrapper } = await mountCard(fromLibraryCourse(SHARED), { props: { ownerFilter: true } })
-    expect(wrapper.get('[data-test="shared-by"]').text()).toBe('Gedeeld door Brandweer Noord')
+    expect(wrapper.get('[data-test="shared-by"]').text()).toBe('Brandweer Noord')
+    expect(wrapper.get('.cc-origin').attributes('title')).toBe('Brandweer Noord')
+    const filter = wrapper.get('.cc-origin-filter')
+    expect(filter.attributes('title')).toBeUndefined()
+    expect(filter.attributes('aria-label')).toBe('Gedeeld door Brandweer Noord. Alleen cursussen van deze organisatie tonen.')
     await wrapper.get('.cc-origin-filter').trigger('click')
     expect(wrapper.emitted('filter-owner')).toEqual([[{ id: 4, name: 'Brandweer Noord' }]])
     expect(wrapper.emitted('open')).toBeUndefined()

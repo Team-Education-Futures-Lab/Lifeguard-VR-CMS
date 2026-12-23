@@ -247,7 +247,7 @@ Een docent klikt op de titel of beschrijving van een eigen cursus en wijzigt die
   video's die niet Publiek zijn) MUST vanaf de card hetzelfde werken als in de editor.
 - **FR-016**: De beschikbaarheid wijzigen MUST NOT een nieuwe versie maken, de inhoud van de cursus wijzigen of de plek van
   de card in de lijst veranderen.
-- **FR-017**: De beschikbaarheid van een eigen kopie MUST als Privé te zien zijn, met de reden waarom ze vast staat. Bij
+- **FR-017** *(gewijzigd door spec 027: de reden verschijnt binnen 0,2 seconde, en meteen bij focus met het toetsenbord)*: De beschikbaarheid van een eigen kopie MUST als Privé te zien zijn, met de reden waarom ze vast staat. Bij
   cursussen van andere organisaties MUST de card geen beschikbaarheid tonen en MUST wijzigen onmogelijk zijn, ook buiten het
   scherm om.
 
@@ -275,7 +275,7 @@ Een docent klikt op de titel of beschrijving van een eigen cursus en wijzigt die
   MUST NOT nog een versienummer of datum noemen, ook niet in een melding: die luidt dan "Nieuwe versie beschikbaar",
   "Nieuwere versie beschikbaar" of de reden van intrekken met "Jullie houden de huidige versie." In het
   informatieblok MUST alleen het aantal video's en vragen staan; ook "bewerkt …" verdwijnt daar.
-- **FR-019**: Titel, afbeelding, logo, beschrijving, herkomst, 360°/plat en "Verwijderen" MUST blijven, behalve het label
+- **FR-019** *(gewijzigd door spec 027: als herkomst alleen het icoon en de naam van de organisatie, en een nieuw label "Al een eigen kopie")*: Titel, afbeelding, logo, beschrijving, herkomst, 360°/plat en "Verwijderen" MUST blijven, behalve het label
   "Eigen": dat MUST NOT op een eigen cursus staan. Een eigen kopie MUST wel "Gebaseerd op …" tonen. Ook deze labels
   MUST blijven, buiten het informatieblok: de status (Concept, Gepubliceerd, wijzigingen nog niet gepubliceerd),
   "Overgenomen door …", "Al overgenomen", en de meldingen over een nieuwe versie of een ingetrokken cursus.

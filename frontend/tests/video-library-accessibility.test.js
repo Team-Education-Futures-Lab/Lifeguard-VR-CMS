@@ -114,7 +114,7 @@ describe('without colour', () => {
   it('shows the availability with another icon and another word', async () => {
     const wrapper = await SCREENS.library()
     const buttons = wrapper.findAll('[data-test="availability-button"]')
-    expect(buttons.map((b) => b.attributes('title')).sort()).toEqual(['Beschikbaarheid: Privé', 'Beschikbaarheid: Publiek', 'Beschikbaarheid: Selectief'])
+    expect(buttons.map((b) => b.text()).sort()).toEqual(['Privé', 'Publiek', 'Selectief'])
     expect(new Set(buttons.map((b) => b.get('.availability-icon').attributes('style'))).size).toBe(3)
   })
 

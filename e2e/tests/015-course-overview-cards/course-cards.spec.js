@@ -10,7 +10,7 @@ test.afterEach(() => t.cleanup());
 
 test('US1/US2: eigen cursus, eigen kopie en overgenomen cursus in dezelfde kaart', async ({ browser }) => {
   test.setTimeout(240_000);
-  const { page, ownNames, sharedName, copyId } = await threeKinds(t, browser, 'kaart', { ownCount: 3 });
+  const { page, ownNames, sharedName, copyId, shared, copyOwner } = await threeKinds(t, browser, 'kaart', { ownCount: 3 });
   await page.setViewportSize({ width: 1280, height: 800 });
   // Sinds spec 016 staan eigen cursussen en kopieën onder "Mijn cursussen", overgenomen cursussen onder "Overgenomen".
   const own = page.locator('li.row').filter({ hasText: ownNames[0] });
@@ -18,10 +18,10 @@ test('US1/US2: eigen cursus, eigen kopie en overgenomen cursus in dezelfde kaart
   const takenOver = takenOverRow(page, sharedName);
   const tabOf = (card) => (card === takenOver ? 'taken-over' : 'mine');
   await page.goto('/course-library?tab=taken-over');
-  await expect(takenOver.locator('[data-test="taken-over-pill"]')).toHaveText(/^Overgenomen van /);
+  await expect(takenOver.locator('[data-test="taken-over-pill"]')).toHaveText(shared.org.name);
   await page.goto('/course-library?tab=mine');
   await expect(own.locator('.cc-origin')).toHaveCount(0); // een eigen cursus spreekt voor zich (spec 024)
-  await expect(copy.locator('[data-test="based-on"]')).toHaveText(/^Gebaseerd op .+ van /);
+  await expect(copy.locator('[data-test="based-on"]')).toHaveText(copyOwner);
 
   // Dezelfde hoogte en dezelfde volgorde van de onderdelen (SC-001, SC-002).
   const heights = [];

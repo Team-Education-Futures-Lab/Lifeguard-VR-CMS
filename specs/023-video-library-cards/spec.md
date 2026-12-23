@@ -289,7 +289,7 @@ mislukt) en vergelijk venster, voortgang en meldingen.
 
 **Card: beschikbaarheid**
 
-- **FR-034**: De card van een eigen video MUST de beschikbaarheid tonen met het icoon in de statuskleur: slot (Privé,
+- **FR-034** *(gewijzigd door spec 027: in de videobibliotheek een knop met icoon en naam; alleen bij de beheerder nog alleen het icoon)*: De card van een eigen video MUST de beschikbaarheid tonen met het icoon in de statuskleur: slot (Privé,
   #3f434a), gebouw (Selectief, #1e4570) of wereldbol (Publiek, #24533a), elk met deelteken. Het zijn dezelfde iconen als in
   de cursuseditor.
 - **FR-035**: Klikken op het icoon MUST de drie keuzes tonen. Privé of Publiek kiezen MUST meteen worden bewaard, zonder

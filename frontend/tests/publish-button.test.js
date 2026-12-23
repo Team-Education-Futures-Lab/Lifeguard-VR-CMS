@@ -56,6 +56,18 @@ describe('the three states', () => {
     expect(list(wrapper).findAll('button').map((b) => [b.text(), b.attributes('data-test'), b.attributes('role')])).toEqual([['Van bril halen', 'unpublish', 'menuitem']])
   })
 
+  it('stays "Alles bijgewerkt" when a block moves, and asks for an update when its content changes (specs/027 US2)', async () => {
+    const { wrapper } = await mount(withStatus(complete(), 'published'))
+    const { course } = wrapper.vm.$.setupState.ed
+    course.nodes[0].x += 40
+    await flushPromises()
+    expect(control(wrapper).text()).toBe('Alles bijgewerktGepubliceerd')
+    expect(wrapper.get('[data-test="save"]').attributes('disabled')).toBeUndefined()
+    course.nodes[0].videoId = null
+    await flushPromises()
+    expect(control(wrapper).text()).toBe('Niet bijgewerktBijwerken')
+  })
+
   it('is always as wide as the longest texts', async () => {
     const { wrapper } = await mount(complete())
     const ghosts = control(wrapper).findAll('.stack-ghost').map((g) => g.attributes('data-label'))
@@ -65,10 +77,10 @@ describe('the three states', () => {
   it('goes to "Niet bijgewerkt" with an unsaved block at once, and back when it is undone (FR-029)', async () => {
     const { wrapper } = await mount(withStatus(complete(), 'published'))
     const { course } = wrapper.vm.$.setupState
-    course.nodes[0].x = 99
+    course.nodes[0].videoId = null
     await flushPromises()
     expect(state(wrapper)).toBe('outdated')
-    course.nodes[0].x = 0
+    course.nodes[0].videoId = 17
     await flushPromises()
     expect(state(wrapper)).toBe('current')
   })

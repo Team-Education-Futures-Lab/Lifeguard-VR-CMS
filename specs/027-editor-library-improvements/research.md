@@ -102,7 +102,7 @@ venster lager en schuift de knop. Bij opnieuw openen is de lege plek er niet, wa
 
 ## R5. Herkomst: icoon en naam
 
-**Decision**: `lib/courseCard.js` geeft `origin` als alleen de naam van de organisatie, en `originMeaning` als de tekst voor schermlezers. Die
+**Decision**: `lib/courseCard.js` geeft `origin` als alleen de naam van de organisatie, en `originMeaning` als de woorden die een schermlezer ervoor leest. Die
 teksten komen op één plek in `lib/origin.js`:
 
 | Soort | Icoon | Tekst voor schermlezers |

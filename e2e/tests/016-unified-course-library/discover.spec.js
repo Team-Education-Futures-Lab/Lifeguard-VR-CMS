@@ -18,7 +18,7 @@ test('US3/US4: kaarten, "Al overgenomen" en "Bekijken"', async ({ browser }) => 
   // Dezelfde kaart als op de andere tabbladen.
   const card = libraryCard(page, other.course.name);
   await expect(card.locator('.course-card')).toBeVisible();
-  await expect(card.locator('[data-test="shared-by"]')).toHaveText(`Gedeeld door ${other.org.name}`);
+  await expect(card.locator('[data-test="shared-by"]')).toHaveText(other.org.name);
   await expect(card.locator('[data-test="owner-logo"]')).toBeVisible();
   await expect(card.locator('[data-test="already-taken-over"]')).toHaveCount(0);
 

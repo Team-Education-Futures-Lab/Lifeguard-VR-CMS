@@ -65,7 +65,8 @@ Na het weghalen staat de focus in de nieuwe stap. De tweede klik van een dubbelk
 ## 5. Inlogschermen (US5)
 
 In het blok, op beide schermen gelijk: logo, titel, eerste veld, wachtwoord met oogje, "Inloggen", en de knop naar het andere scherm
-(`admin-login-link`, `organisation-login-link`). Er is geen lege ruimte vrijgehouden.
+(`admin-login-link`, `organisation-login-link`). Er is geen lege ruimte vrijgehouden. De titel staat altijd
+op één regel, ook met een breder lettertype.
 
 Onder het blok:
 

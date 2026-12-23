@@ -30,65 +30,63 @@ const answer = (page, status, text) =>
     route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ error: { code: 'e2e', message: text } }) }));
 const LONGEST = 'Er ging iets mis. Probeer het later opnieuw.';
 
-for (const size of [{ width: 1366, height: 650 }, { width: 375, height: 667 }]) {
-  test(`niets verspringt op beide inlogschermen, bij geen enkele melding (${size.width} px)`, async ({ page }) => {
-    await page.setViewportSize(size);
-    await page.goto('/login');
+test('niets verspringt op beide inlogschermen, bij geen enkele melding', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await page.goto('/login');
+  await expect(page.locator('[data-test="auth-logo"]')).toHaveJSProperty('complete', true);
+  const start = await places(page);
+
+  for (const path of ['/login', '/admin/login']) {
+    await page.goto(path);
     await expect(page.locator('[data-test="auth-logo"]')).toHaveJSProperty('complete', true);
-    const start = await places(page);
+    expect(await places(page)).toEqual(start);
 
-    for (const path of ['/login', '/admin/login']) {
-      await page.goto(path);
-      await expect(page.locator('[data-test="auth-logo"]')).toHaveJSProperty('complete', true);
-      expect(await places(page)).toEqual(start);
+    const submit = async () => {
+      for (const input of await page.locator('.auth-card input').all()) await input.fill('bestaat-niet');
+      await page.getByRole('button', { name: 'Inloggen' }).click();
+    };
+    // Een verkeerd wachtwoord, met het antwoord van de echte server.
+    await submit();
+    await expect(message(page).getByRole('alert')).toContainText('onjuist');
+    expect(await places(page)).toEqual(start);
 
-      const submit = async () => {
-        for (const input of await page.locator('.auth-card input').all()) await input.fill('bestaat-niet');
-        await page.getByRole('button', { name: 'Inloggen' }).click();
-      };
-      // Een verkeerd wachtwoord, met het antwoord van de echte server.
+    for (const [status, text] of [[429, 'Te veel pogingen. Probeer het over een minuut opnieuw.'], [500, LONGEST]]) {
+      await answer(page, status, text);
       await submit();
-      await expect(message(page).getByRole('alert')).toContainText('onjuist');
-      expect(await places(page)).toEqual(start);
-
-      for (const [status, text] of [[429, 'Te veel pogingen. Probeer het over een minuut opnieuw.'], [500, LONGEST]]) {
-        await answer(page, status, text);
-        await submit();
-        await expect(message(page)).toHaveText(text);
-        expect(await places(page)).toEqual(start);
-        await expectBelow(page);
-        await page.unroute('**/api/auth/*/login');
-      }
-
-      // De fout is weg zodra er een nieuwe poging loopt.
-      let release;
-      const gate = new Promise((resolve) => (release = resolve));
-      await page.route('**/api/auth/*/login', async (route) => {
-        await gate;
-        await route.abort();
-      });
-      await submit();
-      await expect(message(page)).toHaveText('');
-      expect(await places(page)).toEqual(start);
-      release();
-      await page.unrouteAll({ behavior: 'wait' });
-
-      await page.goto(`${path}?reason=expired`);
-      await expect(message(page).getByRole('status')).toHaveText('Je sessie is verlopen. Log opnieuw in.');
+      await expect(message(page)).toHaveText(text);
       expect(await places(page)).toEqual(start);
       await expectBelow(page);
+      await page.unroute('**/api/auth/*/login');
     }
 
-    // Heen en weer met de knoppen, zonder de pagina te laden.
-    await page.goto('/login');
-    await page.locator('[data-test="admin-login-link"]').click();
-    await expect(page.getByRole('heading', { name: 'Inloggen als beheerder' })).toBeVisible();
+    // De fout is weg zodra er een nieuwe poging loopt.
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
+    await page.route('**/api/auth/*/login', async (route) => {
+      await gate;
+      await route.abort();
+    });
+    await submit();
+    await expect(message(page)).toHaveText('');
     expect(await places(page)).toEqual(start);
-    await page.locator('[data-test="organisation-login-link"]').click();
-    await expect(page.getByRole('heading', { name: 'Inloggen', exact: true })).toBeVisible();
+    release();
+    await page.unrouteAll({ behavior: 'wait' });
+
+    await page.goto(`${path}?reason=expired`);
+    await expect(message(page).getByRole('status')).toHaveText('Je sessie is verlopen. Log opnieuw in.');
     expect(await places(page)).toEqual(start);
-  });
-}
+    await expectBelow(page);
+  }
+
+  // Heen en weer met de knoppen, zonder de pagina te laden.
+  await page.goto('/login');
+  await page.locator('[data-test="admin-login-link"]').click();
+  await expect(page.getByRole('heading', { name: 'Inloggen als beheerder' })).toBeVisible();
+  expect(await places(page)).toEqual(start);
+  await page.locator('[data-test="organisation-login-link"]').click();
+  await expect(page.getByRole('heading', { name: 'Inloggen', exact: true })).toBeVisible();
+  expect(await places(page)).toEqual(start);
+});
 
 test('na uitloggen staat er geen melding, bij organisatie en beheerder', async ({ browser, page }) => {
   const org = await t.organisation({ name: uniqueName('E2E-026-uit') });

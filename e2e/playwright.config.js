@@ -26,7 +26,9 @@ export default defineConfig({
      spec add its full duration (the e2e step went from about 65 s to 106 s with spec 004). */
   workers: process.env.CI ? 2 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
+  // On CI also a line per test: with only the HTML report the log showed nothing for minutes, and not which
+  // test was failing.
+  reporter: process.env.CI ? [['list'], ['html']] : 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('')`. */

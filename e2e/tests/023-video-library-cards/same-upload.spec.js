@@ -76,7 +76,8 @@ test('dezelfde bestanden geven in bibliotheek en editor dezelfde stappen en teks
   expect(inEditor).toEqual(inLibrary);
   await expect(editor.page).toHaveURL(/\/courses\/\d+/);
   await expect(editor.page.locator('[data-test="block"]')).toHaveCount(4);
-  await expect(panel.locator('[data-test="video-option"]')).toHaveCount(1);
+  // Alleen de eigen: tests die tegelijk draaien, kunnen publieke video's hebben klaargezet.
+  await expect(panel.locator('[data-test="video-option"]').filter({ has: editor.page.locator('.owner.own') })).toHaveCount(1);
 });
 
 for (const width of [1280, 1024, 800]) {

@@ -455,8 +455,11 @@ html { scrollbar-gutter: stable; }
   box-shadow: var(--shadow);
   padding: 28px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
+/* Always one line, also in a wider font than ours: the block is equally high on both pages. */
+.auth-card h1 { white-space: nowrap; }
 .auth-logo { height: 96px; width: auto; justify-self: start; }
 /* Outside the size of the block (specs/026 research R8). */
 .auth-below { position: absolute; top: 100%; left: 0; right: 0; display: grid; gap: 12px; padding-top: 14px; }

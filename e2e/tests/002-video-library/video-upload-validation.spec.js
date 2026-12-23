@@ -106,7 +106,7 @@ test('scenario 7: te hoge resolutie wordt geweigerd, de maximale resolutie niet'
   await expect(uploadButton).toBeDisabled();
 
   // Venster sluiten en de video op de maximale resolutie kiezen.
-  await dialog.getByRole('button', { name: 'Annuleren' }).click();
+  await dialog.getByRole('button', { name: 'Sluiten' }).click();
   await expect(dialog).toBeHidden();
 
   await page.locator('[data-test="file-input"]').setInputFiles([videoFixture('valid-max-5760x2880.mp4')]);
@@ -156,7 +156,7 @@ test('scenario 9: alleen-audio en een corrupt bestand worden niet toegevoegd', a
   await expect(dialog.getByRole('alert')).toContainText('kan niet als video worden geopend');
   await expect(uploadButton).toBeDisabled();
 
-  await dialog.getByRole('button', { name: 'Annuleren' }).click();
+  await dialog.getByRole('button', { name: 'Sluiten' }).click();
   await expect(dialog).toBeHidden();
 
   // corrupt.mp4 kan de browser niet beoordelen: geen fout in het venster, de server weigert hem pas na de upload.

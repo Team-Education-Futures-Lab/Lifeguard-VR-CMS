@@ -60,7 +60,8 @@ test('overslaan werkt ook vanuit een videoblok', async ({ browser }) => {
   await panel.locator('[data-test="upload-video"]').click();
   await (await chooser).setFiles([GOOD, WRONG, ALSO_GOOD].map(videoFixture));
   await skipTheWrongOne(page);
+  const own = panel.locator('[data-test="video-option"]').filter({ has: page.locator('.owner.own') });
   for (const name of [GOOD, ALSO_GOOD]) {
-    await expect(panel.locator('[data-test="video-option"]').filter({ hasText: name.replace('.mp4', '') })).toHaveCount(1, { timeout: 30_000 });
+    await expect(own.filter({ hasText: name.replace('.mp4', '') })).toHaveCount(1, { timeout: 30_000 });
   }
 });

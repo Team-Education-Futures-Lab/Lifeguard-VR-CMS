@@ -41,13 +41,16 @@ test('scenario 8: een pijl aanklikken en met Delete weghalen', async ({ browser 
   await expect(edge).toHaveCount(1);
 
   // Op de lijn zelf klikken (een kwart van de lengte, weg van de letter): het midden van het vak rond een geknikte
-  // lijn ligt vaak naast de lijn.
-  const point = await edge.locator('.vue-flow__edge-interaction').evaluate((path) => {
-    const p = path.getPointAtLength(path.getTotalLength() / 4);
-    const m = path.getScreenCTM();
-    return { x: p.x * m.a + p.y * m.c + m.e, y: p.x * m.b + p.y * m.d + m.f };
-  });
-  await page.mouse.click(point.x, point.y);
+  // lijn ligt vaak naast de lijn. Opnieuw zolang het beeld nog verschuift en de klik ernaast is.
+  await expect(async () => {
+    const point = await edge.locator('.vue-flow__edge-interaction').evaluate((path) => {
+      const p = path.getPointAtLength(path.getTotalLength() / 4);
+      const m = path.getScreenCTM();
+      return { x: p.x * m.a + p.y * m.c + m.e, y: p.x * m.b + p.y * m.d + m.f };
+    });
+    await page.mouse.click(point.x, point.y);
+    await expect(edge).toHaveClass(/selected/, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await page.keyboard.press('Delete');
   await expect(edge).toHaveCount(0);
 

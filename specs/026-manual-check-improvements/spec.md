@@ -306,7 +306,6 @@ Wie de documenten leest, ziet wat met de hand is gecontroleerd, wat nog open is 
 
 **Inloggen en huisstijl**
 
-- Beide inlogschermen op 375 px breed, waar een melding over twee regels kan lopen: ook daar verspringt er niets.
 - De melding over te veel pogingen gebruikt dezelfde plek als die over een verkeerd wachtwoord.
 - Alles staat al op standaard: de herstelknoppen staan er nog, maar zijn uitgeschakeld.
 - Een gekozen maar nog niet opgeslagen kleur: de knop voor de standaardkleuren zet ook die terug.
@@ -392,7 +391,8 @@ Wie de documenten leest, ziet wat met de hand is gecontroleerd, wat nog open is 
 - **FR-028**: Het inlogblok MUST op beide schermen, bij dezelfde vensterbreedte, even groot zijn en op dezelfde plek staan. Logo,
   velden en knoppen MUST op dezelfde hoogte staan.
 - **FR-029**: Het verschijnen, veranderen en verdwijnen van een melding op het inlogscherm MUST NOT het blok, de velden of de
-  knoppen laten verspringen. Dat geldt voor de foutmeldingen en voor de melding over de verlopen sessie, vanaf 375 px breed.
+  knoppen laten verspringen. Dat geldt voor de foutmeldingen en voor de melding over de verlopen sessie, op een
+  laptop- of computerscherm. Een telefoon valt buiten scope (gebruiker, 2026-12-23).
   Een melding MUST onder het blok staan, en in het blok MUST geen lege ruimte voor meldingen zijn vrijgehouden.
 - **FR-030**: "Wachtwoord vergeten? Neem contact op met de beheerder." MUST op het scherm van de organisatie blijven en MUST NOT
   op dat van de beheerder komen. De regel staat onder het blok, zodat de twee blokken even groot zijn. Het inloggen zelf verandert niet.
@@ -478,8 +478,8 @@ Er komen geen nieuwe gegevens in de database.
 - **SC-005**: Van een selectie met goede en foute bestanden kan een docent elk goed bestand uploaden zonder opnieuw te kiezen, ook
   na het overslaan van elk fout bestand.
 - **SC-006**: Een gelukte upload is met één klik terug te vinden zolang het tabblad open is.
-- **SC-007**: Het inlogblok, de velden en de knoppen verschuiven 0 pixels bij wisselen tussen de schermen en bij elke melding, op 375
-  en 1366 px breed.
+- **SC-007**: Het inlogblok, de velden en de knoppen verschuiven 0 pixels bij wisselen tussen de schermen en bij elke melding, op 1366 px
+  breed.
 - **SC-008**: Op de pagina "Huisstijl", zonder de bovenbalk, verschuiven velden en knoppen 0 pixels bij kiezen, opslaan en
   terugzetten, op 375 en 1366 px breed.
 - **SC-009**: Op alle plekken aan de beheerkant (lijst, venster, logboek) is elke beschikbaarheid te herkennen aan

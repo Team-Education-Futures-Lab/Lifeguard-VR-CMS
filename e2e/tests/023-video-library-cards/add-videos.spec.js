@@ -95,6 +95,7 @@ test('alles lukt met alleen het toetsenbord', async ({ browser }) => {
   await page.keyboard.press('Enter');
   await expect(dialog.locator('[data-test="availability-button"]')).toHaveText('Publiek');
   await expect(dialog.locator('[data-test="availability-button"]')).toBeFocused();
+  await expect(dialog.locator('[data-test="upload-start"]')).toBeEnabled(); // tijdens de controle slaat Tab de knop over
   for (let i = 0; i < 6 && !(await dialog.locator('[data-test="upload-start"]').evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
 

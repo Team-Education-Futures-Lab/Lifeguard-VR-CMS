@@ -5,7 +5,7 @@ import SharedVideosWarningDialog from '../src/components/SharedVideosWarningDial
 import { ui } from '../src/lib/ui'
 import { docs } from './editorHarness'
 import { jsonResponse } from './helpers'
-import { choose, mountCourseEditor, openMenu, publication } from './publishHarness'
+import { choose, mountCourseEditor, publication, pickAvailability } from './publishHarness'
 
 // Sharing a course from the editor (specs/009 US1, US3, US4, US5, contracts/ui.md).
 
@@ -29,55 +29,16 @@ const warning = { error: { code: 'shared_videos_warning', message: "Deze cursus 
 describe('AvailabilityPicker', () => {
   it('speaks of a course in the course library with subject "course", and of a video otherwise', () => {
     const value = { visibility: 'private', accessOrganisationIds: [] }
-    const course = mount(AvailabilityPicker, { props: { modelValue: value, idPrefix: 'c', subject: 'course' } })
+    const course = mount(AvailabilityPicker, { props: { modelValue: value, idPrefix: 'c', subject: 'course', organisations: [{ id: 5, name: 'Zwembad B' }] } })
     expect(course.text()).toContain('Alle organisaties zien deze cursus in de cursusbibliotheek.')
-    expect(course.text()).toContain('Alleen jouw organisatie gebruikt deze cursus. Hij staat niet in de cursusbibliotheek.')
+    expect(course.text()).toContain('Alleen jouw organisatie ziet deze cursus.')
+    expect(course.text()).toContain('Jouw eigen organisatie en de organisaties die je kiest. Jouw organisatie houdt altijd toegang.')
     const video = mount(AvailabilityPicker, { props: { modelValue: value, idPrefix: 'v' } })
     expect(video.text()).toContain('Alle organisaties kunnen deze video zien.')
-  })
-})
-
-describe('choosing the availability when publishing (US1)', () => {
-  it('preselects "Alleen eigen organisatie" for a course that was never published and sends the choice', async () => {
-    const { wrapper, calls } = await mountCourseEditor(complete())
-    await choose(wrapper, 'publish')
-    expect(dialog(wrapper).get('[data-test="visibility-private"]').element.checked).toBe(true)
-    expect(dialog(wrapper).find('[data-test="library-note"]').exists()).toBe(false)
-    await dialog(wrapper).get('[data-test="visibility-public"]').setValue(true)
-    expect(dialog(wrapper).get('[data-test="library-note"]').text()).toBe('De cursus komt ook in de cursusbibliotheek, voor alle organisaties.')
-    await confirmPublish(wrapper)
-    expect(calls.find((c) => c.action === 'publish').body).toEqual({ visibility: 'public', accessOrganisationIds: [] })
-  })
-
-  it('preselects the stored availability with its organisations', async () => {
-    const { wrapper } = await mountCourseEditor(complete({ visibility: 'selective', accessOrganisations: [{ id: 5, name: 'Zwembad B' }] }))
-    await choose(wrapper, 'publish')
-    expect(dialog(wrapper).get('[data-test="visibility-selective"]').element.checked).toBe(true)
-    expect(dialog(wrapper).get('[data-test="organisation-5"]').element.checked).toBe(true)
-    expect(dialog(wrapper).get('[data-test="library-note"]').text()).toBe('De cursus komt ook in de cursusbibliotheek, voor de gekozen organisaties.')
-  })
-
-  it('cannot publish "Selectief beschikbaar" without an organisation', async () => {
-    const { wrapper } = await mountCourseEditor(complete())
-    await choose(wrapper, 'publish')
-    await dialog(wrapper).get('[data-test="visibility-selective"]').setValue(true)
-    expect(dialog(wrapper).get('[data-test="no-organisation"]').text()).toBe('Kies minstens één organisatie, of kies ‘Alleen eigen organisatie’.')
-    expect(wrapper.get('[data-test="publish-confirm"]').attributes('disabled')).toBeDefined()
-  })
-
-  it('asks first when organisations lose a live shared course, and "Annuleren" sends nothing', async () => {
-    const { wrapper, calls } = await mountCourseEditor(live(PUBLIC))
-    await choose(wrapper, 'publish')
-    await dialog(wrapper).get('[data-test="visibility-selective"]').setValue(true)
-    await dialog(wrapper).get('[data-test="organisation-5"]').setValue(true)
-    await confirmPublish(wrapper)
-    expect(wrapper.get('[data-test="restrict-question"]').text()).toBe('2 organisaties kunnen deze cursus daarna niet meer zien in de cursusbibliotheek.')
-    await wrapper.get('[data-test="restrict-cancel"]').trigger('click')
-    expect(calls.filter((c) => c.action === 'publish')).toEqual([])
-    await confirmPublish(wrapper)
-    await wrapper.get('[data-test="restrict-confirm"]').trigger('click')
-    await flushPromises()
-    expect(calls.find((c) => c.action === 'publish').body).toEqual({ visibility: 'selective', accessOrganisationIds: [5] })
+    // The names of the button for a course; a video keeps its own (specs/020 FR-018).
+    const names = (w) => w.findAll('.option-label').map((l) => l.text())
+    expect(names(course)).toEqual(['Publiek', 'Selectief', 'Privé'])
+    expect(names(video)).toEqual(['Algemeen beschikbaar', 'Selectief beschikbaar', 'Alleen eigen organisatie'])
   })
 })
 
@@ -91,9 +52,9 @@ describe('the warning about restricted videos (US3)', () => {
     expect(wrapper.findAll('[data-test="warning-video"]').map((li) => li.text())).toEqual(['Eigen video', 'Van B'])
   })
 
-  it('"Doorgaan" sends the same choice again with the videos confirmed', async () => {
+  it('"Doorgaan" only confirms the videos (specs/021 R4)', async () => {
     let first = true
-    const { wrapper, calls } = await mountCourseEditor(complete(), {
+    const { wrapper, calls } = await mountCourseEditor(complete(PUBLIC), {
       publish: () => {
         if (first) {
           first = false
@@ -103,50 +64,39 @@ describe('the warning about restricted videos (US3)', () => {
       },
     })
     await choose(wrapper, 'publish')
-    await dialog(wrapper).get('[data-test="visibility-public"]').setValue(true)
     await confirmPublish(wrapper)
     expect(wrapper.findAll('[data-test="warning-video"]')).toHaveLength(2)
     await wrapper.get('[data-test="warning-continue"]').trigger('click')
     await flushPromises()
-    expect(calls.filter((c) => c.action === 'publish').map((c) => c.body)).toEqual([
-      { visibility: 'public', accessOrganisationIds: [] },
-      { visibility: 'public', accessOrganisationIds: [], acknowledgedVideoIds: [7, 9] },
-    ])
+    expect(calls.filter((c) => c.action === 'publish').map((c) => c.body ?? {})).toEqual([{}, { acknowledgedVideoIds: [7, 9] }])
     expect(wrapper.emitted('published')).toHaveLength(1)
   })
 
-  it('"Annuleren" goes back to the confirmation with the choice still filled in', async () => {
-    const { wrapper, calls } = await mountCourseEditor(complete(), { publish: () => jsonResponse(409, warning) })
+  it('"Annuleren" stops, without another window', async () => {
+    const { wrapper, calls } = await mountCourseEditor(complete(PUBLIC), { publish: () => jsonResponse(409, warning) })
     await choose(wrapper, 'publish')
-    await dialog(wrapper).get('[data-test="visibility-public"]').setValue(true)
     await confirmPublish(wrapper)
     await wrapper.get('[data-test="warning-cancel"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-test="shared-videos-warning"]').exists()).toBe(false)
-    expect(dialog(wrapper).get('[data-test="visibility-public"]').element.checked).toBe(true)
+    expect(dialog(wrapper).exists()).toBe(false)
     expect(calls.filter((c) => c.action === 'publish')).toHaveLength(1)
   })
 })
 
 describe('"Beschikbaarheid wijzigen" (US4)', () => {
-  it('is in the menu only with a live version, also with unsaved changes', async () => {
-    const draft = (await mountCourseEditor(complete())).wrapper
-    await openMenu(draft)
-    expect(draft.find('[data-test="change-availability"]').exists()).toBe(false)
-    const { wrapper } = await mountCourseEditor(live(PUBLIC))
-    wrapper.vm.$.setupState.course.name = 'Andere naam'
-    await flushPromises()
-    await openMenu(wrapper)
-    expect(wrapper.get('[data-test="change-availability"]').attributes('disabled')).toBeUndefined()
+  it('of a course that is not live never asks about losing access (specs/020 FR-016)', async () => {
+    const { wrapper, calls } = await mountCourseEditor(complete(PUBLIC), { availability: () => jsonResponse(200, complete()) })
+    await pickAvailability(wrapper, 'private')
+    expect(wrapper.find('[data-test="restrict-question"]').exists()).toBe(false)
+    expect(calls.filter((c) => c.action === 'availability')).toHaveLength(1)
   })
 
   it('asks before restricting, saves, and keeps the status', async () => {
     const saved = { ...live({ visibility: 'selective', accessOrganisations: [{ id: 5, name: 'Zwembad B' }] }) }
     const { wrapper, calls } = await mountCourseEditor(live(PUBLIC), { availability: () => jsonResponse(200, saved) })
-    await choose(wrapper, 'change-availability')
+    await pickAvailability(wrapper, 'selective')
     const box = () => wrapper.get('[data-test="availability-dialog"]')
-    expect(box().get('[data-test="visibility-public"]').element.checked).toBe(true)
-    await box().get('[data-test="visibility-selective"]').setValue(true)
     await box().get('[data-test="organisation-5"]').setValue(true)
     await wrapper.get('[data-test="availability-save"]').trigger('click')
     expect(wrapper.get('[data-test="restrict-question"]').text()).toBe('2 organisaties kunnen deze cursus daarna niet meer zien in de cursusbibliotheek.')
@@ -155,7 +105,7 @@ describe('"Beschikbaarheid wijzigen" (US4)', () => {
     expect(calls.find((c) => c.action === 'availability').body).toEqual({ visibility: 'selective', accessOrganisationIds: [5], acknowledgedVideoIds: [] })
     expect(wrapper.find('[data-test="availability-dialog"]').exists()).toBe(false)
     expect(ui.toasts.map((t) => t.message)).toContain('Beschikbaarheid opgeslagen')
-    expect(wrapper.get('[data-test="publication-status"]').attributes('data-status')).toBe('published_changed')
+    expect(wrapper.get('[data-test="publish-control"]').attributes('data-state')).toBe('outdated')
   })
 
   it('shows the warning when sharing more, and "Doorgaan" confirms the videos', async () => {
@@ -169,10 +119,7 @@ describe('"Beschikbaarheid wijzigen" (US4)', () => {
         return jsonResponse(200, live(PUBLIC))
       },
     })
-    await choose(wrapper, 'change-availability')
-    await wrapper.get('[data-test="availability-dialog"]').get('[data-test="visibility-public"]').setValue(true)
-    await wrapper.get('[data-test="availability-save"]').trigger('click')
-    await flushPromises()
+    await pickAvailability(wrapper, 'public')
     await wrapper.get('[data-test="warning-continue"]').trigger('click')
     await flushPromises()
     expect(calls.filter((c) => c.action === 'availability').map((c) => c.body.acknowledgedVideoIds)).toEqual([[], [7, 9]])
@@ -196,13 +143,6 @@ describe('receivers of a taken-over course', () => {
   const RECEIVERS = [{ id: 4, name: 'Brandweer Noord' }, { id: 5, name: 'Zwembad B' }]
   const withReceivers = (availability, status) => ({ ...live(availability, status), receivers: RECEIVERS })
 
-  it('are not in the publish menu (moved out after the manual test of 2026-11-27)', async () => {
-    const { wrapper } = await mountCourseEditor(withReceivers(PUBLIC))
-    await openMenu(wrapper)
-    expect(wrapper.find('[data-test="menu-receivers"]').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('Overgenomen door')
-  })
-
   it('are counted when unpublishing', async () => {
     const { wrapper } = await mountCourseEditor(withReceivers(PUBLIC, 'published'))
     await choose(wrapper, 'unpublish')
@@ -211,19 +151,10 @@ describe('receivers of a taken-over course', () => {
 
   it('are counted in the restrict confirmation, only those that lose access', async () => {
     const { wrapper } = await mountCourseEditor(withReceivers(PUBLIC))
-    await choose(wrapper, 'change-availability')
+    await pickAvailability(wrapper, 'selective')
     const box = () => wrapper.get('[data-test="availability-dialog"]')
-    await box().get('[data-test="visibility-selective"]').setValue(true)
     await box().get('[data-test="organisation-5"]').setValue(true)
     await wrapper.get('[data-test="availability-save"]').trigger('click')
     expect(wrapper.get('[data-test="restrict-receivers"]').text()).toBe('1 daarvan heeft deze cursus overgenomen en houdt haar huidige versie.')
-  })
-
-  it('are counted in the restrict confirmation when publishing', async () => {
-    const { wrapper } = await mountCourseEditor(withReceivers(PUBLIC))
-    await choose(wrapper, 'publish')
-    await dialog(wrapper).get('[data-test="visibility-private"]').setValue(true)
-    await confirmPublish(wrapper)
-    expect(wrapper.get('[data-test="restrict-receivers"]').text()).toBe('2 daarvan hebben deze cursus overgenomen en houden hun huidige versie.')
   })
 })

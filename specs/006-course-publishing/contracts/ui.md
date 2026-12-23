@@ -4,6 +4,10 @@ Aanvulling op [specs/004 ui.md](../../004-course-steps-draft/contracts/ui.md) en
 [specs/005 ui.md](../../005-course-step-branching/contracts/ui.md). Alle teksten Nederlands, in
 eenvoudige taal (NFR-03). Kleur is nooit het enige signaal.
 
+> [specs/021 ui.md](../../021-publish-title-menu/contracts/ui.md) vervangt voor de editor de status, de editorbalk, beide
+> bevestigingen en een deel van de meldingen: één publiceerknop die eerst zelf opslaat, "Bijwerken" zonder bevestiging,
+> en "Van bril halen" in plaats van "Onpubliceren". In het overzicht blijft de status zoals hier.
+
 ## Status (`PublicationStatus`, overzicht en editor)
 
 | Status | Tekst | Extra regel |

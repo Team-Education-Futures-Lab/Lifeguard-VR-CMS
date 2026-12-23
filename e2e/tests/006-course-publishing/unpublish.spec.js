@@ -1,8 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { createTracker } from '../../helpers/org-api.js';
-import { createCompleteCourse, draftSteps, openCourse, publishCourse, saveCourse } from '../../helpers/course.js';
+import {
+  createCompleteCourse, draftSteps, expectCourseVersion, expectPublishState, openCourse, openCourseMenu, openUnpublish, publishCourse, publishInEditor,
+  saveCourse,
+} from '../../helpers/course.js';
 
-// Scenario 10, 11 en 16: onpubliceren, dezelfde versie terugzetten, en een gepubliceerde cursus verwijderen.
+// Scenario 10, 11 en 16: van de bril halen, dezelfde versie terugzetten, en een gepubliceerde cursus verwijderen.
 // Bron: docs/e2e plans/e2e-plan-spec-006.md.
 
 const t = createTracker();
@@ -19,24 +22,21 @@ async function publishedTwice(browser, tag) {
 }
 
 async function unpublishViaMenu(page) {
-  await page.locator('[data-test="publish-menu"]').click();
-  await page.locator('[data-test="unpublish"]').click();
-  await page.getByRole('alertdialog', { name: 'Cursus onpubliceren?' }).getByRole('button', { name: 'Onpubliceren' }).click();
+  await (await openUnpublish(page)).getByRole('button', { name: 'Van bril halen' }).click();
 }
 
-test('scenario 10: onpubliceren', async ({ browser }) => {
-  // A. Gepubliceerde cursus (versie 2); [data-test="unpublish"], bevestigen: status alleen "Concept", zonder extra
-  // regel; melding "Cursus is niet meer gepubliceerd"; het concept is ongewijzigd.
+test('scenario 10: van de bril halen', async ({ browser }) => {
+  // A. Gepubliceerde cursus (versie 2); [data-test="unpublish"], bevestigen: de knop zegt "Niet gepubliceerd", net
+  // als het titelmenu; melding "Cursus is van de bril gehaald"; het concept is ongewijzigd.
   test.setTimeout(90_000);
   const { api, page, course, doc } = await publishedTwice(browser, '10');
-  await openCourse(page, course.id, { view: 'Canvas + paneel' });
-  const status = page.locator('[data-test="publication-status"]');
+  await openCourse(page, course.id);
 
   await unpublishViaMenu(page);
 
-  await expect(page.getByText('Cursus is niet meer gepubliceerd')).toBeVisible();
-  await expect(status).toHaveAttribute('data-status', 'draft');
-  await expect(status).toHaveText('Concept');
+  await expect(page.getByText('Cursus is van de bril gehaald')).toBeVisible();
+  await expectPublishState(page, 'off');
+  await expectCourseVersion(page, 'Niet gepubliceerd');
   const after = await (await api.get(`/api/organisation/courses/${course.id}`)).json();
   expect(after.draftVersionNumber).toBe(doc.draftVersionNumber);
   // De inhoud vergelijken, niet de afgeleide velden: video.keptByLiveVersion is na onpubliceren terecht false.
@@ -48,25 +48,23 @@ test('scenario 11: direct weer publiceren zet dezelfde versie terug', async ({ b
   // met versie 2 en de datum van versie 2.
   test.setTimeout(90_000);
   const { page, course } = await publishedTwice(browser, '11');
-  await openCourse(page, course.id, { view: 'Canvas + paneel' });
-  const status = page.locator('[data-test="publication-status"]');
-  await expect(status).toContainText('Versie 2 ·');
-  const before = await status.textContent(); // zelfde vorm als toHaveText vergelijkt (zonder regelovergang)
+  await openCourse(page, course.id);
+  const before = await (await openCourseMenu(page)).locator('[data-test="course-version"]').textContent();
+  expect(before).toMatch(/^Versie 2 · /);
+  await page.keyboard.press('Escape');
 
   await unpublishViaMenu(page);
-  await expect(status).toHaveAttribute('data-status', 'draft');
-  await page.locator('[data-test="publish-menu"]').click();
-  await page.locator('[data-test="publish"]').click();
-  await page.getByRole('alertdialog', { name: 'Publiceren?' }).getByRole('button', { name: 'Publiceren' }).click();
+  await expectPublishState(page, 'off');
+  await publishInEditor(page);
 
   await expect(page.getByText('Versie 2 staat weer op de VR-brillen')).toBeVisible();
-  await expect(status).toHaveAttribute('data-status', 'published');
-  await expect(status).toHaveText(before);
+  await expectPublishState(page, 'current');
+  await expectCourseVersion(page, before);
 });
 
 test('scenario 16: een gepubliceerde cursus verwijderen in het overzicht', async ({ browser }) => {
   // A. Gepubliceerde cursus; in /courses de verwijderknop: de bevestiging bevat "Deze cursus is gepubliceerd. Na
-  // verwijderen is hij niet meer te downloaden op de VR-brillen."; "Verwijderen": weg uit het overzicht.
+  // verwijderen is hij niet meer te downloaden op de VR-brillen."; "Cursus verwijderen": weg uit het overzicht.
   // deletedAt, bewaarde versies en geen live versie: B (courseUnpublish.test.js).
   test.setTimeout(90_000);
   const { api, page, course } = await createCompleteCourse(t, browser, '16');
@@ -78,7 +76,7 @@ test('scenario 16: een gepubliceerde cursus verwijderen in het overzicht', async
   await row.getByRole('button', { name: 'Verwijderen' }).click();
   const confirm = page.getByRole('alertdialog');
   await expect(confirm).toContainText('Deze cursus is gepubliceerd. Na verwijderen is hij niet meer te downloaden op de VR-brillen.');
-  await confirm.getByRole('button', { name: 'Verwijderen' }).click();
+  await confirm.getByRole('button', { name: 'Cursus verwijderen' }).click();
 
   await expect(row).toHaveCount(0);
 });

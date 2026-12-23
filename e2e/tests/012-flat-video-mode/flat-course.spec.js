@@ -25,9 +25,9 @@ test('US2: in een platte cursus staan 360°-video\'s onderaan, uitgeschakeld, me
 
   await openCourse(page, course.id);
   await expect(page.locator('[data-test="editor-video-mode"]')).toHaveText('Plat');
-  const dialog = await openStep(page, 'Kies een video');
-  await expect(dialog.locator('[data-test="video-option"]').filter({ hasText: videos.flatB.name })).toBeVisible();
-  const off = dialog.locator('[data-test="video-option-off"]').filter({ hasText: videos.round.name });
+  const panel = await openStep(page, 'Kies een video');
+  await expect(panel.locator('[data-test="video-option"]').filter({ hasText: videos.flatB.name })).toBeVisible();
+  const off = panel.locator('[data-test="video-option-off"]').filter({ hasText: videos.round.name });
   await expect(off).toBeVisible();
   await expect(off).toHaveAttribute('aria-disabled', 'true');
   await expect(off.locator('[data-test="video-mode"]')).toHaveText('360°');

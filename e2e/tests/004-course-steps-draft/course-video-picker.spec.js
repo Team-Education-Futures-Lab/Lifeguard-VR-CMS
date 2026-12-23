@@ -40,8 +40,8 @@ test("scenario 4: de videokiezer toont alleen beschikbare video's", async ({ bro
 
   const course = await createCourse(await t.login(orgA.loginCode), { name: uniqueName('SC4-004 cursus') });
   await openCourse(pageA, course.id);
-  const dialog = await openStep(pageA, 'Kies een video');
-  const option = (name) => dialog.locator('[data-test="video-option"]').filter({ hasText: name });
+  const panel = await openStep(pageA, 'Kies een video');
+  const option = (name) => panel.locator('[data-test="video-option"]').filter({ hasText: name });
 
   await expect(option(own)).toBeVisible();
   await expect(option(own)).toContainText('Eigen');
@@ -67,9 +67,9 @@ test('scenario 13: dezelfde video in twee cursussen', async ({ browser }) => {
 
   for (const course of [course1, course2]) {
     await openCourse(page, course.id);
-    const dialog = await openStep(page, 'Kies een video');
-    await dialog.locator('[data-test="video-option"]').filter({ hasText: videoName }).click();
-    await dialog.getByRole('button', { name: 'Klaar' }).click();
+    const panel = await openStep(page, 'Kies een video');
+    await panel.locator('[data-test="video-option"]').filter({ hasText: videoName }).click();
+    await panel.getByRole('button', { name: 'Sluiten' }).click();
     await page.locator('[data-test="save"]').click();
     await expect(page.locator('[data-test="save"]')).toHaveText('Opgeslagen');
   }
@@ -107,9 +107,9 @@ test('scenario 24: zoeken in de videokiezer (FR-014b)', async ({ browser }) => {
 
   const course = await createCourse(await t.login(orgA.loginCode), { name: uniqueName('SC24-004 cursus') });
   await openCourse(pageA, course.id);
-  const dialog = await openStep(pageA, 'Kies een video');
-  const options = dialog.locator('[data-test="video-option"]');
-  const search = dialog.locator('[data-test="video-search"]');
+  const panel = await openStep(pageA, 'Kies een video');
+  const options = panel.locator('[data-test="video-option"]');
+  const search = panel.locator('[data-test="video-search"]');
   await expect(search).toHaveAttribute('placeholder', 'Zoek op naam of organisatie');
 
   // Een deel van de naam.
@@ -131,12 +131,12 @@ test('scenario 24: zoeken in de videokiezer (FR-014b)', async ({ browser }) => {
   const nothing = `geenresultaat${id}`;
   await search.fill(nothing);
   await expect(options).toHaveCount(0);
-  await expect(dialog.locator('[data-test="video-search-empty"]')).toContainText(nothing);
+  await expect(panel.locator('[data-test="video-search-empty"]')).toContainText(nothing);
 
   // Zoeken, kiezen, opslaan en herladen.
   await search.fill(`Duikeling ${id}`);
   await options.filter({ hasText: dive }).click();
-  await dialog.getByRole('button', { name: 'Klaar' }).click();
+  await panel.getByRole('button', { name: 'Sluiten' }).click();
   await pageA.locator('[data-test="save"]').click();
   await expect(pageA.locator('[data-test="save"]')).toHaveText('Opgeslagen');
 

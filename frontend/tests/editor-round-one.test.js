@@ -30,30 +30,36 @@ describe('punt 1: feedback bij opslaan', () => {
     globalThis.fetch.mockImplementation(async () => jsonResponse(200, doc))
     const wrapper = mount(CourseEditor, {
       props: { doc },
-      global: { plugins: [router], stubs: { ...editorStubs, CanvasEditor: true, OverviewList: true } },
+      global: { plugins: [router], stubs: { ...editorStubs, CanvasEditor: true } },
     })
     return wrapper
   }
 
-  it('shows "Concept opgeslagen" with a check and turns the button green for a moment', async () => {
+  it('shows "Opgeslagen" for a moment, and the button is always the green one (specs/020 US1)', async () => {
     const v = docs.video({ isStart: true })
     const wrapper = await mountCourseEditor(docs.doc(v))
-    wrapper.vm.$.setupState.course.name = 'Nieuwe naam'
+    const green = () => {
+      const classes = wrapper.find('[data-test="save"]').classes()
+      expect(classes).toContain('btn-save')
+      expect(classes).not.toContain('btn-primary')
+    }
+    green()
+    wrapper.vm.$.setupState.course.nodes[0].x = 40
     await settle()
+    green()
     await wrapper.find('[data-test="save"]').trigger('click')
     await flushPromises()
-    expect(wrapper.find('[data-test="saved-flash"]').text()).toBe('Concept opgeslagen')
-    expect(wrapper.find('[data-test="save"]').classes()).toContain('just-saved')
+    expect(wrapper.find('[data-test="saved-flash"]').text()).toBe('Opgeslagen')
+    green()
     vi.advanceTimersByTime(2600)
     await nextTick()
     expect(wrapper.find('[data-test="saved-flash"]').text()).toBe('')
-    expect(wrapper.find('[data-test="save"]').classes()).not.toContain('just-saved')
   })
 
   it('says "Opgeslagen, nog n punten open" when messages remain, so red does not look like a failed save', async () => {
     const v = docs.video({ isStart: true, videoId: null, video: null })
     const wrapper = await mountCourseEditor(docs.doc(v))
-    wrapper.vm.$.setupState.course.name = 'Nieuwe naam'
+    wrapper.vm.$.setupState.course.nodes[0].x = 40
     await settle()
     await wrapper.find('[data-test="save"]').trigger('click')
     await flushPromises()
@@ -72,32 +78,24 @@ describe('punt 1: feedback bij opslaan', () => {
     // only the active label.
     const save = wrapper.find('[data-test="save"]')
     expect(save.classes()).toContain('stack-labels')
-    expect(save.findAll('.stack-ghost').map((g) => g.attributes('data-label'))).toEqual(['Opslaan als concept', 'Opslaan…', 'Opgeslagen'])
+    expect(save.findAll('.stack-ghost').map((g) => g.attributes('data-label'))).toEqual(['Opslaan', 'Opslaan…', 'Opgeslagen'])
     expect(save.findAll('.stack-ghost').every((g) => g.attributes('aria-hidden') === 'true')).toBe(true)
     expect(save.text()).toBe('Opgeslagen')
 
-    wrapper.vm.$.setupState.course.name = 'Nieuwe naam'
+    wrapper.vm.$.setupState.course.nodes[0].x = 40
     await settle()
-    expect(save.text()).toBe('Opslaan als concept')
+    expect(save.text()).toBe('Opslaan')
+    expect(wrapper.html()).not.toContain('Opslaan als concept')
     await save.trigger('click')
     await flushPromises()
     expect(flashEl.classes()).toContain('on')
-  })
-
-  it('keeps the completeness status as wide as its widest state (specs/018 US2)', async () => {
-    const v = docs.video({ isStart: true, videoId: null, video: null })
-    const wrapper = await mountCourseEditor(docs.doc(v))
-    const status = wrapper.find('.completeness')
-    expect(status.classes()).toContain('stack-labels')
-    expect(status.findAll('.stack-ghost').map((g) => g.attributes('data-label'))).toEqual(['Cursus is compleet', '99 nog te doen'])
-    expect(wrapper.find('[data-test="todo"]').text()).toBe('1 nog te doen')
   })
 
   it('shows nothing when saving fails', async () => {
     const v = docs.video({ isStart: true })
     const wrapper = await mountCourseEditor(docs.doc(v))
     globalThis.fetch.mockImplementation(async () => jsonResponse(500, { error: { code: 'internal_error', message: 'Er ging iets mis.' } }))
-    wrapper.vm.$.setupState.course.name = 'Nieuwe naam'
+    wrapper.vm.$.setupState.course.nodes[0].x = 40
     await settle()
     await wrapper.find('[data-test="save"]').trigger('click')
     await flushPromises()
@@ -166,8 +164,10 @@ describe('punt 6: gegroepeerde nog-te-doen-lijst', () => {
     const q = docs.question({ isStart: true })
     q.answers[0].nextStepId = v1.id
     const { ed, wrapper } = mountEditor(docs.doc(q, v1), { component: CompletenessStatus })
-    expect(wrapper.find('[data-test="todo"]').text()).toBe('2 nog te doen')
+    expect(wrapper.find('[data-test="todo"]').text()).toBe('2')
     await wrapper.find('[data-test="todo"]').trigger('click')
+    // Without the line about saving (specs/020 FR-026).
+    expect(wrapper.find('[data-test="todo-list"]').text()).not.toContain('voordat de cursus af is')
     const heads = wrapper.findAll('[data-test="group-head"]')
     expect(heads.map((h) => h.text())).toEqual(['Antwoorden zonder vervolg1', 'Video-onderdelen zonder video1'])
     expect(wrapper.findAll('[data-test="todo-item"]')).toHaveLength(2)

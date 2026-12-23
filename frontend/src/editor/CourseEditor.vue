@@ -1,26 +1,23 @@
 <script setup>
-// The course editor on a local copy of the draft, with "Opslaan als concept", undo/redo and a
-// question before leaving with unsaved changes (specs/004 FR-009, FR-009a, FR-020a, research R10),
-// and "Publiceren" / "Onpubliceren" with the publication status (specs/006 contracts/ui.md), with
-// who sees the course in the course library (specs/009 contracts/ui.md).
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+// The course editor on a local copy of the draft, with "Opslaan", undo/redo and a
+// question before leaving with unsaved changes (specs/004 FR-009, FR-009a, FR-020a, research R10).
+// The bar has the title menu, one button for the publication and who sees the course (specs/021
+// contracts/ui.md, specs/009 and specs/020 contracts/ui.md).
+import { ref, computed, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
-import { changeCourseAvailability, publishCourse, saveCourse, unpublishCourse } from '../api/courses'
+import { changeCourseAvailability, publishCourse, saveCourse, saveCourseDetails, unpublishCourse } from '../api/courses'
 import { listOtherOrganisations } from '../api/videos'
 import { toEditor } from '../lib/courseMapping'
 import { confirmAndDeleteCourse } from '../lib/courseDelete'
 import { useCourseHistory } from '../lib/history'
-import { confirmDialog } from '../lib/ui'
+import { confirmDialog, toast } from '../lib/ui'
 import { provideEditor } from './context'
 import Icon from '../components/Icon.vue'
-import Modal from '../components/Modal.vue'
-import DescriptionField from '../components/DescriptionField.vue'
 import CanvasEditor from './CanvasEditor.vue'
-import OverviewList from './OverviewList.vue'
 import CompletenessStatus from './CompletenessStatus.vue'
-import PublicationStatus from '../components/PublicationStatus.vue'
+import PublishButton from './PublishButton.vue'
 import PublishDialog from './PublishDialog.vue'
-import PublishMenu from './PublishMenu.vue'
+import AvailabilityButton from './AvailabilityButton.vue'
 import CourseMenu from './CourseMenu.vue'
 import UnpublishDialog from './UnpublishDialog.vue'
 import CourseAvailabilityDialog from './CourseAvailabilityDialog.vue'
@@ -40,18 +37,16 @@ const ed = provideEditor({
   doc: props.doc,
   history,
   save: (payload) => saveCourse(props.doc.id, payload),
+  saveDetails: (details) => saveCourseDetails(props.doc.id, details),
   publish: (choices) => publishCourse(props.doc.id, choices),
   unpublish: () => unpublishCourse(props.doc.id),
 })
 
-const settingsMessage = computed(() => {
-  if (!course.value.name.trim() || !course.value.description.trim()) return 'Vul een naam en een beschrijving in.'
-  return ed.fieldErrors.name ?? ed.fieldErrors.description ?? ''
-})
+const courseMenu = ref(null)
+const publishButton = ref(null)
 
-// Short feedback after a successful save (verbeterronde 005, punt 1): a check with "Concept
-// opgeslagen", or "Opgeslagen, nog n punten open" so that open (red) messages never read as a
-// failed save. The button turns green for a moment; with prefers-reduced-motion only the text shows.
+// Short feedback after a successful save (verbeterronde 005, punt 1): a check with "Opgeslagen", or
+// "Opgeslagen, nog n punten open" so that open messages never read as a failed save.
 const FLASH_MS = 2500
 const savedFlash = ref('')
 let flashTimer = null
@@ -63,51 +58,89 @@ function flash(message) {
 async function onSave() {
   if (!(await ed.saveDraft())) return
   const open = ed.issues.issues.length
-  flash(open === 0 ? 'Concept opgeslagen' : `Opgeslagen, nog ${open} ${open === 1 ? 'punt' : 'punten'} open`)
+  flash(open === 0 ? 'Opgeslagen' : `Opgeslagen, nog ${open} ${open === 1 ? 'punt' : 'punten'} open`)
 }
 if (props.notice) flash(props.notice)
+// The open title menu says it itself (specs/021 research R9).
+watch(
+  () => ed.detailsState,
+  (state) => state === 'saved' && !ed.detailsOpen && flash('Opgeslagen'),
+)
 
-const SAVE_LABELS = ['Opslaan als concept', 'Opslaan…', 'Opgeslagen']
-const saveLabel = computed(() => (ed.saving ? 'Opslaan…' : ed.dirty ? 'Opslaan als concept' : 'Opgeslagen'))
+const SAVE_LABELS = ['Opslaan', 'Opslaan…', 'Opgeslagen']
+const saveLabel = computed(() => (ed.saving ? 'Opslaan…' : ed.canSave ? 'Opslaan' : 'Opgeslagen'))
 
-// Publishing and unpublishing (specs/006 US1–US4, verbeterronde V2–V5), from the menu next to
-// the status. The confirmation comes first; with messages of the completeness check the
-// "Nog niet klaar" dialog opens straight away instead (FR-007).
+// Windows from the bar: publishing for the first time, "Van bril halen", and the availability.
 const dialog = ref(null) // null | 'publish' | 'unpublish' | 'availability'
 const live = computed(() => ed.publication.publication)
 const shared = computed(() => ed.availability.visibility !== 'private')
-// The other active organisations for "Selectief beschikbaar" (specs/009 FR-003), loaded when a
-// dialog with the picker opens. Without them only "Selectief beschikbaar" cannot be chosen.
+// The other active organisations for "Selectief" (specs/009 FR-003), loaded when a
+// dialog with the picker opens. Without them only "Selectief" cannot be chosen.
 const organisations = ref([])
 async function loadOrganisations() {
   try {
     organisations.value = await listOtherOrganisations()
+    return true
   } catch {
     organisations.value = []
+    return false
   }
 }
-// The choice to show again in the confirmation after "Annuleren" in the warning (contracts/ui.md).
-const choiceAfterWarning = ref(null)
-async function openWithOrganisations(name) {
-  await loadOrganisations()
-  dialog.value = name
-}
-function onPublish() {
-  if (ed.issues.issues.length) ed.publish()
-  else {
-    choiceAfterWarning.value = null
-    openWithOrganisations('publish')
+// The setting chosen in one of the two availability buttons (specs/020 FR-016, specs/021 FR-018).
+const availabilityTo = ref('private')
+let choosing = false
+// Chosen in the title menu: that closes when there is something to ask, and gets the focus back.
+let fromMenu = false
+async function pickAvailability(visibility) {
+  if (choosing || dialog.value) return
+  if (visibility !== 'selective' && visibility === ed.availability.visibility) return
+  choosing = true
+  fromMenu = ed.detailsOpen
+  const loaded = await loadOrganisations()
+  choosing = false
+  // Without the organisations there is nothing to choose from, and no way to tell who loses the course.
+  if (!loaded && (visibility === 'selective' || (visibility === 'private' && live.value))) {
+    toast('Opslaan is niet gelukt. Probeer het opnieuw.')
+    return
   }
+  availabilityTo.value = visibility
+  dialog.value = 'availability'
 }
-async function confirmPublish(choices) {
+async function closeAvailability() {
+  dialog.value = null
+  if (!fromMenu || ed.detailsOpen) return
+  await nextTick()
+  courseMenu.value?.focus()
+}
+function availabilitySaved(result) {
+  ed.applyAvailability(result)
+  closeAvailability()
+}
+
+// "Publiceren" and "Bijwerken" (specs/006 US1–US3, specs/021 US1, research R4): everything is saved
+// first. Only a course that is not live yet asks for a confirmation.
+async function onPublish() {
+  const ready = await ed.preparePublish()
+  if (ready === 'nothing') flash('Alles is al bijgewerkt')
+  if (ready !== 'ready') publishButton.value?.focusIfLost()
+  else if (live.value) sendPublish()
+  else dialog.value = 'publish'
+}
+async function sendPublish(acknowledgedVideoIds) {
   dialog.value = null
   const wasLive = Boolean(live.value)
   const lastNumber = ed.publication.lastPublishedVersionNumber
-  const result = await ed.publish(choices)
+  const result = await ed.publish(acknowledgedVideoIds)
+  publishButton.value?.focusIfLost()
   if (!result) return
   const number = result.publication?.versionNumber
   // FR-017: the last published version went live again, with its own number.
-  const message = !wasLive && number === lastNumber ? `Versie ${number} staat weer op de VR-brillen` : `Gepubliceerd als versie ${number}`
+  const again = !wasLive && number === lastNumber
+  const message = wasLive
+    ? `Bijgewerkt naar versie ${number}`
+    : again
+      ? `Versie ${number} staat weer op de VR-brillen`
+      : `Gepubliceerd als versie ${number}`
   if (result.draftVersionNumber !== ed.draftVersionNumber) {
     emit('published', result, message)
     return
@@ -115,26 +148,18 @@ async function confirmPublish(choices) {
   ed.applyPublication(result)
   flash(message)
 }
-// The warning about restricted videos (specs/009 US3): "Doorgaan" sends the same choice again with
-// the videos confirmed, "Annuleren" goes back to the confirmation with the choice still filled in.
+// The warning about restricted videos (specs/009 US3): "Doorgaan" only confirms the videos,
+// "Annuleren" stops; the saved draft stays as it is.
 function continueSharing() {
-  const { videos, choices } = ed.shareWarning
+  const { videos } = ed.shareWarning
   ed.shareWarning = null
-  confirmPublish({ ...choices, acknowledgedVideoIds: videos.map((video) => video.id) })
-}
-function cancelSharing() {
-  choiceAfterWarning.value = ed.shareWarning.choices
-  ed.shareWarning = null
-  dialog.value = 'publish'
-}
-function availabilitySaved(result) {
-  dialog.value = null
-  ed.applyAvailability(result)
+  sendPublish(videos.map((video) => video.id))
 }
 
 async function confirmUnpublish() {
   dialog.value = null
-  if (await ed.unpublish()) flash('Cursus is niet meer gepubliceerd')
+  if (await ed.unpublish()) flash('Cursus is van de bril gehaald')
+  publishButton.value?.focusIfLost()
 }
 function openStep(nodeId) {
   ed.publishIssues = null
@@ -145,19 +170,29 @@ function openStep(nodeId) {
 // without the question about unsaved changes, those changes cannot be saved anyway.
 let reloading = false
 
-// Deleting from the menu at the name (specs/018 US4): the same confirmation as in "Mijn cursussen",
-// then back there. Unsaved changes go with the course, so no question about them (FR-017).
+// Deleting from the title menu (specs/018 US4, specs/021 FR-021): the same confirmation as in "Mijn
+// cursussen", then back there. Unsaved changes go with the course, so no question about them (FR-017).
 const router = useRouter()
 let leaving = false
 async function onDelete() {
-  const deleted = await confirmAndDeleteCourse({
-    id: props.doc.id,
-    name: course.value.name,
-    status: ed.publication.status,
-    visibility: ed.availability.visibility,
-    receiverCount: ed.receivers.length,
-  })
-  if (!deleted) return
+  ed.detailsOpen = false
+  const deleted = await confirmAndDeleteCourse(
+    {
+      id: props.doc.id,
+      name: course.value.name.trim() || ed.savedDetails.name,
+      status: ed.publication.status,
+      visibility: ed.availability.visibility,
+      receiverCount: ed.receivers.length,
+    },
+    // No title may be saved on a deleted course.
+    { beforeDelete: ed.cancelDetails },
+  )
+  if (!deleted) {
+    ed.resumeDetails()
+    await nextTick()
+    courseMenu.value?.focus()
+    return
+  }
   leaving = true
   router.push({ path: '/course-library', query: { tab: 'mine' } })
 }
@@ -166,14 +201,9 @@ function reload() {
   window.location.reload()
 }
 
-const VARIANTS = [
-  { key: 'popover', label: 'Canvas' },
-  { key: 'inspector', label: 'Canvas + paneel' },
-  { key: 'list', label: 'Lijst' },
-]
-
 function onKey(e) {
-  if (!(e.ctrlKey || e.metaKey) || e.target.closest('input, textarea')) return
+  // While publishing nothing may change: the editor starts again on the new draft (specs/021 R4).
+  if (!(e.ctrlKey || e.metaKey) || ed.publishing || e.target.closest?.('input, textarea')) return
   const k = e.key.toLowerCase()
   if (k === 'z' && !e.shiftKey) history.undo()
   else if (k === 'y' || (k === 'z' && e.shiftKey)) history.redo()
@@ -189,75 +219,60 @@ function onBeforeUnload(e) {
 onMounted(() => {
   window.addEventListener('keydown', onKey)
   window.addEventListener('beforeunload', onBeforeUnload)
+  // Just published: the editor started again, so the keyboard goes on where it was.
+  if (props.notice) publishButton.value?.focusIfLost()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('beforeunload', onBeforeUnload)
   history.stop()
+  ed.stopDetails()
   clearTimeout(flashTimer)
 })
 
-// Leaving inside the app. A lost session sends the user to a login page: never block that.
+// Leaving inside the app (specs/021 US4, research R7): a title that was just typed is saved first, and
+// only what is still unsaved gives the question. A lost session sends the user to a login page: never
+// block that.
 const LOGIN_PATHS = ['/login', '/admin/login']
-onBeforeRouteLeave((to) => {
-  if (!ed.dirty || leaving || LOGIN_PATHS.includes(to.path)) return true
-  return confirmDialog({
+onBeforeRouteLeave(async (to) => {
+  if (leaving || LOGIN_PATHS.includes(to.path)) return true
+  await ed.flushDetails()
+  if (!ed.dirty) return true
+  const answer = await confirmDialog({
     title: 'Wijzigingen niet opgeslagen',
-    body: 'Je wijzigingen gaan verloren als je deze pagina verlaat.',
-    confirmLabel: 'Verlaten',
-    danger: true,
+    body: 'Wil je je wijzigingen opslaan voordat je deze pagina verlaat?',
+    confirmLabel: to.path === '/course-library' ? 'Opslaan en terug' : 'Opslaan en verlaten',
+    extraLabel: 'Niet opslaan',
   })
+  if (answer !== true) return answer === 'extra'
+  // Only when everything is saved, also what changed meanwhile (FR-032).
+  while (ed.dirty) if (!(await ed.saveDraft())) return false
+  return true
 })
 </script>
 
 <template>
   <div class="editor">
     <header class="bar">
-      <RouterLink to="/course-library" class="icon-btn" title="Terug naar de cursusbibliotheek" aria-label="Terug naar de cursusbibliotheek"><Icon name="left" /></RouterLink>
-      <!-- Origin icon, name and the menu with the origin and "Naam en beschrijving…" (specs/018). -->
-      <CourseMenu />
-      <VideoModePill v-if="ed.videoMode === '360' || ed.videoMode === 'flat'" :mode="ed.videoMode" data-test="editor-video-mode" />
-      <div class="publication-bar">
-        <PublicationStatus
-          :status="ed.publication.status"
-          :publication="ed.publication.publication"
-        />
-        <PublishMenu
-          @publish="onPublish"
-          @unpublish="dialog = 'unpublish'"
-          @change-availability="openWithOrganisations('availability')"
-        />
-      </div>
-
-      <div class="seg" role="radiogroup" aria-label="Weergave">
-        <button
-          v-for="v in VARIANTS"
-          :key="v.key"
-          role="radio"
-          :aria-checked="ed.variant === v.key"
-          :class="{ on: ed.variant === v.key }"
-          @click="ed.variant = v.key; ed.modalId = null"
-        >{{ v.label }}</button>
+      <!-- What is about the whole course, right after the title. Everything but the title has a fixed
+           width, so only another title moves the buttons after it (specs/021 FR-034, research R8). -->
+      <div class="left">
+        <RouterLink to="/course-library" class="btn back" data-test="back"><Icon name="arrowleft" />Cursusbibliotheek</RouterLink>
+        <div class="title-slot" data-test="title-slot">
+          <CourseMenu ref="courseMenu" @pick="pickAvailability" @delete="onDelete" />
+          <VideoModePill v-if="ed.videoMode === '360' || ed.videoMode === 'flat'" :mode="ed.videoMode" data-test="editor-video-mode" />
+        </div>
+        <PublishButton ref="publishButton" class="bar-button" @publish="onPublish" @unpublish="dialog = 'unpublish'" />
+        <!-- Who sees the course, also before publishing (specs/020 US2). -->
+        <AvailabilityButton class="bar-button" @pick="pickAvailability" />
       </div>
 
       <div class="right">
-        <button class="icon-btn" :disabled="!history.canUndo.value" title="Ongedaan maken (Ctrl+Z)" @click="history.undo()"><Icon name="undo" /></button>
-        <button class="icon-btn" :disabled="!history.canRedo.value" title="Opnieuw (Ctrl+Y)" @click="history.redo()"><Icon name="redo" /></button>
-        <!-- Deleting the course, with the same confirmation as in "Mijn cursussen" (specs/018 US4). -->
-        <button
-          class="icon-btn delete-course"
-          data-test="delete-course"
-          title="Cursus verwijderen"
-          aria-label="Cursus verwijderen"
-          :disabled="ed.saving || ed.publishing"
-          @click="onDelete"
-        ><Icon name="trash" /></button>
+        <button class="icon-btn" :disabled="!history.canUndo.value || ed.publishing" title="Ongedaan maken (Ctrl+Z)" aria-label="Ongedaan maken" @click="history.undo()"><Icon name="undo" /></button>
+        <button class="icon-btn" :disabled="!history.canRedo.value || ed.publishing" title="Opnieuw (Ctrl+Y)" aria-label="Opnieuw" @click="history.redo()"><Icon name="redo" /></button>
         <CompletenessStatus />
-        <button class="btn btn-tidy" data-test="tidy" title="Zet de blokken volgens de route" @click="ed.tidyCanvas()">
-          <Icon name="layout" :size="16" />Canvas ordenen
-        </button>
         <!-- Always as wide as the longest label, so saving never moves the bar (specs/018 FR-005). -->
-        <button class="btn btn-primary save stack-labels" :class="{ 'just-saved': savedFlash }" data-test="save" :disabled="!ed.dirty || ed.saving" @click="onSave">
+        <button class="btn btn-save bar-button stack-labels" data-test="save" :disabled="!ed.canSave || ed.saving || ed.publishing" @click="onSave">
           <span>{{ saveLabel }}</span>
           <span v-for="l in SAVE_LABELS" :key="l" class="stack-ghost" aria-hidden="true" :data-label="l"></span>
         </button>
@@ -268,37 +283,36 @@ onBeforeRouteLeave((to) => {
       </div>
     </header>
 
-    <div class="stage">
-      <CanvasEditor v-if="ed.variant !== 'list'" :key="ed.variant" :mode="ed.variant" />
-      <OverviewList v-else />
+    <!-- Publishing loads the editor again, so nothing may be typed meanwhile (specs/021 research R4). -->
+    <div class="stage" :inert="ed.publishing || undefined">
+      <CanvasEditor />
     </div>
 
     <PublishDialog
       v-if="dialog === 'publish'"
       mode="confirm"
-      :live-version-number="live ? live.versionNumber : null"
-      :availability="ed.availability"
-      :organisations="organisations"
-      :receivers="ed.receivers"
-      :initial-choice="choiceAfterWarning"
+      :visibility="ed.availability.visibility"
       :is-copy="Boolean(ed.basedOn)"
-      @confirm="confirmPublish"
+      @confirm="sendPublish()"
       @cancel="dialog = null"
     />
     <SharedVideosWarningDialog
       v-if="ed.shareWarning"
       :videos="ed.shareWarning.videos"
       @continue="continueSharing"
-      @cancel="cancelSharing"
+      @cancel="ed.shareWarning = null"
     />
     <CourseAvailabilityDialog
       v-if="dialog === 'availability'"
       :availability="ed.availability"
       :organisations="organisations"
       :receivers="ed.receivers"
+      :live="Boolean(live)"
+      :to="availabilityTo"
       :save="(choices) => changeCourseAvailability(props.doc.id, choices)"
+      @ask="ed.detailsOpen = false"
       @saved="availabilitySaved"
-      @cancel="dialog = null"
+      @cancel="closeAvailability"
     />
     <PublishDialog
       v-if="ed.publishIssues"
@@ -324,34 +338,6 @@ onBeforeRouteLeave((to) => {
         </div>
       </div>
     </Teleport>
-
-    <!-- Name and description change the local copy: they count as changes and fall under undo (US5). -->
-    <Modal v-if="ed.showSettings" title="Cursus" @close="ed.showSettings = false">
-      <div class="settings">
-        <DescriptionField
-          id="cs-name"
-          v-model="course.name"
-          label="Naam"
-          subject="De naam"
-          test-id="settings-name"
-          :max="255"
-          :optional="false"
-          :multiline="false"
-          :invalid="!course.name.trim() || !!ed.fieldErrors.name"
-        />
-        <DescriptionField
-          id="cs-desc"
-          v-model="course.description"
-          test-id="settings-description"
-          :max="1000"
-          :optional="false"
-          :rows="4"
-          :invalid="!course.description.trim() || !!ed.fieldErrors.description"
-        />
-        <p v-if="settingsMessage" class="hint err" data-test="settings-error">{{ settingsMessage }}</p>
-      </div>
-      <template #foot><button class="btn btn-primary" @click="ed.showSettings = false">Klaar</button></template>
-    </Modal>
   </div>
 </template>
 
@@ -364,17 +350,27 @@ onBeforeRouteLeave((to) => {
   padding: 8px 16px;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
-  flex-wrap: wrap;
   position: relative;
   z-index: 20;
 }
-.seg { margin-left: auto; }
-.right { display: flex; align-items: center; gap: 6px; position: relative; }
+/* One line, always (specs/021 research R8). */
+.left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; height: 40px; }
+.left > * { flex-shrink: 0; }
+.back { gap: 6px; padding: 0 12px 0 10px; }
+.title-slot { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; max-width: 420px; }
+.right { display: flex; align-items: center; gap: 6px; position: relative; flex-shrink: 0; height: 40px; }
 .right > * { flex-shrink: 0; }
-.delete-course:not(:disabled) { color: var(--err); }
-/* The status in the bar can have two lines (published: "Versie N · datum"); the bar is always that
-   high, so publishing never makes it higher (specs/018 FR-006). */
-.publication-bar { min-height: 40px; }
+/* "Publiceren", who sees the course and "Opslaan" are exactly the same size (specs/021 contracts/ui.md § 1). */
+.bar-button { width: 160px; height: 40px; }
+.bar-button :deep(.availability-button[data-test='availability-button']) { width: 100%; height: 100%; justify-content: space-between; }
+/* A small screen: less white space, more room for the title. */
+@media (max-width: 1100px) {
+  .bar { gap: 6px; padding-inline: 10px; }
+  .left { gap: 6px; }
+  .right { gap: 2px; }
+  .back { gap: 4px; padding: 0 8px 0 6px; }
+  .bar-button { width: 150px; }
+}
 .saved-flash {
   position: absolute;
   top: calc(100% + 10px);
@@ -395,22 +391,12 @@ onBeforeRouteLeave((to) => {
   visibility: hidden;
 }
 .saved-flash.on { visibility: visible; }
-.btn-tidy { gap: 6px; font-weight: 600; }
-.save { transition: background-color 0.3s, border-color 0.3s; }
-.save.just-saved { background: var(--ok); border-color: var(--ok); color: #fff; }
 .saved-flash.on { animation: flash-in 0.25s ease-out; }
 @keyframes flash-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .save { transition: none; }
   .saved-flash.on { animation: none; }
 }
-.settings { display: grid; gap: 16px; }
-.publication-bar { display: flex; align-items: center; gap: 10px; }
 .replaced-backdrop { z-index: 70; }
 .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .stage > :deep(*) { flex: 1; min-height: 0; }
-@media (max-width: 900px) {
-  .seg { margin-left: 0; order: 3; }
-  .right { margin-left: auto; }
-}
 </style>

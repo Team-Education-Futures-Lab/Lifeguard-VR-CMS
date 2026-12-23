@@ -142,12 +142,12 @@ meenemen.
   (`losingReceiversSentence` in `frontend/src/lib/courseReference.js`).
 - **Bevestiging "Aanpassen"** (handmatige test 011, scenario 1): veel tekst (`copyConfirmation` in
   `frontend/src/lib/courseReference.js`).
-- **Bevestiging "Cursus verwijderen?" bij een cursus met ontvangers** (handmatige test 010, scenario
+- **Bevestiging "Hele cursus verwijderen?" bij een cursus met ontvangers** (handmatige test 010, scenario
   16): veel tekst. De zinnen over de VR-brillen, de cursusbibliotheek en de organisaties die de cursus
   hebben overgenomen worden achter elkaar gezet (`deleteConfirmation` in
   `frontend/src/lib/courseDelete.js`, sinds spec 018 gedeeld door "Mijn cursussen" en de editor;
   `receiversSentence` in `frontend/src/lib/courseReference.js`). Hetzelfde geldt waarschijnlijk voor
-  onpubliceren (`frontend/src/editor/UnpublishDialog.vue`).
+  "Van bril halen" (`frontend/src/editor/UnpublishDialog.vue`).
 
 ## Iconen voor eigen, overgenomen en aangepaste cursussen — gebouwd (spec 018)
 
@@ -192,7 +192,22 @@ een eigen huisstijl houden die. Tekst op een huisstijlkleur krijgt nu altijd de 
 - De redesign van CMS en VR-app met Claude Studio, het lettertype van de NRZ, en de vraag of de huisstijl
   naar de beheerder gaat.
 
-## UI-refactor van de cursus-editor
+## UI-refactor van de cursus-editor — deels gebouwd (spec 020 en 021)
+
+Gebouwd met spec 020 (`specs/020-editor-topbar`): "Opslaan" altijd groen, een eigen knop voor de beschikbaarheid
+(ook vóór het publiceren), de prullenbak links met "Hele cursus verwijderen", "nog te doen" als vinkje of rode
+cirkel met aantal, "Canvas ordenen" rechtsonder, en één weergave (canvas met paneel). De knoppen rechts staan vast.
+
+Gebouwd met spec 021 (`specs/021-publish-title-menu`): één publiceerknop met drie toestanden die eerst zelf opslaat,
+titel en beschrijving in een titelmenu die vanzelf worden opgeslagen, daar ook de beschikbaarheid, de versie en "Cursus
+verwijderen", een duidelijke terugknop met drie keuzes, en een topbar van altijd één regel, met de knoppen direct na de titel.
+
+Vervolg, bewust buiten spec 020 en 021 gelaten:
+
+- **Nieuwe usabilitytest** met minstens 5 docenten, voor SC-001 tot en met SC-004 van spec 021.
+- **"Mijn cursussen"** gebruikt voor de beschikbaarheid nog de oude namen; daar ook de iconen van spec 020 op de
+  kaarten (`frontend/src/components/AvailabilityBadge.vue`, met `iconOnly`).
+
 
 Uit de handmatige tests van specs 009–011 (2026-11-27). Door de laatste features is de kop van de
 editor vol geraakt, en er komt steeds iets bij (spec 011: "Gebaseerd op …"). Bij een refactor eerst
@@ -203,39 +218,31 @@ menu, een paneel of een venster hoort. De bugs "lange videonaam duwt de cursus-e
 Wat er nu in de editor kan staan (`frontend/src/editor/`):
 
 - **Kop**
-  - Terug naar cursussen.
-  - Menu bij de naam (spec 018): herkomsticoon (eigen of kopie, met "Gebaseerd op <cursus> van
-    <organisatie>" als tooltip en bovenaan het menu; niet meer als losse tekst),
-    en "Naam en beschrijving…".
-  - Rode prullenbak "Cursus verwijderen", tussen opnieuw en de controlestatus (spec 018).
-  - Publicatiestatus: Concept, "Op de Quest: versie N · datum", of gepubliceerd met wijzigingen
-    (spec 006).
-  - Publicatiemenu (spec 006/009/010):
-    - "Publiceren" of "Wijzigingen publiceren", met de reden als het niet kan;
-    - "Beschikbaarheid wijzigen" (niet bij een kopie);
-    - "Onpubliceren";
-  - Weergave: Canvas, Canvas + paneel, Lijst.
+  - Terugknop "Cursusbibliotheek" (spec 021).
+  - Titelknop met het beschikbaarheidsicoon, en het titelmenu (spec 021): titel, beschrijving, beschikbaarheid,
+    versie, "Gebaseerd op …" bij een kopie, en "Cursus verwijderen".
+  - Knop voor de beschikbaarheid: Privé, Selectief of Publiek (spec 020).
+  - Publiceerknop: Publiceren, Bijwerken of Gepubliceerd, met "Van bril halen" in het menu (spec 021).
   - Ongedaan maken en Opnieuw.
-  - Controlestatus ("nog N punten" / klaar om te publiceren, met de lijst van punten).
-  - Melding "Concept opgeslagen" / "Opgeslagen, nog N punten open" (sinds spec 018 onder de knop
+  - Controlestatus (vinkje, of een rode cirkel met het aantal en de lijst van punten).
+  - Melding "Opgeslagen" / "Opgeslagen, nog N punten open" (sinds spec 018 onder de knop
     Opslaan, buiten de rij).
-  - Opslaan en "Canvas ordenen".
-- **Canvas en lijst**
+  - Opslaan.
+- **Canvas**
+  - Rechtsonder: inzoomen, uitzoomen, alles tonen en "Canvas ordenen" (spec 020).
   - Onderdelen (video en vraag) met badges: start, einde, problemen.
   - Video-thumbnails, ook van video's die niet meer beschikbaar zijn, of die een kopie van het
     origineel meekreeg.
-  - Verbindingen, het verbindmenu, het paneel of venster om een onderdeel te bewerken, en de
+  - Verbindingen, het verbindmenu, het paneel om een onderdeel te bewerken, en de
     videokeuze.
 - **Vensters**
-  - Publiceren, met de keuze voor beschikbaarheid of bij een kopie de uitleg dat hij niet gedeeld
-    kan worden.
+  - Publiceren: een korte bevestiging, bij een kopie met de uitleg dat hij niet gedeeld kan worden.
   - "Nog niet klaar om te publiceren".
   - Waarschuwing over beperkte video's.
-  - Beschikbaarheid wijzigen.
-  - Onpubliceren.
+  - Organisaties kiezen, bij "Selectief".
+  - Van de bril halen.
   - "Cursus is intussen gepubliceerd".
   - Waarschuwing bij het weghalen van een video die niet meer gekozen kan worden.
-  - Naam en beschrijving.
 - **Elders, maar hoort bij dezelfde vormgeving**
   - De hint "Jullie hebben al een aangepaste kopie van deze cursus" in het venster van de
     bibliotheek (handmatige test 011, scenario 11: kan duidelijker).

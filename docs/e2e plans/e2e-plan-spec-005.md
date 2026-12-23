@@ -1,5 +1,8 @@
 # E2E-plan spec 005: volgorde en vertakkingen
 
+> Sinds spec 020 (`specs/020-editor-topbar`) heet de knop "Opslaan" en de melding "Opgeslagen", opent een blok altijd
+> een paneel in plaats van een venster, en bestaat de weergave "Lijst" (en de keuze van een weergave) niet meer.
+
 Bron: `specs/005-course-step-branching/quickstart.md`. Dit document zegt per scenario of het met Playwright wordt geautomatiseerd, hoe, en in welk bestand. Opgebouwd zoals de plannen voor spec 002 t/m 004; de uitgangspunten en helpers daar gelden ook hier.
 
 ## Legenda

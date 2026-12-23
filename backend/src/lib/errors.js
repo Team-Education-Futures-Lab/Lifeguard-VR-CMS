@@ -35,9 +35,6 @@ export function sharedVideosWarning(videos) {
   return error
 }
 
-/** Changing the availability needs a live version (specs/009 FR-006, research R9). */
-export const courseNotLive = () => new AppError(409, 'course_not_live', 'Publiceer de cursus eerst.')
-
 /** The organisation already took over this course (specs/010 FR-005). */
 export const courseAlreadyAdded = () =>
   new AppError(409, 'course_already_added', 'Deze cursus staat al bij jullie cursussen.')

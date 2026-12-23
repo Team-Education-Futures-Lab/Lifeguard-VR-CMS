@@ -36,6 +36,24 @@ export function statusLabel({ status, publication, videoMode = null, liveVideoMo
   return { title: 'Concept', detail: '', dot: '' }
 }
 
+/**
+ * The states of the publish button in the editor: the small text, the action and the colours in one
+ * place (specs/021 data-model.md). White on the dark ones, #241800 on the yellow one: at least 7:1.
+ */
+export const PUBLISH_STATES = {
+  off: { status: 'Niet gepubliceerd', action: 'Publiceren', background: '#18191c', color: '#fff' },
+  outdated: { status: 'Niet bijgewerkt', action: 'Bijwerken', background: '#f2a81d', color: '#241800' },
+  current: { status: 'Alles bijgewerkt', action: 'Gepubliceerd', background: '#135a63', color: '#fff' },
+}
+
+/** The state for this status of the server, with or without unsaved changes in the editor. */
+export function publishState({ status, dirty }) {
+  let state = 'off'
+  if (status === 'published_changed') state = 'outdated'
+  else if (status === 'published') state = dirty ? 'outdated' : 'current'
+  return { state, ...PUBLISH_STATES[state] }
+}
+
 /** Who sees a course in the course library, as text (specs/009 contracts/ui.md § Status en overzicht). */
 export const AVAILABILITY_LABEL = {
   public: 'Algemeen beschikbaar',

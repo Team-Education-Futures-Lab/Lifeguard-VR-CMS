@@ -1,5 +1,5 @@
 <script setup>
-// Edit form for one step. Used in the dialog (Canvas) and in the side panel (Canvas + paneel).
+// Edit form for one step. Used in the side panel.
 // "Daarna" for a video step and "Gaat naar…" per answer set the connections (specs/005 FR-021).
 import { computed } from 'vue'
 import { useEditor } from './context'
@@ -11,7 +11,6 @@ import DescriptionField from '../components/DescriptionField.vue'
 import VideoPicker from './VideoPicker.vue'
 
 const props = defineProps({ node: Object })
-const emit = defineEmits(['deleted'])
 const ed = useEditor()
 
 const isStart = computed(() => ed.course.startId === props.node.id)
@@ -29,9 +28,6 @@ function setTarget(handle, value) {
 }
 const lostNotice = computed(() => !props.node.videoId && ed.lostVideoNotices.has(props.node.id))
 
-async function remove() {
-  if (await ed.removeNode(props.node.id)) emit('deleted')
-}
 const idp = computed(() => 'f-' + props.node.id)
 
 // Limits of FR-026, counted like the server (code points).
@@ -147,7 +143,7 @@ function setAnswerText(answer, event) {
         <input type="checkbox" :checked="isStart" data-test="start" @change="ed.setStart($event.target.checked ? node.id : null)" />
         Startonderdeel
       </label>
-      <button class="btn btn-sm btn-danger" data-test="remove-step" @click="remove">Verwijderen</button>
+      <button class="btn btn-sm btn-danger" data-test="remove-step" @click="ed.removeNode(node.id)">Verwijderen</button>
     </div>
   </div>
 </template>

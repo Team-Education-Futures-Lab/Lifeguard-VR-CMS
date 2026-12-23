@@ -1,5 +1,11 @@
 # E2E-plan spec 004: cursussen en onderdelen (concept)
 
+> Sinds spec 020 (`specs/020-editor-topbar`) heet de knop "Opslaan" en de melding "Opgeslagen", opent een blok altijd
+> een paneel in plaats van een venster, en bestaat de weergave "Lijst" (en de keuze van een weergave) niet meer.
+>
+> Sinds spec 021 (`specs/021-publish-title-menu`) staan titel en beschrijving in het titelmenu (`openCourseMenu`) en worden
+> ze vanzelf opgeslagen, en heet de terugknop "Cursusbibliotheek" (`back`).
+
 Bron: `specs/004-course-steps-draft/quickstart.md`. Dit document zegt per scenario of het met Playwright wordt geautomatiseerd, hoe, en in welk bestand. Opgebouwd zoals de plannen voor spec 002 en 003; de uitgangspunten en helpers daar gelden ook hier.
 
 ## Legenda
@@ -43,7 +49,7 @@ Bron: `specs/004-course-steps-draft/quickstart.md`. Dit document zegt per scenar
 | Melding verloren video | `[data-test="lost-video"]` ("Deze video is niet meer beschikbaar en kan niet worden teruggezet.") |
 | Vraag | veld `[data-test="question"]`; antwoorden `[data-test="answer"]`; goed antwoord: radio met label "Antwoord C is goed"; verwijderen: "Antwoord C verwijderen"; `[data-test="add-answer"]`; `[data-test="feedback"]` |
 | Start en verwijderen | `[data-test="start"]` (checkbox "Startonderdeel"); `[data-test="remove-step"]` |
-| Bevestigingen | `alertdialog` met titel "Cursus verwijderen?", "Wijzigingen niet opgeslagen" (knop "Verlaten") of "Video niet meer beschikbaar" (knop "Doorgaan"); "Annuleren" in alle drie |
+| Bevestigingen | `alertdialog` met titel "Cursus verwijderen?", "Wijzigingen niet opgeslagen" (knoppen "Opslaan en terug" en "Niet opslaan") of "Video niet meer beschikbaar" (knop "Doorgaan"); "Annuleren" in alle drie |
 | Fout bij opslaan | toast "De cursus is niet opgeslagen. Probeer het opnieuw." |
 | Niet gevonden | kop "Cursus niet gevonden" |
 

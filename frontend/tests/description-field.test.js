@@ -52,6 +52,11 @@ describe('DescriptionField', () => {
     expect(wrapper.find('[data-test="description-cut"]').exists()).toBe(false)
   })
 
+  it('shows an example text and links a message of its parent (specs/021 FR-016)', () => {
+    const wrapper = mount(DescriptionField, { props: { modelValue: '', id: 'd', placeholder: 'Bijvoorbeeld', invalid: true, errorId: 'd-error' } })
+    expect(wrapper.get('textarea').attributes()).toMatchObject({ placeholder: 'Bijvoorbeeld', 'aria-invalid': 'true', 'aria-describedby': 'd-error d-counter' })
+  })
+
   it('links the counter to the field for screen readers', () => {
     const wrapper = mountField()
     expect(wrapper.find('textarea').attributes('aria-describedby')).toBe('d-counter')

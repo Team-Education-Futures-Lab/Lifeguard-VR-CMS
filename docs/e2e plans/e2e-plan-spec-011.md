@@ -21,7 +21,7 @@ Uit `specs/011-course-reference-copy/contracts/ui.md`, nagegaan op het scherm.
 | Knop | `copy-reference` "Aanpassen" in het venster van een overgenomen cursus |
 | Bevestiging | `.confirm-backdrop` met "Je krijgt een eigen kopie van versie N van …"; knoppen "Aanpassen" en "Annuleren" |
 | Gebaseerd op | `editor-based-on` (editor) en `based-on` (cursusoverzicht): "Gebaseerd op <cursus> van <organisatie>" |
-| Publiceren van een kopie | `copy-not-shared`: "Een aangepaste cursus is alleen voor jouw organisatie en kan niet gedeeld worden."; geen `change-availability` |
+| Een kopie is niet te delen | `availability-button` toont "Privé" en is `aria-disabled`, met de uitleg "Een aangepaste cursus is alleen voor jouw organisatie en kan niet gedeeld worden." (spec 021); dezelfde uitleg (`copy-not-shared`) in de bevestiging bij publiceren |
 | Hint in de bibliotheek | `has-copy-hint`: "Jullie hebben al een aangepaste kopie van deze cursus." |
 | Twee tabbladen | "Deze cursus is al aangepast. De aangepaste cursus staat bij je cursussen." |
 | Verwijderde video | "Video niet meer beschikbaar: kies een andere." (`course_incomplete`) |
@@ -36,7 +36,7 @@ Uit `specs/011-course-reference-copy/contracts/ui.md`, nagegaan op het scherm.
 | 4 | De Quest | A | De Quest-API toont de kopie (versie 1) en niet meer het origineel | `copy-course.spec.js` |
 | 5 | Het origineel bij de eigenaar | A | Publicatie, conceptnummer en beschikbaarheid gelijk; alleen C nog als ontvanger | `original-unchanged.spec.js` |
 | 6 | Een andere ontvanger | A | De Quest van C houdt versie 1 | `original-unchanged.spec.js` |
-| 7 | De kopie publiceren | A | Geen deelkeuze (`copy-not-shared`), versie 2 op de Quest, geen "Beschikbaarheid wijzigen"; niet in de bibliotheek | `copy-is-own-course.spec.js` |
+| 7 | De kopie publiceren | A | Bijwerken zonder venster, versie 2 op de Quest; de beschikbaarheid is niet te wijzigen; niet in de bibliotheek | `copy-is-own-course.spec.js` |
 | 8 | Meegekregen video na onpubliceren | A | Onpubliceren, wijzigen en opnieuw publiceren lukt met de video's "Alleen eigen organisatie" van de eigenaar; ze zijn `keptFromOriginal` | `copy-videos.spec.js` |
 | 9 | Meegekregen video verwijderd door de eigenaar | A | De eigenaar verwijdert een video; de kopie onpubliceren en opnieuw publiceren geeft `422` met "Video niet meer beschikbaar: kies een andere." | `copy-videos.spec.js` |
 | 10 | Niet in de eigen videobibliotheek | A | De videonamen staan niet op de pagina Video's | `copy-videos.spec.js` |

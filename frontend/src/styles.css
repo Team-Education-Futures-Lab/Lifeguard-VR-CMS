@@ -121,6 +121,10 @@ textarea {
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-primary { background: var(--brand-strong); border-color: var(--brand-strong); color: var(--brand-ink); }
 .btn-primary:hover { background: color-mix(in srgb, var(--brand) 65%, black); }
+.btn-save { background: var(--ok); border-color: var(--ok); color: #fff; }
+.btn-save:hover:not(:disabled) { background: color-mix(in srgb, var(--ok) 82%, black); }
+/* Always green, also with nothing to save, and never the colour of the house style (specs/020 FR-008). */
+.btn-save:disabled { opacity: 1; background: color-mix(in srgb, var(--ok) 22%, white); color: color-mix(in srgb, var(--ok) 65%, black); }
 .btn-ghost { background: transparent; border-color: transparent; }
 .btn-ghost:hover { background: var(--surface-2); }
 .btn-danger { color: var(--err); }

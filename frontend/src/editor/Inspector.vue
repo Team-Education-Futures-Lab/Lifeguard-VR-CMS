@@ -1,5 +1,5 @@
 <script setup>
-// Variant "Canvas + paneel": side panel that appears when a block is selected.
+// The side panel that appears when a block is selected.
 import { useEditor } from './context'
 import Icon from '../components/Icon.vue'
 import NodeEditForm from './NodeEditForm.vue'

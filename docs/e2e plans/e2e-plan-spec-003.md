@@ -2,6 +2,9 @@
 
 Bron: `specs/003-central-video-library/quickstart.md`. Dit document zegt per scenario of het met Playwright wordt geautomatiseerd, hoe, en in welk bestand. Opgebouwd zoals het plan voor spec 002 (`e2e-plan-spec-002.md`); de uitgangspunten en helpers daar gelden ook hier.
 
+> Sinds spec 021 (`specs/021-publish-title-menu`) staan titel en beschrijving van een cursus in het titelmenu van de
+> editor; voor video's verandert er niets.
+
 ## Legenda
 
 | Label | Betekenis |

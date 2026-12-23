@@ -17,29 +17,25 @@ export async function createCourse(api, { name, description = 'Beschrijving van 
 }
 
 /**
- * Opent de editor van deze cursus, wacht tot de knop Opslaan er staat en kiest de weergave (standaard "Canvas").
- * Een nieuwe browser begint in "Canvas + paneel"; daar opent een blok in een zijpaneel in plaats van een venster.
- * De tests van spec 005 gebruiken "Canvas + paneel": in "Canvas" ligt het venster van het blok over het menu van
- * een verbindingspunt.
+ * Opent de editor van deze cursus en wacht tot de knop Opslaan er staat. De editor heeft één weergave (spec 020):
+ * het canvas, met een paneel voor het gekozen blok.
  */
-export async function openCourse(page, id, { view = 'Canvas' } = {}) {
+export async function openCourse(page, id) {
   await page.goto(`/courses/${id}`);
   await expect(page.locator('[data-test="save"]')).toBeVisible();
-  await page.getByRole('radio', { name: view, exact: true }).check();
 }
 
 /**
- * Klikt in de weergave "Canvas" op een blok en wacht op het venster ("Video-onderdeel" of "Vraag").
- * `block` is een index of een tekst in het blok. Geeft het venster terug.
- * Open punt uit het plan: nagaan dat één klik het venster opent en niet alleen selecteert.
+ * Klikt op een blok op het canvas en wacht op het paneel ernaast ("Video-onderdeel" of "Vraag").
+ * `block` is een index of een tekst in het blok. Geeft het paneel terug.
  */
 export async function openStep(page, block) {
   const blocks = page.locator('[data-test="block"]');
   const target = typeof block === 'number' ? blocks.nth(block) : blocks.filter({ hasText: block }).first();
   await target.click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible();
-  return dialog;
+  const panel = page.locator('aside.panel');
+  await expect(panel).toBeVisible();
+  return panel;
 }
 
 /**
@@ -72,6 +68,45 @@ export async function publishCourse(api, id) {
     throw new Error(`Cursus publiceren mislukt: ${res.status()} ${await res.text()}`);
   }
   return res.json();
+}
+
+/**
+ * Controleert de publiceerknop in de editor (spec 021): 'off' (niet gepubliceerd), 'outdated' (niet bijgewerkt) of
+ * 'current' (alles bijgewerkt).
+ */
+export async function expectPublishState(page, state) {
+  await expect(page.locator('[data-test="publish-control"]')).toHaveAttribute('data-state', state);
+}
+
+/** Opent het titelmenu in de editor (spec 021) en geeft het paneel terug. */
+export async function openCourseMenu(page) {
+  await page.locator('[data-test="course-menu"]').click();
+  const panel = page.getByRole('dialog', { name: 'Cursusgegevens' });
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
+/** Controleert de versieregel in het titelmenu: `text` is een tekst of een patroon. Sluit het menu weer. */
+export async function expectCourseVersion(page, text) {
+  const panel = await openCourseMenu(page);
+  await expect(panel.locator('[data-test="course-version"]')).toHaveText(text);
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+}
+
+/** Klikt in de editor op "Publiceren" en bevestigt; alleen bij een cursus die niet live is. */
+export async function publishInEditor(page) {
+  await page.locator('[data-test="publish"]').click();
+  await page.getByRole('alertdialog', { name: 'Cursus publiceren?' }).getByRole('button', { name: 'Publiceren' }).click();
+}
+
+/** Kiest in de editor "Van bril halen" en geeft het bevestigingsvenster terug. */
+export async function openUnpublish(page) {
+  await page.locator('[data-test="publish-menu"]').click();
+  await page.getByRole('menuitem', { name: 'Van bril halen' }).click();
+  const confirm = page.getByRole('alertdialog', { name: 'Cursus van de bril halen?' });
+  await expect(confirm).toBeVisible();
+  return confirm;
 }
 
 /**

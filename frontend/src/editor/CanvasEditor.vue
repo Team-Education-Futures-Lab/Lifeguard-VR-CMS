@@ -1,5 +1,5 @@
 <script setup>
-// Canvas editor for the variants "Canvas" (popover) and "Canvas + paneel" (inspector), with the
+// The canvas with the panel of the selected step (one view since specs/020 FR-028), with the
 // connections of the prototype (specs/005 FR-019, FR-020, research R6): arrows, connection points,
 // and a menu at a connection point that opens with one click or after dragging to an empty spot.
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
@@ -16,10 +16,8 @@ import VideoNode from './VideoNode.vue'
 import QuestionNode from './QuestionNode.vue'
 import CourseEdge from './CourseEdge.vue'
 import ConnectMenu from './ConnectMenu.vue'
-import NodeModal from './NodeModal.vue'
 import Inspector from './Inspector.vue'
 
-const props = defineProps({ mode: { type: String, default: 'inspector' } })
 const ed = useEditor()
 const flowId = 'course-flow-' + ed.course.id
 const { screenToFlowCoordinate, setCenter, fitView, zoomIn, zoomOut, onInit, getViewport, setViewport } = useVueFlow(flowId)
@@ -86,8 +84,7 @@ watch(() => ed.focusRequest, (r) => {
 
 function onNodeClick({ node, event }) {
   if (event?.target?.closest?.('.vue-flow__handle')) return
-  if (props.mode === 'popover') ed.open(node.id)
-  else ed.select(node.id)
+  ed.select(node.id)
 }
 function onDragStop(e) {
   for (const fn of e.nodes ?? [e.node]) {
@@ -134,7 +131,7 @@ function onConnectEnd(event) {
 function createFromMenu(type) {
   const m = menu.value
   menu.value = null
-  afterCreate(ed.addLinked(m.source, m.handle, type, m.pos))
+  ed.select(ed.addLinked(m.source, m.handle, type, m.pos).id)
 }
 function chooseFromMenu(targetId) {
   const m = menu.value
@@ -154,17 +151,14 @@ function onPaneClick() {
 // A video cannot be connected to itself (FR-003).
 const isValidConnection = (c) => !(findNode(ed.course, c.source)?.type === 'video' && c.source === c.target)
 
-function afterCreate(n) {
-  props.mode === 'popover' ? ed.open(n.id) : ed.select(n.id)
-}
 function addAtCenter(type) {
   const box = wrap.value.getBoundingClientRect()
   const p = screenToFlowCoordinate({ x: box.left + box.width / 2, y: box.top + box.height / 2 })
-  afterCreate(ed.addNode(type, { x: Math.round(p.x - 110), y: Math.round(p.y - 90) }))
+  ed.select(ed.addNode(type, { x: Math.round(p.x - 110), y: Math.round(p.y - 90) }).id)
 }
 
 function onKey(e) {
-  if (e.target.closest('input, textarea, select, [contenteditable]') || ed.modalId || menu.value) return
+  if (e.target.closest('input, textarea, select, [contenteditable]') || menu.value) return
   if (e.key === 'Delete' || e.key === 'Backspace') {
     if (ed.selectedId) ed.removeNode(ed.selectedId)
     else if (ed.selectedEdge) {
@@ -186,7 +180,7 @@ const selectedNode = computed(() => (ed.selectedId ? findNode(ed.course, ed.sele
 </script>
 
 <template>
-  <div class="layout" :class="[mode, { 'has-panel': mode === 'inspector' && selectedNode }]">
+  <div class="layout" :class="{ 'has-panel': selectedNode }">
     <div ref="wrap" class="canvas" :class="{ 'is-connecting': connecting }">
       <VueFlow
         :id="flowId"
@@ -222,9 +216,11 @@ const selectedNode = computed(() => (ed.selectedId ? findNode(ed.course, ed.sele
         <button class="btn" @click="addAtCenter('question')"><Icon name="plus" :size="15" />Vraag</button>
       </div>
       <div class="tools right">
-        <button class="icon-btn" title="Inzoomen" @click="zoomIn({ duration: 150 })"><Icon name="zoomin" /></button>
-        <button class="icon-btn" title="Uitzoomen" @click="zoomOut({ duration: 150 })"><Icon name="zoomout" /></button>
-        <button class="icon-btn" title="Alles in beeld" @click="fitView({ padding: 0.2, duration: 300, maxZoom: 1 })"><Icon name="fit" /></button>
+        <button class="icon-btn" title="Inzoomen" aria-label="Inzoomen" @click="zoomIn({ duration: 150 })"><Icon name="zoomin" /></button>
+        <button class="icon-btn" title="Uitzoomen" aria-label="Uitzoomen" @click="zoomOut({ duration: 150 })"><Icon name="zoomout" /></button>
+        <button class="icon-btn" title="Alles in beeld" aria-label="Alles in beeld" @click="fitView({ padding: 0.2, duration: 300, maxZoom: 1 })"><Icon name="fit" /></button>
+        <!-- Along the route; in the bar until specs/020 FR-027. -->
+        <button class="icon-btn" data-test="tidy" title="Canvas ordenen" aria-label="Canvas ordenen" @click="ed.tidyCanvas()"><Icon name="layout" /></button>
       </div>
 
       <ConnectMenu
@@ -240,8 +236,7 @@ const selectedNode = computed(() => (ed.selectedId ? findNode(ed.course, ed.sele
       />
     </div>
 
-    <Inspector v-if="mode === 'inspector' && selectedNode" class="side" :node="selectedNode" />
-    <NodeModal v-if="mode === 'popover' && ed.modalId" :node-id="ed.modalId" @close="ed.modalId = null" />
+    <Inspector v-if="selectedNode" class="side" :node="selectedNode" />
   </div>
 </template>
 

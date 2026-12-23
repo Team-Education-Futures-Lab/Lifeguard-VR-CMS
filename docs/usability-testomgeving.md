@@ -153,8 +153,7 @@ het commando opnieuw uitvoeren.
 
 ## Wat de reset níet terugzet
 
-- **De browser.** De cursuseditor onthoudt de gekozen weergave in de browser
-  (`localStorage`), en de browser kan ingevulde formulieren en wachtwoorden onthouden. Gebruik
+- **De browser.** Die kan ingevulde formulieren en wachtwoorden onthouden. Gebruik
   een apart browserprofiel voor de test en wis tussen testers de sitegegevens van
   `localhost:8443` (of het hele profiel). Accepteer de certificaatwaarschuwing vooraf in dat
   profiel, zodat de tester die niet ziet.

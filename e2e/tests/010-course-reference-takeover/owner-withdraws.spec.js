@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
-import { createCompleteCourse, openCourse } from '../../helpers/course.js';
-import { choosePublishItem, shareCourse } from '../../helpers/sharing.js';
+import { createCompleteCourse, expectPublishState, openCourse, openUnpublish } from '../../helpers/course.js';
+import { pickAvailability, shareCourse } from '../../helpers/sharing.js';
 import { addReference, publishNewVersion, questVersions, takenOverRow, openTakenOver } from '../../helpers/references.js';
 
-// Spec 010, US4 (quickstart 12–17; e2e-plan-spec-010): de eigenaar beperkt, onpubliceert, publiceert opnieuw en
+// Spec 010, US4 (quickstart 12–17; e2e-plan-spec-010): de eigenaar beperkt, haalt van de bril, publiceert opnieuw en
 // verwijdert de cursus, via het scherm met de bevestigingen. B en C houden hun versie op de Quests en zien waarom er
 // geen nieuwe versies meer komen; C haalt de cursus daarna zelf weg.
 
@@ -23,11 +23,10 @@ test('US4: ontvangers houden hun versie als de eigenaar intrekt', async ({ brows
   const owner = shared.page;
   const name = shared.course.name;
 
-  // Scenario 12: beperken tot alleen B via "Beschikbaarheid wijzigen"; de bevestiging noemt C als ontvanger.
-  await openCourse(owner, shared.course.id, { view: 'Canvas + paneel' });
-  await choosePublishItem(owner, 'change-availability');
-  const availability = owner.getByRole('dialog', { name: 'Beschikbaarheid wijzigen' });
-  await availability.locator('[data-test="visibility-selective"]').check();
+  // Scenario 12: beperken tot alleen B met de beschikbaarheidsknop; de bevestiging noemt C als ontvanger.
+  await openCourse(owner, shared.course.id);
+  await pickAvailability(owner, 'selective');
+  const availability = owner.getByRole('dialog', { name: 'Organisaties kiezen' });
   await availability.getByLabel(b.name, { exact: true }).check();
   await availability.locator('[data-test="availability-save"]').click();
   await expect(availability.locator('[data-test="restrict-receivers"]')).toHaveText(
@@ -48,15 +47,14 @@ test('US4: ontvangers houden hun versie als de eigenaar intrekt', async ({ brows
   await openTakenOver(pageB);
   await expect(takenOverRow(pageB, name).locator('[data-test="new-version-notice"]')).toHaveText('Nieuwe versie beschikbaar (versie 2)');
 
-  // Scenario 14: onpubliceren via het scherm; de bevestiging noemt beide ontvangers. B ziet "ingetrokken".
+  // Scenario 14: van de bril halen via het scherm; de bevestiging noemt beide ontvangers. B ziet "ingetrokken".
   await owner.reload();
-  await choosePublishItem(owner, 'unpublish');
-  const unpublish = owner.getByRole('alertdialog', { name: 'Cursus onpubliceren?' });
+  const unpublish = await openUnpublish(owner);
   await expect(unpublish.locator('[data-test="unpublish-receivers"]')).toHaveText(
     '2 organisaties hebben deze cursus overgenomen en houden hun huidige versie.',
   );
   await unpublish.locator('[data-test="unpublish-confirm"]').click();
-  await expect(owner.locator('[data-test="publication-status"]')).toHaveAttribute('data-status', 'draft');
+  await expectPublishState(owner, 'off');
   await pageB.reload();
   await expect(takenOverRow(pageB, name).locator('[data-test="withdrawn"]')).toHaveText(
     'De eigenaar heeft deze cursus ingetrokken. Jullie houden versie 1.',
@@ -81,7 +79,7 @@ test('US4: ontvangers houden hun versie als de eigenaar intrekt', async ({ brows
   await owner.locator('li.row').filter({ hasText: name }).getByTitle('Verwijderen').click();
   const confirm = owner.locator('.confirm-backdrop');
   await expect(confirm).toContainText('2 organisaties hebben deze cursus overgenomen en houden hun huidige versie.');
-  await confirm.getByRole('button', { name: 'Verwijderen', exact: true }).click();
+  await confirm.getByRole('button', { name: 'Cursus verwijderen', exact: true }).click();
   await expect(owner.locator('li.row').filter({ hasText: name })).toHaveCount(0);
   await pageB.reload();
   await expect(takenOverRow(pageB, name).locator('[data-test="withdrawn"]')).toHaveText(

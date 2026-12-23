@@ -3,8 +3,8 @@ import { createTracker } from '../../helpers/org-api.js';
 import { openCourse } from '../../helpers/course.js';
 import { courseWithLongNames, expectInViewport, expectNoHorizontalOverflow, WIDTHS } from './helpers.js';
 
-// Spec 018, US1 (FR-001 t/m FR-003, SC-001): een videonaam van 200 tekens blijft binnen zijn vak, in elke
-// weergave van de editor en in de videokeuze, bij 1024, 1280, 1440 en 1920 px.
+// Spec 018, US1 (FR-001 t/m FR-003, SC-001): een videonaam van 200 tekens blijft binnen zijn vak, op het
+// canvas, in het paneel en in de videokeuze, bij 1024, 1280, 1440 en 1920 px.
 
 const t = createTracker();
 test.afterEach(() => t.cleanup());
@@ -19,8 +19,8 @@ test('US1: een lange videonaam duwt de editor niet naar rechts', async ({ browse
     await test.step(`${width} px`, async () => {
       await page.setViewportSize({ width, height: 900 });
 
-      // Canvas + paneel: het paneel en de videokeuze.
-      await openCourse(page, course.id, { view: 'Canvas + paneel' });
+      // Het canvas, het paneel en de videokeuze.
+      await openCourse(page, course.id);
       for (const name of names) {
         const node = block(page, name);
         await expect(node).toBeVisible();
@@ -41,24 +41,6 @@ test('US1: een lange videonaam duwt de editor niet naar rechts', async ({ browse
         await panel.getByRole('button', { name: 'Annuleren' }).click();
         await panel.getByRole('button', { name: 'Sluiten' }).click();
       }
-
-      // Canvas: het venster van een onderdeel.
-      await page.getByRole('radio', { name: 'Canvas', exact: true }).check();
-      for (const name of names) {
-        await block(page, name).click();
-        const dialog = page.getByRole('dialog');
-        await expect(dialog).toBeVisible();
-        await expectNoHorizontalOverflow(page, '.modal');
-        await expectNoHorizontalOverflow(page, '.modal-body');
-        await expectInViewport(page, dialog.getByRole('button', { name: 'Klaar' }));
-        await dialog.getByRole('button', { name: 'Klaar' }).click();
-      }
-
-      // Lijst.
-      await page.getByRole('radio', { name: 'Lijst', exact: true }).check();
-      await expect(page.locator('.overview')).toBeVisible();
-      await expectNoHorizontalOverflow(page, '.overview');
-      for (const name of names) await expect.soft(page.locator(`.overview [title="${name}"]`).first()).toBeAttached();
     });
   }
 });

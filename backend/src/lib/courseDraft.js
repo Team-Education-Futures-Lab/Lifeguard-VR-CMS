@@ -62,6 +62,22 @@ export function checkCourseFields(body, fields) {
   return { name, description }
 }
 
+/** The number of the draft the editor loaded (specs/006 research R14). */
+function checkDraftVersionNumber(body, fields) {
+  const draftVersionNumber = body?.draftVersionNumber
+  if (!Number.isInteger(draftVersionNumber) || draftVersionNumber < 1) fields.draftVersionNumber = MESSAGES.draftVersionNumber
+  return draftVersionNumber
+}
+
+/** Checks the title and description of a draft without its steps (specs/021 contracts/api.md). */
+export function validateDetails(body) {
+  const fields = {}
+  const draftVersionNumber = checkDraftVersionNumber(body, fields)
+  const { name, description } = checkCourseFields(body, fields)
+  if (Object.keys(fields).length > 0) throw validationError(fields)
+  return { draftVersionNumber, name, description }
+}
+
 /** Throws one validation error for name and description, or returns them trimmed. */
 export function validateCourseFields(body) {
   const fields = {}
@@ -177,9 +193,7 @@ function checkConnections(steps, fields) {
  */
 export function validateDraft(body) {
   const fields = {}
-  // The number of the draft the editor loaded (specs/006 research R14).
-  const draftVersionNumber = body?.draftVersionNumber
-  if (!Number.isInteger(draftVersionNumber) || draftVersionNumber < 1) fields.draftVersionNumber = MESSAGES.draftVersionNumber
+  const draftVersionNumber = checkDraftVersionNumber(body, fields)
   const { name, description } = checkCourseFields(body, fields)
   const raw = body?.steps
   let steps = []

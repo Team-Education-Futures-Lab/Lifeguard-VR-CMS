@@ -515,7 +515,7 @@ describe('"Mijn cursussen": deleting (specs/004 US5, 006 FR-021, 009 FR-025, 010
     mockApi()
     const { wrapper } = await mountView()
     await wrapper.get('[title="Verwijderen"]').trigger('click')
-    expect(ui.confirm).toMatchObject({ title: 'Cursus verwijderen?', body: '“Redding in het diepe bad” wordt verwijderd.', confirmLabel: 'Verwijderen' })
+    expect(ui.confirm).toMatchObject({ title: 'Hele cursus verwijderen?', body: 'De hele cursus “Redding in het diepe bad” wordt verwijderd, met alle blokken.', confirmLabel: 'Cursus verwijderen' })
     await answer(false)
     expect(deletes()).toHaveLength(0)
     await wrapper.get('[title="Verwijderen"]').trigger('click')

@@ -29,7 +29,7 @@ Uit `specs/010-course-reference-takeover/contracts/ui.md`, nagegaan op het scher
 | Bevestiging toevoegen | "Cursus toevoegen aan jouw organisatie?"; knoppen "Toevoegen" en "Annuleren"; toast "Cursus toegevoegd aan jouw cursussen" |
 | Cursusoverzicht | `taken-over-section` "Overgenomen cursussen"; rij `taken-over-row`; pil `taken-over-pill` "Overgenomen van <naam>"; teller `notice-count`; `new-version-notice`, `newer-version`, `withdrawn` |
 | Venster van een overgenomen cursus | `taken-over-details`; `use-new-version`, `keep-version`, `remove-reference`, `copy-reference` |
-| Bij de eigenaar | beperken: `restrict-receivers`; onpubliceren: `unpublish-receivers`; verwijderen: de zin in de bevestiging (`.confirm-backdrop`) |
+| Bij de eigenaar | beperken: `restrict-receivers`; van de bril halen: `unpublish-receivers`; verwijderen: de zin in de bevestiging (`.confirm-backdrop`) |
 | Uitleg bij intrekken | "De eigenaar deelt deze cursus niet meer met jullie.", "… heeft deze cursus ingetrokken.", "… heeft deze cursus verwijderd.", "De eigenaar van deze cursus bestaat niet meer.", telkens + " Jullie houden versie N." |
 
 ## Scenario's
@@ -49,7 +49,7 @@ Uit `specs/010-course-reference-takeover/contracts/ui.md`, nagegaan op het scher
 | 11 | Nieuwe versie gebruiken | A+B | Toast, Quest op versie 3. Video uit een niet-gekozen versie `404`: B (`questCourseReferences.test.js`) | `new-version.spec.js` |
 | 12 | Beperken met ontvangers | A | Via het scherm beperken tot alleen B: de bevestiging noemt "1 daarvan heeft deze cursus overgenomen en houdt haar huidige versie." | `owner-withdraws.spec.js` |
 | 13 | Na beperken een nieuwe versie | A | C: "De eigenaar deelt deze cursus niet meer met jullie. Jullie houden versie 1.", Quest van C op 1; B heeft een melding | `owner-withdraws.spec.js` |
-| 14 | Onpubliceren | A | Via het scherm: de bevestiging noemt de 2 organisaties; B ziet "ingetrokken" | `owner-withdraws.spec.js` |
+| 14 | Van de bril halen | A | Via het scherm: de bevestiging noemt de 2 organisaties; B ziet "ingetrokken" | `owner-withdraws.spec.js` |
 | 15 | Opnieuw publiceren | A | Bij B verdwijnt de uitleg en staat er een melding; bij C blijft "deelt niet meer" | `owner-withdraws.spec.js` |
 | 16 | Verwijderen | A | Via het cursusoverzicht: de bevestiging noemt de ontvangers; B en C zien "verwijderd" en hun Quests houden de cursus | `owner-withdraws.spec.js` |
 | 17 | Een ingetrokken cursus verwijderen uit de eigen organisatie | A | De bevestiging zegt dat C hem niet opnieuw kan toevoegen; daarna weg bij C en van de Quest van C; bij B niets veranderd | `owner-withdraws.spec.js` |

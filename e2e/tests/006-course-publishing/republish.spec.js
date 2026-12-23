@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { createTracker } from '../../helpers/org-api.js';
-import { createCompleteCourse, draftSteps, openCourse, publishCourse, saveCourse } from '../../helpers/course.js';
+import {
+  createCompleteCourse, draftSteps, expectCourseVersion, expectPublishState, openCourse, publishCourse, publishInEditor, saveCourse,
+} from '../../helpers/course.js';
 
 // Scenario 3, 4, 5, 6 en 18: de status na publiceren, wijzigingen ten opzichte van de live versie, twee tabbladen.
 // Elke test begint met een complete cursus die via de API is gepubliceerd (versie 1). Het document dat
@@ -11,20 +13,19 @@ const t = createTracker();
 test.afterEach(() => t.cleanup());
 
 test('scenario 3: het menu na publiceren', async ({ browser }) => {
-  // A. Gepubliceerde cursus: [data-test="publish-menu"] heet "Wijzigingen publiceren"; [data-test="publish"]
-  // uitgeschakeld met [data-test="publish-reason"] "Er is niets nieuws om te publiceren"; [data-test="unpublish"]
-  // staat erin.
+  // A. Gepubliceerde cursus (spec 021): de hele knop is [data-test="publish-menu"], met "Alles bijgewerkt" en
+  // "Gepubliceerd"; er is niets te publiceren, en het menu heeft alleen "Van bril halen".
   test.setTimeout(90_000);
   const { api, page, course } = await createCompleteCourse(t, browser, '3');
   await publishCourse(api, course.id);
-  await openCourse(page, course.id, { view: 'Canvas + paneel' });
+  await openCourse(page, course.id);
 
   const menu = page.locator('[data-test="publish-menu"]');
-  await expect(menu).toHaveText('Wijzigingen publiceren');
+  await expect(menu).toContainText('Alles bijgewerkt');
+  await expect(menu).toContainText('Gepubliceerd');
+  await expect(page.locator('[data-test="publish"]')).toHaveCount(0);
   await menu.click();
-  await expect(page.locator('[data-test="publish"]')).toBeDisabled();
-  await expect(page.locator('[data-test="publish-reason"]')).toHaveText('Er is niets nieuws om te publiceren');
-  await expect(page.locator('[data-test="unpublish"]')).toHaveText('Onpubliceren');
+  await expect(page.getByRole('menu', { name: 'Publiceren' }).getByRole('menuitem')).toHaveText(['Van bril halen']);
 });
 
 test('scenario 4: alleen het canvas gewijzigd', async ({ browser }) => {
@@ -36,28 +37,25 @@ test('scenario 4: alleen het canvas gewijzigd', async ({ browser }) => {
   const messy = [[500, 400], [-400, 0], [900, -300]];
   doc = await saveCourse(api, doc, draftSteps(doc).map((s, i) => ({ ...s, positionX: messy[i][0], positionY: messy[i][1] })));
   expect(doc.status).toBe('published');
-  await openCourse(page, course.id, { view: 'Canvas + paneel' });
-  const status = page.locator('[data-test="publication-status"]');
+  await openCourse(page, course.id);
   const save = page.locator('[data-test="save"]');
 
   await page.getByRole('button', { name: 'Canvas ordenen' }).click();
-  await expect(save).toHaveText('Opslaan als concept');
+  await expect(save).toHaveText('Opslaan');
   await save.click();
   await expect(save).toHaveText('Opgeslagen');
 
-  await expect(status).toHaveAttribute('data-status', 'published');
-  await expect(status).not.toContainText('wijzigingen nog niet gepubliceerd');
+  await expectPublishState(page, 'current');
 });
 
 test('scenario 5: de inhoud gewijzigd en opgeslagen', async ({ browser }) => {
-  // A. Gepubliceerde cursus; vraagtekst wijzigen, opslaan: "Gepubliceerd · wijzigingen nog niet gepubliceerd" met
-  // "Op de Quest: versie 1".
+  // A. Gepubliceerde cursus; vraagtekst wijzigen, opslaan: "Niet bijgewerkt" met "Bijwerken"; het titelmenu noemt
+  // nog versie 1.
   test.setTimeout(90_000);
   const { api, page, course } = await createCompleteCourse(t, browser, '5');
   const doc = await publishCourse(api, course.id);
   const q = doc.steps.find((s) => s.stepType === 'question');
-  await openCourse(page, course.id, { view: 'Canvas + paneel' });
-  const status = page.locator('[data-test="publication-status"]');
+  await openCourse(page, course.id);
   const save = page.locator('[data-test="save"]');
 
   await page.locator(`.vue-flow__node[data-id="s${q.id}"] [data-test="block"]`).click();
@@ -65,9 +63,10 @@ test('scenario 5: de inhoud gewijzigd en opgeslagen', async ({ browser }) => {
   await save.click();
   await expect(save).toHaveText('Opgeslagen');
 
-  await expect(status).toHaveAttribute('data-status', 'published_changed');
-  await expect(status).toContainText('Gepubliceerd · wijzigingen nog niet gepubliceerd');
-  await expect(status).toContainText('Op de Quest: versie 1');
+  await expectPublishState(page, 'outdated');
+  await expect(page.locator('[data-test="publish"]')).toContainText('Niet bijgewerkt');
+  await expect(page.locator('[data-test="publish"]')).toContainText('Bijwerken');
+  await expectCourseVersion(page, /^Versie 1 · /);
 });
 
 test('scenario 6: de wijziging teruggedraaid en opgeslagen', async ({ browser }) => {
@@ -76,21 +75,20 @@ test('scenario 6: de wijziging teruggedraaid en opgeslagen', async ({ browser })
   const { api, page, course } = await createCompleteCourse(t, browser, '6');
   const doc = await publishCourse(api, course.id);
   const q = doc.steps.find((s) => s.stepType === 'question');
-  await openCourse(page, course.id, { view: 'Canvas + paneel' });
-  const status = page.locator('[data-test="publication-status"]');
+  await openCourse(page, course.id);
   const save = page.locator('[data-test="save"]');
   const question = page.getByRole('complementary').locator('[data-test="question"]');
 
   await page.locator(`.vue-flow__node[data-id="s${q.id}"] [data-test="block"]`).click();
   await question.fill('Wat doe je als eerste?');
   await save.click();
-  await expect(status).toHaveAttribute('data-status', 'published_changed');
+  await expect(save).toHaveText('Opgeslagen');
+  await expectPublishState(page, 'outdated');
 
   await question.fill(q.questionText);
   await save.click();
   await expect(save).toHaveText('Opgeslagen');
-  await expect(status).toHaveAttribute('data-status', 'published');
-  await expect(status).not.toContainText('wijzigingen nog niet gepubliceerd');
+  await expectPublishState(page, 'current');
 });
 
 test('scenario 18: publiceren in tabblad 1, opslaan in tabblad 2', async ({ browser }) => {
@@ -101,13 +99,11 @@ test('scenario 18: publiceren in tabblad 1, opslaan in tabblad 2', async ({ brow
   const { api, page: page1, course } = await createCompleteCourse(t, browser, '18');
   const q = course.steps.find((s) => s.stepType === 'question');
   const page2 = await page1.context().newPage();
-  await openCourse(page1, course.id, { view: 'Canvas + paneel' });
-  await openCourse(page2, course.id, { view: 'Canvas + paneel' });
+  await openCourse(page1, course.id);
+  await openCourse(page2, course.id);
 
   // Tab 1 publiceert.
-  await page1.locator('[data-test="publish-menu"]').click();
-  await page1.locator('[data-test="publish"]').click();
-  await page1.getByRole('alertdialog', { name: 'Publiceren?' }).getByRole('button', { name: 'Publiceren' }).click();
+  await publishInEditor(page1);
   await expect(page1.getByText('Gepubliceerd als versie 1')).toBeVisible();
 
   // Tab 2 wijzigt en slaat op.

@@ -4,6 +4,13 @@ Dit is een aanvulling op [specs/006 ui.md](../../006-course-publishing/contracts
 [specs/003 ui.md](../../003-central-video-library/contracts/ui.md). Alle teksten zijn in het
 Nederlands en in eenvoudige taal (NFR-03). Kleur is nooit het enige signaal.
 
+> [specs/020 ui.md](../../020-editor-topbar/contracts/ui.md) wijzigt voor cursussen de namen van de keuzes
+> ("Publiek", "Selectief", "Privé"), en geeft de beschikbaarheid een eigen knop in de editor, ook vóór het publiceren.
+>
+> [specs/021 ui.md](../../021-publish-title-menu/contracts/ui.md) haalt de keuze uit de bevestiging bij publiceren en
+> "Beschikbaarheid wijzigen" uit het publicatiemenu. De beschikbaarheid staat alleen nog op de eigen knop, in de topbar
+> en in het titelmenu. "Annuleren" bij de waarschuwing stopt het publiceren.
+
 ## Beschikbaarheid kiezen (`AvailabilityPicker`, `subject="course"`)
 
 Hetzelfde onderdeel als bij video's, met de drie keuzes en per keuze een hulptekst:

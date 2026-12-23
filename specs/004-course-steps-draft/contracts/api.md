@@ -110,6 +110,9 @@ Een cursus die niet bestaat, verwijderd is of van een andere organisatie is, gee
     mag maximaal 255 tekens zijn.", "De feedback mag maximaal 1000 tekens zijn."
 - `413 payload_too_large`: verzoek groter dan 1 MB.
 
+> Sinds spec 021 is er ook `PUT /api/organisation/courses/:id/details`, dat alleen naam en beschrijving opslaat:
+> [specs/021 api.md](../../021-publish-title-menu/contracts/api.md).
+
 ## `DELETE /api/organisation/courses/:id`
 
 - `204`: zacht verwijderd (FR-006).

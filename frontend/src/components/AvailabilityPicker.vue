@@ -1,11 +1,11 @@
 <script>
+import { AVAILABILITY_STATUS } from '../lib/availability'
+
 // Who may see a video (specs/003 contracts/ui.md § Beschikbaarheid kiezen) or a course in the
-// course library (specs/009 contracts/ui.md). Used in the upload dialog, the video window and the
-// publish dialogs. Value: { visibility, accessOrganisationIds }.
+// course library (specs/009 contracts/ui.md). Used in the upload dialog, the video window and
+// the window of a course to choose organisations. Value: { visibility, accessOrganisationIds }.
 
-export const NO_ORGANISATION_MESSAGE = 'Kies minstens één organisatie, of kies ‘Alleen eigen organisatie’.'
-
-/** "Selectief beschikbaar" needs at least one organisation (FR-004). */
+/** 'selective' needs at least one organisation (FR-004). */
 export function isAvailabilityValid(value) {
   return value?.visibility !== 'selective' || (value.accessOrganisationIds ?? []).length > 0
 }
@@ -19,7 +19,9 @@ const props = defineProps({
   organisations: { type: Array, default: () => [] },
   // Unique per picker, so labels and radio groups of several pickers do not mix.
   idPrefix: { type: String, required: true },
-  // 'video' (default), 'course', or 'adminVideo' (the administrator, specs/014): only the hints differ.
+  // Only the organisations of "Selectief", for a value that already is selective (specs/020 FR-016).
+  organisationsOnly: { type: Boolean, default: false },
+  // 'video' (default), 'course', or 'adminVideo' (the administrator, specs/014): the names and hints differ.
   subject: { type: String, default: 'video', validator: (v) => ['video', 'course', 'adminVideo'].includes(v) },
 })
 const emit = defineEmits(['update:modelValue'])
@@ -39,14 +41,20 @@ const HINTS = {
   },
   course: {
     public: 'Alle organisaties zien deze cursus in de cursusbibliotheek.',
-    selective: 'Alleen de organisaties die je kiest.',
-    private: 'Alleen jouw organisatie gebruikt deze cursus. Hij staat niet in de cursusbibliotheek.',
+    selective: 'Jouw eigen organisatie en de organisaties die je kiest. Jouw organisatie houdt altijd toegang.',
+    private: 'Alleen jouw organisatie ziet deze cursus.',
   },
 }
+// The names of a video; a course has the names of its availability button (specs/020 FR-018).
+const VIDEO_LABELS = { public: 'Algemeen beschikbaar', selective: 'Selectief beschikbaar', private: 'Alleen eigen organisatie' }
+const labelOf = (visibility) => (props.subject === 'course' ? AVAILABILITY_STATUS[visibility].label : VIDEO_LABELS[visibility])
+const noOrganisationMessage = computed(() =>
+  props.organisationsOnly ? 'Kies minstens één organisatie.' : `Kies minstens één organisatie, of kies ‘${labelOf('private')}’.`,
+)
 const OPTIONS = computed(() => [
-  { value: 'public', label: 'Algemeen beschikbaar', hint: HINTS[props.subject].public },
-  { value: 'selective', label: 'Selectief beschikbaar', hint: HINTS[props.subject].selective },
-  { value: 'private', label: 'Alleen eigen organisatie', hint: HINTS[props.subject].private },
+  { value: 'public', label: labelOf('public'), hint: HINTS[props.subject].public },
+  { value: 'selective', label: labelOf('selective'), hint: HINTS[props.subject].selective },
+  { value: 'private', label: labelOf('private'), hint: HINTS[props.subject].private },
 ])
 const FILTER_FROM = 10
 
@@ -74,9 +82,10 @@ function toggle(id, on) {
 
 <template>
   <fieldset class="availability" data-test="availability">
-    <legend class="label">Beschikbaarheid</legend>
+    <legend class="label">{{ organisationsOnly ? 'Organisaties' : 'Beschikbaarheid' }}</legend>
+    <p v-if="organisationsOnly" class="muted small hint">{{ noOthers ? 'Er zijn nog geen andere organisaties.' : HINTS[subject].selective }}</p>
     <template v-for="option in OPTIONS" :key="option.value">
-    <label class="option" :class="{ disabled: option.value === 'selective' && noOthers }">
+    <label v-if="!organisationsOnly" class="option" :class="{ disabled: option.value === 'selective' && noOthers }">
       <input
         type="radio"
         :name="`${idPrefix}-visibility`"
@@ -92,8 +101,8 @@ function toggle(id, on) {
       </span>
     </label>
 
-    <!-- The organisations belong to "Selectief beschikbaar", so they are listed right below it. -->
-    <div v-if="option.value === 'selective' && modelValue.visibility === 'selective'" class="organisations">
+    <!-- The organisations belong to this choice, so they are listed right below it. -->
+    <div v-if="option.value === 'selective' && modelValue.visibility === 'selective'" class="organisations" :class="{ alone: organisationsOnly }">
       <input
         v-if="organisations.length > FILTER_FROM"
         v-model="filter"
@@ -113,7 +122,7 @@ function toggle(id, on) {
           {{ organisation.name }}
         </label>
       </div>
-      <p v-if="!isAvailabilityValid(modelValue)" class="problem" role="alert" data-test="no-organisation">{{ NO_ORGANISATION_MESSAGE }}</p>
+      <p v-if="!isAvailabilityValid(modelValue) && !(organisationsOnly && noOthers)" class="problem" role="alert" data-test="no-organisation">{{ noOrganisationMessage }}</p>
     </div>
     </template>
   </fieldset>
@@ -128,6 +137,8 @@ function toggle(id, on) {
 .option input { margin-top: 3px; }
 .option-label { font-size: 0.9rem; }
 .organisations { display: grid; gap: 6px; margin-left: 24px; }
+.organisations.alone { margin-left: 0; }
+.hint { margin: 0 0 4px; }
 .checks { display: grid; gap: 4px; max-height: 160px; overflow-y: auto; }
 .check { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; cursor: pointer; }
 .problem { margin: 0; color: var(--err); font-weight: 500; font-size: 0.85rem; }

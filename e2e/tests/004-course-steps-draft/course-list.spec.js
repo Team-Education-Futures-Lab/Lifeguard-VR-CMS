@@ -59,7 +59,7 @@ test('scenario 3: een nieuwe cursus opent in de editor met het voorbeeld', async
 
   // De editor met het voorbeeld.
   await expect(page).toHaveURL(/\/courses\/\d+$/);
-  await expect(page.getByText('Concept', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-test="publish"]')).toContainText('Niet gepubliceerd');
   const blocks = page.locator('[data-test="block"]');
   await expect(blocks).toHaveCount(3);
   const question = blocks.filter({ hasText: 'Wat doe je?' });
@@ -67,7 +67,7 @@ test('scenario 3: een nieuwe cursus opent in de editor met het voorbeeld', async
   await expect(blocks.filter({ hasText: 'Kies een video' })).toHaveCount(2);
 
   // Terug naar de lijst: de regel van de nieuwe cursus.
-  await page.getByTitle('Terug naar de cursusbibliotheek').click();
+  await page.locator('[data-test="back"]').click();
   await expect(page).toHaveURL(/\/course-library\?tab=mine$/);
   const row = page.locator('li').filter({ hasText: courseName });
   await expect(row).toContainText('2 video’s · 1 vraag'); // met een gekrulde apostrof, zoals in de app
@@ -91,7 +91,7 @@ test('scenario 15: B opent het adres van de cursus van A', async ({ browser }) =
 
 test('scenario 16: een cursus verwijderen', async ({ browser }) => {
   // A. Cursus via createCourse; in /courses de verwijderknop (title "Verwijderen") bij de regel.
-  // alertdialog "Cursus verwijderen?", "Verwijderen": de regel is weg; /courses/<id> geeft "Cursus niet gevonden".
+  // alertdialog "Hele cursus verwijderen?", "Cursus verwijderen": de regel is weg; /courses/<id> geeft "Cursus niet gevonden".
   // Dat deletedAt gevuld is, is B (courseCrud.test.js).
   const org = await t.organisation({ name: uniqueName('E2E-004-SC16') });
   const course = await createCourse(await t.login(org.loginCode), { name: uniqueName('SC16-004 weg') });
@@ -102,8 +102,8 @@ test('scenario 16: een cursus verwijderen', async ({ browser }) => {
   await expect(row).toBeVisible();
   await row.getByTitle('Verwijderen').click();
   const confirm = page.getByRole('alertdialog');
-  await expect(confirm).toContainText('Cursus verwijderen?');
-  await confirm.getByRole('button', { name: 'Verwijderen' }).click();
+  await expect(confirm).toContainText('Hele cursus verwijderen?');
+  await confirm.getByRole('button', { name: 'Cursus verwijderen' }).click();
 
   await expect(confirm).toBeHidden();
   await expect(row).toHaveCount(0);

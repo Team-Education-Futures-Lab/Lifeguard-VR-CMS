@@ -29,7 +29,7 @@ test('scenario 3: "+" onder video A, "Nieuwe vraag"', async ({ browser }) => {
   // A. Het formulier van de nieuwe vraag is open; een pijl van video A naar de vraag; video A heeft geen "Einde"
   // meer, de nieuwe vraag wel (geen antwoord verbonden).
   const { course, page, videoA } = await openExample(browser, '3');
-  await openCourse(page, course.id, { view: 'Canvas + paneel' });
+  await openCourse(page, course.id);
   const node = (id) => page.locator(`.vue-flow__node[data-id="${id}"]`);
   await expect(node(`s${videoA}`).locator('[data-test="end"]')).toHaveCount(1);
 
@@ -50,7 +50,7 @@ test('scenario 4: antwoord A van de nieuwe vraag naar een nieuw video-onderdeel'
   // A+H. Zoals 3, dan op "A" van de nieuwe vraag, "Nieuw video-onderdeel": melding "Antwoord B is nog niet verbonden".
   // Handmatig: de oranje kleur.
   const { course, page, videoA } = await openExample(browser, '4');
-  await openCourse(page, course.id, { view: 'Canvas + paneel' });
+  await openCourse(page, course.id);
   const menu = page.getByRole('menu');
 
   await page.locator(`.vue-flow__node[data-id="s${videoA}"]`).getByTitle(PLUS).click();
@@ -78,7 +78,7 @@ test('scenario 6: antwoord B terug naar video A (lus)', async ({ browser }) => {
   const videoName = uniqueName('SC6-005 video A');
   const page = await openLibraryAs(t, browser, org);
   await uploadVideos(page, [{ file: 'valid-512x256.mp4', name: videoName, visibility: 'private' }]);
-  await openCourse(page, course.id, { view: 'Canvas + paneel' });
+  await openCourse(page, course.id);
   const menu = page.getByRole('menu');
   const nodeA = page.locator(`.vue-flow__node[data-id="s${videoA}"]`);
 
@@ -114,7 +114,7 @@ test('scenario 15: een video-onderdeel kan zichzelf niet als vervolg kiezen', as
   // biedt "Daarna" video A ook niet aan (FR-003). Lege videoblokken heten allebei "Kies een video": met video A erbij
   // zouden het er twee zijn.
   const { course, page, videoA } = await openExample(browser, '15');
-  await openCourse(page, course.id, { view: 'Canvas + paneel' });
+  await openCourse(page, course.id);
   const nodeA = page.locator(`.vue-flow__node[data-id="s${videoA}"]`);
   const menu = page.getByRole('menu');
 
@@ -134,7 +134,7 @@ test('scenario 16: "Nieuwe vraag" op een "+" dat al verbonden is', async ({ brow
   // A. Video A naar video B verbinden; daarna op het "+" van video A, "Nieuwe vraag": de vraag staat ertussen,
   // antwoord A gaat naar video B (het oude vervolg) en "Antwoord B is nog niet verbonden".
   const { course, page, videoA, videoB } = await openExample(browser, '16');
-  await openCourse(page, course.id, { view: 'Canvas + paneel' });
+  await openCourse(page, course.id);
   const nodeA = page.locator(`.vue-flow__node[data-id="s${videoA}"]`);
   const menu = page.getByRole('menu');
 

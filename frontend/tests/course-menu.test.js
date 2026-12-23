@@ -1,88 +1,245 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { nextTick } from 'vue'
-import CourseMenu from '../src/editor/CourseMenu.vue'
-import Icon from '../src/components/Icon.vue'
-import { docs, mountEditor } from './editorHarness'
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { COPY_NOT_SHARED } from '../src/lib/courseReference'
+import { formatPublishedAt } from '../src/lib/publication'
+import { ui } from '../src/lib/ui'
+import { docs } from './editorHarness'
+import { jsonResponse } from './helpers'
+import { mountCourseEditor, publication } from './publishHarness'
 
-// The menu at the name of the course in the editor (specs/018 US4, US5, contracts/ui.md § 1–2):
-// the origin and "Naam en beschrijving…". Deleting is a button in the bar (editor-delete.test.js).
+// The title button and the title menu (specs/021 US2, US3, contracts/ui.md § 3, § 4).
 
-const BASED_ON = { courseId: 40, courseName: 'Redden', ownerName: 'Brandweer Noord' }
-let harness
-afterEach(() => harness?.wrapper.unmount())
+let wrapper
+beforeEach(() => {
+  ui.confirm = null
+  ui.toasts.splice(0)
+})
+afterEach(() => wrapper?.unmount())
 
-function mountMenu(doc = docs.doc(docs.video({ isStart: true }))) {
-  harness = mountEditor(doc, { component: CourseMenu })
-  harness.wrapper.element.ownerDocument.body.appendChild(harness.wrapper.element)
-  return harness.wrapper
+const base = (extra = {}) => ({ ...docs.doc(docs.video({ isStart: true })), ...extra })
+const live = (extra = {}) => base({ status: 'published', publication: publication(3), lastPublishedVersionNumber: 3, ...extra })
+const echo = (doc) => ({ details: (body) => jsonResponse(200, { ...doc, name: body.name, description: body.description }) })
+
+async function mountWith(doc, routes = echo(doc)) {
+  const result = await mountCourseEditor(doc, routes, {}, { attachTo: document.body })
+  wrapper = result.wrapper
+  return { ...result, ...wrapper.vm.$.setupState, sent: (action) => result.calls.filter((c) => c.action === action).map((c) => c.body) }
 }
-const button = (wrapper) => wrapper.get('[data-test="course-menu"]')
-async function open(wrapper) {
-  await button(wrapper).trigger('click')
-  await nextTick()
+const button = () => wrapper.get('[data-test="course-menu"]')
+const panel = () => wrapper.find('[data-test="course-menu-panel"]')
+const nameField = () => wrapper.get('[data-test="settings-name"]')
+const descriptionField = () => wrapper.get('[data-test="settings-description"]')
+const inPanel = (name) => panel().find(`[data-test="${name}"]`)
+const focused = () => document.activeElement.dataset.test
+async function open() {
+  await button().trigger('click')
+  await flushPromises()
 }
-const items = (wrapper) => wrapper.findAll('[role="menuitem"]')
 
-describe('the menu at the name', () => {
-  it('shows the origin icon and the name on the button; opens the menu with origin and one item', async () => {
-    const wrapper = mountMenu()
-    expect(button(wrapper).attributes('aria-haspopup')).toBe('menu')
-    expect(button(wrapper).attributes('aria-expanded')).toBe('false')
-    expect(button(wrapper).text()).toContain('Redding')
-    expect(wrapper.find('[data-test="course-menu-list"]').exists()).toBe(false)
-
-    await open(wrapper)
-    expect(button(wrapper).attributes('aria-expanded')).toBe('true')
-    expect(wrapper.get('[data-test="course-menu-list"]').attributes('role')).toBe('menu')
-    expect(wrapper.get('[data-test="course-menu-origin"]').text()).toBe('Eigen')
-    expect(items(wrapper).map((item) => item.text())).toEqual(['Naam en beschrijving…'])
-    expect(wrapper.find('[data-test="course-menu-delete"]').exists()).toBe(false)
+describe('the title button', () => {
+  it.each([
+    ['private', 'Privé'],
+    ['selective', 'Selectief'],
+    ['public', 'Publiek'],
+  ])('shows the icon of %s, and says so in the tooltip and the name', async (visibility, label) => {
+    await mountWith(base({ availability: { visibility, accessOrganisations: [] } }))
+    expect(button().text()).toBe('Redding')
+    expect(button().find('.availability-badge').attributes('aria-hidden')).toBe('true')
+    expect(button().attributes()).toMatchObject({
+      title: `Redding\nBeschikbaarheid: ${label}`,
+      'aria-label': `Redding, titel en beschrijving aanpassen. Beschikbaarheid: ${label}`,
+      'aria-haspopup': 'dialog',
+      'aria-expanded': 'false',
+    })
+    // The pencil always has its room; it only becomes visible (FR-012).
+    expect(button().find('.pencil svg').exists()).toBe(true)
   })
 
-  it('opens "Naam en beschrijving" and closes', async () => {
-    const wrapper = mountMenu()
-    await open(wrapper)
-    await wrapper.get('[data-test="course-menu-settings"]').trigger('click')
-    expect(harness.ed.showSettings).toBe(true)
-    expect(wrapper.find('[data-test="course-menu-list"]').exists()).toBe(false)
-  })
-
-  it('works with the keyboard: focus on the item, arrows stay on it, Escape back to the button', async () => {
-    const wrapper = mountMenu()
-    await open(wrapper)
-    const [settings] = items(wrapper)
-    expect(document.activeElement).toBe(settings.element)
-    await settings.trigger('keydown', { key: 'ArrowDown' })
-    expect(document.activeElement).toBe(settings.element)
-    await settings.trigger('keydown', { key: 'Escape' })
-    expect(wrapper.find('[data-test="course-menu-list"]').exists()).toBe(false)
-    expect(document.activeElement).toBe(button(wrapper).element)
-  })
-
-  it('closes on a click outside', async () => {
-    const wrapper = mountMenu()
-    await open(wrapper)
-    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
-    await nextTick()
-    expect(wrapper.find('[data-test="course-menu-list"]').exists()).toBe(false)
+  it('shows the text of the field, or the last saved title when it is empty', async () => {
+    await mountWith(base())
+    await open()
+    await nameField().setValue('Nieuwe titel')
+    expect(button().text()).toBe('Nieuwe titel')
+    await nameField().setValue(' ')
+    expect(button().text()).toBe('Redding')
   })
 })
 
-describe('the origin in the bar (specs/018 US5)', () => {
-  it('shows the building with "Eigen" for an own course', () => {
-    const wrapper = mountMenu()
-    const origin = wrapper.get('[data-test="editor-origin"]')
-    expect(origin.attributes('title')).toBe('Eigen')
-    expect(origin.attributes('aria-label')).toBe('Eigen')
-    expect(origin.findComponent(Icon).props('name')).toBe('building')
+describe('the fields', () => {
+  it('can be changed straight away, with the focus on the title', async () => {
+    const { course } = await mountWith(base())
+    await open()
+    expect(panel().attributes()).toMatchObject({ role: 'dialog', 'aria-label': 'Cursusgegevens' })
+    expect(panel().attributes('aria-modal')).toBeUndefined()
+    expect(focused()).toBe('settings-name')
+    expect(nameField().element.value).toBe('Redding')
+    expect(inPanel('settings-name-counter').text()).toBe('248 tekens over')
+    expect(descriptionField().attributes()).toMatchObject({ rows: '6', placeholder: 'Voor wie is deze cursus, welk niveau en hoe lang duurt hij?' })
+    await descriptionField().setValue('Voor beginners')
+    expect(course.description).toBe('Voor beginners')
+    expect(wrapper.text()).not.toContain('Naam en beschrijving…')
   })
 
-  it('shows the copy icon with "Gebaseerd op …" for an own copy, also at the top of the menu', async () => {
-    const wrapper = mountMenu({ ...docs.doc(docs.video({ isStart: true })), basedOn: BASED_ON })
-    const origin = wrapper.get('[data-test="editor-origin"]')
-    expect(origin.attributes('title')).toBe('Gebaseerd op Redden van Brandweer Noord')
-    expect(origin.findComponent(Icon).props('name')).toBe('copy')
-    await open(wrapper)
-    expect(wrapper.get('[data-test="course-menu-origin"]').text()).toBe('Gebaseerd op Redden van Brandweer Noord')
+  it.each([
+    ['settings-name', 'name', 'Vul een titel in.', 'Redding'],
+    ['settings-description', 'description', 'Vul een beschrijving in.', 'Diep bad'],
+  ])('%s: an empty field says so and gets its text back when the menu closes', async (test, key, message, saved) => {
+    const { course, sent } = await mountWith(base())
+    await open()
+    const field = wrapper.get(`[data-test="${test}"]`)
+    await field.setValue('  ')
+    const error = inPanel('settings-error')
+    expect(error.text()).toBe(message)
+    expect(field.attributes('aria-describedby').split(' ')).toContain(error.attributes('id'))
+    expect(field.attributes('aria-invalid')).toBe('true')
+    await panel().trigger('keydown', { key: 'Escape' })
+    await flushPromises()
+    expect(course[key]).toBe(saved)
+    expect(sent('details')).toEqual([])
+  })
+
+  it('says how saving goes, on one place', async () => {
+    let answer
+    const doc = base()
+    const { ed } = await mountWith(doc, { details: () => new Promise((resolve) => (answer = resolve)) })
+    await open()
+    const state = () => inPanel('details-state')
+    expect(state().attributes('role')).toBe('status')
+    expect(state().text()).toBe('')
+    await nameField().setValue('Nieuw')
+    await nameField().trigger('focusout')
+    await flushPromises()
+    expect(state().text()).toBe('Opslaan…')
+    answer(jsonResponse(200, { ...doc, name: 'Nieuw' }))
+    await flushPromises()
+    expect(state().text()).toBe('Opgeslagen')
+    expect(wrapper.get('[data-test="saved-flash"]').text()).toBe('')
+
+    await nameField().setValue('Nieuwer')
+    expect(state().text()).toBe('')
+    await nameField().trigger('focusout')
+    await flushPromises()
+    answer(jsonResponse(500, {}))
+    await flushPromises()
+    expect(state().text()).toBe('Niet opgeslagen. Probeer het opnieuw.')
+    expect(ui.toasts).toEqual([])
+    expect(ed.canSave).toBe(true)
+  })
+
+  it('opens with the message at the field when the server refuses the title', async () => {
+    const { course } = await mountWith(base(), {
+      PUT: () => jsonResponse(400, { error: { code: 'validation_failed', message: 'Controleer', fields: { name: 'De naam mag maximaal 255 tekens lang zijn.' } } }),
+    })
+    course.nodes[0].x = 99
+    await flushPromises()
+    await wrapper.get('[data-test="save"]').trigger('click')
+    await flushPromises()
+    expect(inPanel('settings-error').text()).toBe('De naam mag maximaal 255 tekens lang zijn.')
+  })
+})
+
+describe('closing', () => {
+  it('Escape closes, saves at once and gives the focus back; the message is under "Opslaan" (R9)', async () => {
+    const { sent } = await mountWith(base())
+    await open()
+    await nameField().setValue('Nieuwe titel')
+    await nameField().trigger('keydown', { key: 'Escape' })
+    await flushPromises()
+    expect(panel().exists()).toBe(false)
+    expect(focused()).toBe('course-menu')
+    expect(sent('details').map((b) => b.name)).toEqual(['Nieuwe titel'])
+    expect(wrapper.get('[data-test="saved-flash"]').text()).toBe('Opgeslagen')
+  })
+
+  it('closes on a click outside, a second click and when the focus leaves', async () => {
+    await mountWith(base())
+    await open()
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    await flushPromises()
+    expect(panel().exists()).toBe(false)
+    await open()
+    await open()
+    expect(panel().exists()).toBe(false)
+    await open()
+    wrapper.get('[data-test="save"]').element.removeAttribute('disabled')
+    wrapper.get('[data-test="save"]').element.focus()
+    await flushPromises()
+    expect(panel().exists()).toBe(false)
+  })
+
+  it('Escape first closes open availability options', async () => {
+    await mountWith(base())
+    await open()
+    await inPanel('availability-button').trigger('click')
+    await flushPromises()
+    await inPanel('availability-menu').trigger('keydown', { key: 'Escape' })
+    expect(inPanel('availability-menu').exists()).toBe(false)
+    expect(panel().exists()).toBe(true)
+  })
+})
+
+describe('everything else about the course (US3)', () => {
+  const buttons = () => wrapper.findAll('[data-test="availability-button"]').map((b) => b.text())
+
+  it('has the same availability as the bar, wherever it is chosen', async () => {
+    const doc = base()
+    const { sent } = await mountWith(doc, {
+      availability: (body) => jsonResponse(200, { ...doc, availability: { visibility: body.visibility, accessOrganisations: [] } }),
+    })
+    await open()
+    await inPanel('availability-button').trigger('click')
+    expect(panel().findAll('[role="menuitemradio"]').map((i) => i.text())).toEqual(['Privé', 'Selectief', 'Publiek'])
+    await inPanel('pick-public').trigger('click')
+    await flushPromises()
+    expect(sent('availability')).toHaveLength(1)
+    expect(panel().exists()).toBe(true)
+    expect(buttons()).toEqual(['Publiek', 'Publiek'])
+    expect(button().attributes('title')).toContain('Beschikbaarheid: Publiek')
+  })
+
+  it('closes for a question, and then gives the focus to the title button; "Annuleren" changes nothing', async () => {
+    await mountWith(live({ availability: { visibility: 'public', accessOrganisations: [] } }))
+    await open()
+    await inPanel('availability-button').trigger('click')
+    await inPanel('pick-private').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-test="restrict-question"]').exists()).toBe(true)
+    expect(panel().exists()).toBe(false)
+    await wrapper.get('[data-test="restrict-cancel"]').trigger('click')
+    await flushPromises()
+    expect(focused()).toBe('course-menu')
+    expect(buttons()).toEqual(['Publiek'])
+    expect(button().attributes('title')).toContain('Beschikbaarheid: Publiek')
+  })
+
+  it('shows the version on the headsets with date and time, or "Niet gepubliceerd"', async () => {
+    await mountWith(live())
+    await open()
+    expect(inPanel('course-version').text()).toBe(`Versie 3 · ${formatPublishedAt(publication().publishedAt)}`)
+    wrapper.unmount()
+    await mountWith(base())
+    await open()
+    expect(inPanel('course-version').text()).toBe('Niet gepubliceerd')
+    expect(inPanel('course-menu-origin').exists()).toBe(false)
+  })
+
+  it('says where an own copy comes from, and keeps it "Privé"', async () => {
+    await mountWith(base({ basedOn: { courseName: 'Redden', ownerName: 'Brandweer Noord' } }))
+    expect(button().attributes('title')).toBe('Redding\nBeschikbaarheid: Privé')
+    await open()
+    expect(inPanel('course-menu-origin').text()).toBe('Gebaseerd op Redden van Brandweer Noord')
+    expect(inPanel('availability-button').attributes()).toMatchObject({ 'aria-disabled': 'true', title: COPY_NOT_SHARED })
+  })
+
+  it('closes for the question of "Cursus verwijderen", and gives the focus back after "Annuleren"', async () => {
+    await mountWith(live())
+    await open()
+    await inPanel('delete-course').trigger('click')
+    await flushPromises()
+    expect(panel().exists()).toBe(false)
+    expect(ui.confirm.title).toBe('Hele cursus verwijderen?')
+    ui.confirm.resolve(false)
+    await flushPromises()
+    expect(focused()).toBe('course-menu')
   })
 })

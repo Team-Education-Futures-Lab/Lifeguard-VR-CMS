@@ -27,7 +27,7 @@ async function openRoute(browser, tag, steps) {
   let course = await createCourse(api, { name: uniqueName(`SC${tag}-005 cursus`) });
   if (steps) course = await saveCourse(api, course, steps);
   const page = await t.pageAs(browser, org.loginCode);
-  await openCourse(page, course.id, { view: 'Canvas + paneel' });
+  await openCourse(page, course.id);
   return { course, page, api };
 }
 
@@ -131,7 +131,7 @@ test('scenario 12: een melding in "nog te doen" aanklikken', async ({ browser })
   const panel = page.getByRole('complementary');
   await expect(panel).toHaveCount(0);
 
-  await page.getByRole('button', { name: '2 nog te doen' }).click();
+  await page.getByRole('button', { name: '2 punten nog te doen' }).click();
   await page.getByRole('button', { name: /^Kies een video/ }).first().click();
 
   await expect(panel.getByRole('heading', { name: 'Video-onderdeel' })).toBeVisible();
@@ -146,12 +146,12 @@ test('scenario 20: de groepen in "n nog te doen"', async ({ browser }) => {
     video('v1', null, { positionY: 260 }),
     video('v2', null, { positionX: 300, positionY: 260 }),
   ]);
-  // Alleen de groepskoppen: sinds spec 018 begint ook de knop "Cursus verwijderen" met "Cursus".
+  // Alleen de groepskoppen, niet andere knoppen die met "Cursus" beginnen.
   const header = (name) =>
     page.locator('[data-test="group-head"]').and(page.getByRole('button', { name: new RegExp(`^${name}`) }));
   const videoRows = page.getByRole('button', { name: /^Kies een video/ });
 
-  await page.getByRole('button', { name: '4 nog te doen' }).click();
+  await page.getByRole('button', { name: '4 punten nog te doen' }).click();
   await expect(header('Cursus')).toBeVisible();
   await expect(header('Antwoorden zonder vervolg')).toContainText('1');
   await expect(header('Video-onderdelen zonder video')).toContainText('2');
@@ -182,8 +182,8 @@ test('scenario 20: de groepen in "n nog te doen"', async ({ browser }) => {
     video('v2', null, { positionX: 300, positionY: 260 }),
     video('v3', null, { positionX: 600, positionY: 260 }),
   ]);
-  await openCourse(page, other.id, { view: 'Canvas + paneel' });
-  await page.getByRole('button', { name: '6 nog te doen' }).click();
+  await openCourse(page, other.id);
+  await page.getByRole('button', { name: '6 punten nog te doen' }).click();
   for (const name of ['Cursus', 'Antwoorden zonder vervolg', 'Video-onderdelen zonder video']) {
     await expect(header(name)).toHaveAttribute('aria-expanded', 'false');
   }

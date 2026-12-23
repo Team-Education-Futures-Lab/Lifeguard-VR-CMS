@@ -1,8 +1,9 @@
 <script setup>
-// The confirmation before "Onpubliceren" (specs/006 FR-015, contracts/ui.md), in plain language.
+// The confirmation before "Van bril halen" (specs/006 FR-015, specs/021 contracts/ui.md § 2).
 // When the live version has a video that is no longer available, it says that publishing again
 // needs another video (FR-012, constitution V).
-import { onMounted, onBeforeUnmount } from 'vue'
+import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { useDialogFocus } from '../lib/dialogFocus'
 import { receiversSentence } from '../lib/courseReference'
 
 defineProps({
@@ -13,6 +14,8 @@ defineProps({
   shared: { type: Boolean, default: false },
 })
 const emit = defineEmits(['confirm', 'cancel'])
+const root = ref(null)
+useDialogFocus(root)
 
 const onKey = (e) => e.key === 'Escape' && emit('cancel')
 onMounted(() => window.addEventListener('keydown', onKey))
@@ -22,8 +25,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 <template>
   <Teleport to="body">
     <div class="backdrop unpublish-backdrop" @mousedown.self="emit('cancel')">
-      <div class="modal" role="alertdialog" aria-modal="true" aria-label="Cursus onpubliceren?" data-test="unpublish-dialog" style="width: min(460px, 100%)">
-        <div class="modal-head"><h2>Cursus onpubliceren?</h2></div>
+      <div ref="root" class="modal" role="alertdialog" aria-modal="true" aria-label="Cursus van de bril halen?" data-test="unpublish-dialog" style="width: min(460px, 100%)">
+        <div class="modal-head"><h2>Cursus van de bril halen?</h2></div>
         <div class="modal-body">
           <p>
             De cursus is daarna niet meer te downloaden op de VR-brillen. Brillen die hem al hebben, kunnen hem blijven
@@ -36,8 +39,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </p>
         </div>
         <div class="modal-foot">
-          <button class="btn btn-ghost" data-test="unpublish-cancel" @click="emit('cancel')">Annuleren</button>
-          <button class="btn btn-danger-solid" data-test="unpublish-confirm" @click="emit('confirm')">Onpubliceren</button>
+          <button class="btn btn-ghost" data-test="unpublish-cancel" data-autofocus @click="emit('cancel')">Annuleren</button>
+          <button class="btn btn-danger-solid" data-test="unpublish-confirm" @click="emit('confirm')">Van bril halen</button>
         </div>
       </div>
     </div>

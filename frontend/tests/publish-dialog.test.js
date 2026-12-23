@@ -5,7 +5,7 @@ import { docs } from './editorHarness'
 import { jsonResponse } from './helpers'
 import { choose, mountCourseEditor, publication } from './publishHarness'
 
-// "Publiceren" in the editor (specs/006 US1, US2, FR-003, FR-007, contracts/ui.md, verbeterronde V1, V4).
+// "Publiceren" and "Bijwerken" in the editor (specs/006 US1, US2, FR-007, specs/021 US1, research R4).
 
 beforeEach(() => ui.toasts.splice(0))
 
@@ -20,20 +20,101 @@ describe('the confirmation (FR-003)', () => {
     const { wrapper, calls } = await mountCourseEditor(complete())
     await choose(wrapper, 'publish')
     expect(dialog(wrapper).attributes('data-mode')).toBe('confirm')
-    expect(dialog(wrapper).text()).toContain('Publiceren?')
-    expect(dialog(wrapper).text()).toContain('De cursus wordt beschikbaar voor de VR-brillen van jullie organisatie.')
+    expect(dialog(wrapper).text()).toContain('Cursus publiceren?')
+    expect(dialog(wrapper).text()).toContain('De cursus komt op de VR-brillen van jullie organisatie.')
     expect(wrapper.get('[data-test="publish-confirm"]').text()).toBe('Publiceren')
     await wrapper.get('[data-test="publish-cancel"]').trigger('click')
     expect(dialog(wrapper).exists()).toBe(false)
     expect(calls.filter((c) => c.action === 'publish')).toEqual([])
   })
 
-  it('speaks of publishing changes when the course is live', async () => {
-    const { wrapper } = await mountCourseEditor(withStatus(complete(), 'published_changed', 3))
+  it.each([
+    ['private', 'Andere organisaties zien deze cursus niet.'],
+    ['selective', 'De gekozen organisaties zien hem ook in de cursusbibliotheek.'],
+    ['public', 'Alle organisaties zien hem ook in de cursusbibliotheek.'],
+  ])('says who else sees it with %s, without a choice', async (visibility, text) => {
+    const { wrapper } = await mountCourseEditor({ ...complete(), availability: { visibility, accessOrganisations: [] } })
     await choose(wrapper, 'publish')
-    expect(dialog(wrapper).text()).toContain('Wijzigingen publiceren?')
-    expect(dialog(wrapper).text()).toContain('Ze vervangen wat daar nu staat (versie 3).')
-    expect(wrapper.get('[data-test="publish-confirm"]').text()).toBe('Wijzigingen publiceren')
+    expect(dialog(wrapper).get('[data-test="library-note"]').text()).toBe(text)
+    expect(dialog(wrapper).find('input').exists()).toBe(false)
+  })
+
+  it('is not asked for "Bijwerken" (clarification 1)', async () => {
+    const next = withStatus({ ...complete(), draftVersionNumber: 2 }, 'published', 4)
+    const { wrapper, calls } = await mountCourseEditor(withStatus(complete(), 'published_changed', 3), { publish: () => jsonResponse(200, next) })
+    await choose(wrapper, 'publish')
+    expect(dialog(wrapper).exists()).toBe(false)
+    expect(calls.filter((c) => c.action === 'publish')).toHaveLength(1)
+    expect(wrapper.emitted('published')).toEqual([[next, 'Bijgewerkt naar versie 4']])
+  })
+})
+
+describe('saving first (specs/021 FR-004)', () => {
+  const actions = (calls) => calls.map((c) => c.action).filter((a) => ['PUT', 'details', 'publish'].includes(a))
+
+  it('saves blocks and a title that was just typed, and then publishes without an availability', async () => {
+    const doc = withStatus(complete(), 'published')
+    const { wrapper, calls } = await mountCourseEditor(doc, {
+      PUT: (body) => jsonResponse(200, { ...doc, name: body.name, status: 'published_changed' }),
+      publish: () => jsonResponse(200, { ...doc, draftVersionNumber: 2, publication: publication(2) }),
+    })
+    const { course } = wrapper.vm.$.setupState
+    course.nodes[0].x = 99
+    course.name = 'Net getypt'
+    await flushPromises()
+    await choose(wrapper, 'publish')
+    expect(actions(calls)).toEqual(['PUT', 'publish'])
+    expect(calls.find((c) => c.action === 'PUT').body.name).toBe('Net getypt')
+    expect(calls.find((c) => c.action === 'publish').body ?? {}).toEqual({})
+  })
+
+  it('sends nothing to the headsets when saving fails', async () => {
+    const { wrapper, calls } = await mountCourseEditor(withStatus(complete(), 'published'), { PUT: () => jsonResponse(500, {}) })
+    wrapper.vm.$.setupState.course.nodes[0].x = 99
+    await flushPromises()
+    await choose(wrapper, 'publish')
+    expect(actions(calls)).toEqual(['PUT'])
+    expect(ui.toasts.map((t) => t.message)).toContain('De cursus is niet opgeslagen. Probeer het opnieuw.')
+  })
+
+  it('saves also when messages keep the course from being published', async () => {
+    const doc = docs.doc(docs.video({ isStart: true, videoId: null, video: null }))
+    const { wrapper, calls } = await mountCourseEditor(doc, { PUT: () => jsonResponse(200, doc) })
+    wrapper.vm.$.setupState.course.nodes[0].x = 99
+    await flushPromises()
+    await choose(wrapper, 'publish')
+    expect(actions(calls)).toEqual(['PUT'])
+    expect(dialog(wrapper).attributes('data-mode')).toBe('issues')
+  })
+
+  it('says "Alles is al bijgewerkt" when there turns out to be nothing new', async () => {
+    const doc = withStatus(complete(), 'published')
+    const { wrapper, calls } = await mountCourseEditor(doc, { PUT: () => jsonResponse(200, doc) })
+    wrapper.vm.$.setupState.course.nodes[0].x = 0.4
+    await flushPromises()
+    await choose(wrapper, 'publish')
+    expect(actions(calls)).toEqual(['PUT'])
+    expect(wrapper.get('[data-test="saved-flash"]').text()).toBe('Alles is al bijgewerkt')
+  })
+
+  it('holds the canvas and the buttons while it is busy, so nothing gets lost (R4)', async () => {
+    const doc = withStatus(complete(), 'published')
+    let answer
+    const { wrapper } = await mountCourseEditor(doc, { PUT: () => new Promise((resolve) => (answer = () => resolve(jsonResponse(200, doc)))) })
+    const { course } = wrapper.vm.$.setupState
+    course.nodes[0].x = 99
+    await flushPromises()
+    await choose(wrapper, 'publish')
+    expect(wrapper.get('.stage').attributes('inert')).toBeDefined()
+    expect(wrapper.get('[data-test="publish"]').text()).toContain('Bezig…')
+    for (const name of ['course-menu', 'publish', 'publish-menu', 'availability-button', 'save']) {
+      expect(wrapper.get(`[data-test="${name}"]`).attributes('disabled'), name).toBeDefined()
+    }
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))
+    expect(course.nodes[0].x).toBe(99)
+    answer()
+    await flushPromises()
+    expect(wrapper.get('.stage').attributes('inert')).toBeUndefined()
   })
 })
 
@@ -45,14 +126,14 @@ describe('after publishing', () => {
     await wrapper.get('[data-test="publish-confirm"]').trigger('click')
     await flushPromises()
     expect(wrapper.emitted('published')).toEqual([[next, 'Gepubliceerd als versie 1']])
-    // Publishing never saves: it works on the saved draft (verbeterronde V4).
+    // Nothing unsaved, so nothing to save first.
     expect(calls.map((c) => c.action).filter((a) => a !== 'GET' && a !== 'organisations')).toEqual(['publish'])
   })
 
   it('shows the message it was given right away (after the view loaded the new draft)', async () => {
     const { wrapper } = await mountCourseEditor(withStatus(complete(), 'published'), {}, { notice: 'Gepubliceerd als versie 1' })
     expect(wrapper.get('[data-test="saved-flash"]').text()).toBe('Gepubliceerd als versie 1')
-    expect(wrapper.get('[data-test="publication-status"]').attributes('data-status')).toBe('published')
+    expect(wrapper.get('[data-test="publish-control"]').attributes('data-state')).toBe('current')
   })
 
   it('shows an error and changes nothing when the request fails', async () => {
@@ -64,6 +145,12 @@ describe('after publishing', () => {
     await flushPromises()
     expect(ui.toasts.map((t) => t.message)).toContain('Publiceren is niet gelukt. Probeer het opnieuw.')
     expect(wrapper.emitted('published')).toBeUndefined()
+  })
+
+  it('has its own message when updating fails', async () => {
+    const { wrapper } = await mountCourseEditor(withStatus(complete(), 'published_changed'), { publish: () => jsonResponse(500, {}) })
+    await choose(wrapper, 'publish')
+    expect(ui.toasts.map((t) => t.message)).toContain('Bijwerken is niet gelukt. Probeer het opnieuw.')
   })
 })
 
@@ -113,12 +200,6 @@ describe('"Nog niet klaar om te publiceren" (US2, FR-007, verbeterronde V1)', ()
 describe('an own copy of a taken-over course (specs/011 FR-012, FR-013)', () => {
   const copy = () => ({ ...complete(), basedOn: { courseName: 'Redden', ownerName: 'Brandweer Noord' } })
 
-  it('shows "Gebaseerd op" as the tooltip of the copy icon in the header (specs/018 FR-021)', async () => {
-    const { wrapper } = await mountCourseEditor(copy())
-    expect(wrapper.get('[data-test="editor-origin"]').attributes('title')).toBe('Gebaseerd op Redden van Brandweer Noord')
-    expect(wrapper.find('[data-test="editor-based-on"]').exists()).toBe(false)
-  })
-
   it('has no availability choice and sends none', async () => {
     const { wrapper, calls } = await mountCourseEditor(copy(), { publish: () => jsonResponse(200, { ...copy(), status: 'published', publication: publication(1), lastPublishedVersionNumber: 1 }) })
     await choose(wrapper, 'publish')
@@ -129,19 +210,5 @@ describe('an own copy of a taken-over course (specs/011 FR-012, FR-013)', () => 
     await flushPromises()
     const [sent] = calls.filter((c) => c.action === 'publish')
     expect(sent.body?.visibility).toBeUndefined()
-  })
-
-  it('has no "Beschikbaarheid wijzigen" in the menu when live', async () => {
-    const { wrapper } = await mountCourseEditor(withStatus(copy(), 'published', 1))
-    await wrapper.get('[data-test="publish-menu"]').trigger('click')
-    expect(wrapper.find('[data-test="change-availability"]').exists()).toBe(false)
-    expect(wrapper.find('[data-test="unpublish"]').exists()).toBe(true)
-  })
-
-  it('a normal course keeps the choice and the header says "Eigen"', async () => {
-    const { wrapper } = await mountCourseEditor(withStatus(complete(), 'published', 1))
-    expect(wrapper.get('[data-test="editor-origin"]').attributes('title')).toBe('Eigen')
-    await wrapper.get('[data-test="publish-menu"]').trigger('click')
-    expect(wrapper.find('[data-test="change-availability"]').exists()).toBe(true)
   })
 })

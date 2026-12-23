@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
-import { createCompleteCourse, createCourse, draftSteps, openCourse, publishCourse, saveCourse } from '../../helpers/course.js';
+import {
+  createCompleteCourse, createCourse, draftSteps, expectCourseVersion, expectPublishState, openCourse, publishCourse, saveCourse,
+} from '../../helpers/course.js';
 
 // SC-007: de status van elke cursus in het overzicht, in elke toestand (tasks.md T054).
 // Bron: docs/e2e plans/e2e-plan-spec-006.md.
@@ -14,7 +16,8 @@ const versionLine = (n) => new RegExp(`Versie ${n} · \\d{1,2} \\S+ \\d{4} om \\
 test('SC-007: de status in het overzicht in elke toestand', async ({ browser }) => {
   // A. Zes cursussen via de API: nooit gepubliceerd, gepubliceerd, gewijzigd na publiceren, alleen canvas verschoven,
   // onpubliceerd, opnieuw gepubliceerd. In /courses per regel [data-test="publication-status"] met de juiste
-  // data-status, de tekst uit contracts/ui.md en waar van toepassing versie en datum. In de editor dezelfde status.
+  // data-status, de tekst uit contracts/ui.md en waar van toepassing versie en datum. In de editor de
+  // publiceerknop in dezelfde toestand, met de versie in het titelmenu (spec 021).
   test.setTimeout(120_000);
   const { api, page, course: neverPublished } = await createCompleteCourse(t, browser, '007');
   const videoIds = neverPublished.steps.filter((s) => s.stepType === 'video').map((s) => s.videoId);
@@ -69,9 +72,11 @@ test('SC-007: de status in het overzicht in elke toestand', async ({ browser }) 
     await check(page.locator('li').filter({ hasText: e.course.name }).locator('[data-test="publication-status"]'), e);
   }
 
-  // Dezelfde status in de editor.
+  // Dezelfde toestand in de editor.
+  const STATES = { draft: 'off', published: 'current', published_changed: 'outdated' };
   for (const e of expected) {
-    await openCourse(page, e.course.id, { view: 'Canvas + paneel' });
-    await check(page.locator('[data-test="publication-status"]'), e);
+    await openCourse(page, e.course.id);
+    await expectPublishState(page, STATES[e.status]);
+    await expectCourseVersion(page, e.status === 'draft' ? 'Niet gepubliceerd' : versionLine(1));
   }
 });

@@ -39,9 +39,9 @@ async function setupUnavailableVideo(browser, { deleteVideo = false } = {}) {
   // A kiest de video van B in het eerste videoblok en slaat op.
   const course = await createCourse(await t.login(orgA.loginCode), { name: uniqueName('SC14-004 cursus') });
   await openCourse(page, course.id);
-  const dialog = await openStep(page, 'Kies een video');
-  await dialog.locator('[data-test="video-option"]').filter({ hasText: videoName }).click();
-  await dialog.getByRole('button', { name: 'Klaar' }).click();
+  const panel = await openStep(page, 'Kies een video');
+  await panel.locator('[data-test="video-option"]').filter({ hasText: videoName }).click();
+  await panel.getByRole('button', { name: 'Sluiten' }).click();
   await page.locator('[data-test="save"]').click();
   await expect(page.locator('[data-test="save"]')).toHaveText('Opgeslagen');
 
@@ -72,8 +72,8 @@ async function expectStillInCourseOnly(page, { course, videoName, ownVideoName }
   await expect(block).toHaveCount(1);
   await expect(block).toContainText(/\d+:\d{2}/); // de duur
 
-  const dialog = await openStep(page, 'Kies een video');
-  const option = (name) => dialog.locator('[data-test="video-option"]').filter({ hasText: name });
+  const panel = await openStep(page, 'Kies een video');
+  const option = (name) => panel.locator('[data-test="video-option"]').filter({ hasText: name });
   await expect(option(ownVideoName)).toBeVisible();
   await expect(option(videoName)).toHaveCount(0);
 
@@ -94,7 +94,7 @@ test('scenario 14: A ziet een video die onbeschikbaar is geworden nog in de curs
 
   // Opslaan lukt (een wijziging nodig, anders staat de knop al op "Opgeslagen"); de video blijft staan.
   await page.getByRole('button', { name: 'Vraag', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Klaar' }).click(); // een nieuw onderdeel opent meteen zijn venster
+  await page.locator('aside.panel').getByRole('button', { name: 'Sluiten' }).click(); // een nieuw onderdeel opent meteen zijn paneel
   await page.locator('[data-test="save"]').click();
   await expect(page.locator('[data-test="save"]')).toHaveText('Opgeslagen');
   await page.reload();
@@ -107,8 +107,8 @@ test('scenario 14a: het onderdeel verwijderen geeft een waarschuwing', async ({ 
   const { page, videoName } = await setupUnavailableVideo(browser);
   const blocks = page.locator('[data-test="block"]');
 
-  const dialog = await openStep(page, videoName);
-  await dialog.locator('[data-test="remove-step"]').click();
+  const panel = await openStep(page, videoName);
+  await panel.locator('[data-test="remove-step"]').click();
   const warning = page.getByRole('alertdialog');
   await expect(warning).toContainText('Video niet meer beschikbaar');
   await warning.getByRole('button', { name: 'Annuleren' }).click();
@@ -126,27 +126,27 @@ test('scenario 14b: "Wijzig" en "Video weghalen" geven een waarschuwing', async 
   const warning = page.getByRole('alertdialog');
 
   // Wijzig: de kiezer opent zonder waarschuwing; een andere video kiezen geeft de waarschuwing. Annuleren.
-  const dialog = await openStep(page, videoName);
-  await dialog.getByRole('button', { name: 'Wijzig', exact: true }).click();
+  const panel = await openStep(page, videoName);
+  await panel.getByRole('button', { name: 'Wijzig', exact: true }).click();
   await expect(warning).toHaveCount(0);
-  await dialog.locator('[data-test="video-option"]').filter({ hasText: ownVideoName }).click();
+  await panel.locator('[data-test="video-option"]').filter({ hasText: ownVideoName }).click();
   await expect(warning).toContainText('Video niet meer beschikbaar');
   await warning.getByRole('button', { name: 'Annuleren' }).click();
   await expect(warning).toBeHidden();
-  await expect(dialog).toContainText(videoName);
+  await expect(panel).toContainText(videoName);
 
   // Video weghalen: dezelfde waarschuwing. Annuleren: de video blijft.
-  await dialog.locator('[data-test="remove-video"]').click();
+  await panel.locator('[data-test="remove-video"]').click();
   await expect(warning).toContainText('Video niet meer beschikbaar');
   await warning.getByRole('button', { name: 'Annuleren' }).click();
   await expect(warning).toBeHidden();
-  await expect(dialog).toContainText(videoName);
+  await expect(panel).toContainText(videoName);
 
   // Video weghalen met Doorgaan: het onderdeel blijft, zonder video.
-  await dialog.locator('[data-test="remove-video"]').click();
+  await panel.locator('[data-test="remove-video"]').click();
   await warning.getByRole('button', { name: 'Doorgaan' }).click();
-  await expect(dialog).not.toContainText(videoName);
-  await dialog.getByRole('button', { name: 'Klaar' }).click();
+  await expect(panel).not.toContainText(videoName);
+  await panel.getByRole('button', { name: 'Sluiten' }).click();
   const blocks = page.locator('[data-test="block"]');
   await expect(blocks).toHaveCount(3);
   await expect(blocks.filter({ hasText: videoName })).toHaveCount(0);
@@ -160,8 +160,8 @@ test('scenario 14c: na verwijderen met Doorgaan zet Ctrl+Z het onderdeel met vid
   const blocks = page.locator('[data-test="block"]');
   const save = page.locator('[data-test="save"]');
 
-  const dialog = await openStep(page, videoName);
-  await dialog.locator('[data-test="remove-step"]').click();
+  const panel = await openStep(page, videoName);
+  await panel.locator('[data-test="remove-step"]').click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Doorgaan' }).click();
   await expect(blocks).toHaveCount(2);
 
@@ -172,7 +172,7 @@ test('scenario 14c: na verwijderen met Doorgaan zet Ctrl+Z het onderdeel met vid
   // Opslaan lukt. De knop kan al op "Opgeslagen" staan (niets gewijzigd ten opzichte van de opslag); voeg iets
   // toe zodat er echt een opslag is, en controleer na herladen dat de video er nog staat.
   await page.getByRole('button', { name: 'Vraag', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Klaar' }).click(); // een nieuw onderdeel opent meteen zijn venster
+  await page.locator('aside.panel').getByRole('button', { name: 'Sluiten' }).click(); // een nieuw onderdeel opent meteen zijn paneel
   await save.click();
   await expect(save).toHaveText('Opgeslagen');
   await page.reload();
@@ -188,8 +188,8 @@ test('scenario 14d: na opslaan komt het onderdeel terug zonder video', async ({ 
   const blocks = page.locator('[data-test="block"]');
   const save = page.locator('[data-test="save"]');
 
-  const dialog = await openStep(page, videoName);
-  await dialog.locator('[data-test="remove-step"]').click();
+  const panel = await openStep(page, videoName);
+  await panel.locator('[data-test="remove-step"]').click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Doorgaan' }).click();
   await expect(blocks).toHaveCount(2);
   await save.click();
@@ -223,12 +223,12 @@ test('scenario 14e: na een andere video kiezen, opslaan, Ctrl+Z en Ctrl+Y', asyn
     block.locator('xpath=ancestor::*[contains(@class, "vue-flow__node")][1]').evaluate((el) => el.style.transform);
   const before = await canvasPosition(blocks.filter({ hasText: videoName }));
 
-  const dialog = await openStep(page, videoName);
-  await dialog.getByRole('button', { name: 'Wijzig', exact: true }).click();
-  await dialog.locator('[data-test="video-option"]').filter({ hasText: ownVideoName }).click();
+  const panel = await openStep(page, videoName);
+  await panel.getByRole('button', { name: 'Wijzig', exact: true }).click();
+  await panel.locator('[data-test="video-option"]').filter({ hasText: ownVideoName }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Doorgaan' }).click();
-  await expect(dialog).toContainText(ownVideoName);
-  await dialog.getByRole('button', { name: 'Klaar' }).click();
+  await expect(panel).toContainText(ownVideoName);
+  await panel.getByRole('button', { name: 'Sluiten' }).click();
   await save.click();
   await expect(save).toHaveText('Opgeslagen');
 

@@ -1,13 +1,18 @@
 <script setup>
-// "Beschikbaarheid wijzigen" of a live course (specs/009 FR-006, FR-007, contracts/ui.md
+// Changing the availability of a course (specs/009 FR-006, FR-007, contracts/ui.md
 // § Beschikbaarheid wijzigen): who sees it in the course library, without publishing again.
+// Also before the course is live (specs/020 FR-016): then nobody else sees it yet, so nobody loses it.
 // Restricting asks first how many organisations lose it; a warning about restricted videos
 // (409 shared_videos_warning) asks "Doorgaan" before the request is sent again.
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
+// The setting `to` was already chosen in the menu of an availability button (specs/020 FR-016):
+// "selective" only asks for the organisations; the others are sent at once and show nothing,
+// unless one of those two questions comes up.
+import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import AvailabilityPicker, { isAvailabilityValid } from '../components/AvailabilityPicker.vue'
 import SharedVideosWarningDialog from '../components/SharedVideosWarningDialog.vue'
 import { audience, confirmationText, countLosingAccess } from '../lib/videoAccess'
 import { losingReceiversSentence } from '../lib/courseReference'
+import { useDialogFocus } from '../lib/dialogFocus'
 import { toast } from '../lib/ui'
 
 const props = defineProps({
@@ -15,18 +20,28 @@ const props = defineProps({
   organisations: { type: Array, default: () => [] },
   // The organisations that took the course over (specs/010 FR-019): [{ id, name }].
   receivers: { type: Array, default: () => [] },
+  // Whether the course has a live version; without one other organisations do not see it.
+  live: { type: Boolean, default: false },
+  // 'private' | 'selective' | 'public'
+  to: { type: String, required: true },
   // (choices) => Promise<draft document>
   save: { type: Function, required: true },
 })
-const emit = defineEmits(['saved', 'cancel'])
+// 'ask': there is something to see, a choice or a question.
+const emit = defineEmits(['saved', 'cancel', 'ask'])
 
 const current = computed(() => ({
   visibility: props.availability.visibility,
   accessOrganisationIds: props.availability.accessOrganisations.map((o) => o.id),
 }))
-const choice = ref({ ...current.value })
+const choice = ref({ ...current.value, visibility: props.to })
+/** Nothing to fill in: the choice is sent straight away. */
+const direct = computed(() => props.to !== 'selective')
+const title = computed(() => (direct.value ? 'Beschikbaarheid wijzigen' : 'Organisaties kiezen'))
 const valid = computed(() => isAvailabilityValid(choice.value))
-const losing = computed(() => countLosingAccess(current.value, choice.value, props.organisations.map((o) => o.id)))
+const losing = computed(() =>
+  props.live ? countLosingAccess(current.value, choice.value, props.organisations.map((o) => o.id)) : 0,
+)
 // The receivers that lose access by this choice keep their version (specs/010 FR-019).
 const losingReceivers = computed(() => {
   const after = audience(choice.value, props.organisations.map((o) => o.id))
@@ -35,6 +50,10 @@ const losingReceivers = computed(() => {
 const askRestrict = ref(false)
 const warning = ref(null) // the videos of a 409 shared_videos_warning
 const busy = ref(false)
+
+const root = ref(null)
+useDialogFocus(root)
+watch(() => !direct.value || askRestrict.value || Boolean(warning.value), (visible) => visible && emit('ask'), { immediate: true })
 
 const choices = () => ({
   visibility: choice.value.visibility,
@@ -49,8 +68,12 @@ async function send(acknowledgedVideoIds = []) {
     toast('Beschikbaarheid opgeslagen')
     emit('saved', doc)
   } catch (error) {
-    if (error.code === 'shared_videos_warning') warning.value = error.videos
-    else if (error.status !== 401) toast(error.status === 400 || error.status === 409 ? error.message : 'Opslaan is niet gelukt. Probeer het opnieuw.')
+    if (error.code === 'shared_videos_warning') {
+      warning.value = error.videos
+      return
+    }
+    if (error.status !== 401) toast(error.status === 400 || error.status === 409 ? error.message : 'Opslaan is niet gelukt. Probeer het opnieuw.')
+    if (direct.value) emit('cancel')
   } finally {
     busy.value = false
   }
@@ -65,26 +88,43 @@ function onSave() {
   send()
 }
 
+// Without a form there is nothing to go back to.
+function cancelRestrict() {
+  askRestrict.value = false
+  if (direct.value) emit('cancel')
+}
+function cancelWarning() {
+  warning.value = null
+  cancelRestrict()
+}
+
 const onKey = (e) => e.key === 'Escape' && !warning.value && emit('cancel')
-onMounted(() => window.addEventListener('keydown', onKey))
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  if (direct.value) onSave()
+})
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
   <Teleport to="body">
-    <div class="backdrop availability-backdrop" @mousedown.self="emit('cancel')">
-      <div class="modal" role="dialog" aria-modal="true" aria-label="Beschikbaarheid wijzigen" data-test="availability-dialog" style="width: min(480px, 100%)">
-        <div class="modal-head"><h2>Beschikbaarheid wijzigen</h2></div>
+    <div v-if="!direct || askRestrict" class="backdrop availability-backdrop" @mousedown.self="emit('cancel')">
+      <!-- The question is a new window for the keyboard: the focus starts at its first button. -->
+      <div :key="String(askRestrict)" ref="root" class="modal" role="dialog" aria-modal="true" :aria-label="title" data-test="availability-dialog" style="width: min(480px, 100%)">
+        <div class="modal-head"><h2>{{ title }}</h2></div>
         <div v-if="askRestrict" class="modal-body">
           <p data-test="restrict-question">{{ confirmationText(losing, 'course') }}</p>
           <p v-if="losingReceivers" data-test="restrict-receivers">{{ losingReceiversSentence(losingReceivers) }}</p>
         </div>
         <div v-else class="modal-body">
-          <AvailabilityPicker v-model="choice" :organisations="organisations" subject="course" id-prefix="change-availability" />
+          <AvailabilityPicker v-model="choice" :organisations="organisations" subject="course" organisations-only id-prefix="change-availability" />
+          <p v-if="!live" class="muted small not-live" data-test="availability-not-live">
+            Andere organisaties zien deze cursus pas nadat je hem publiceert.
+          </p>
         </div>
         <div class="modal-foot">
           <template v-if="askRestrict">
-            <button class="btn btn-ghost" data-test="restrict-cancel" @click="askRestrict = false">Annuleren</button>
+            <button class="btn btn-ghost" data-test="restrict-cancel" @click="cancelRestrict">Annuleren</button>
             <button class="btn btn-primary" data-test="restrict-confirm" :disabled="busy" @click="onSave">Wijzigen</button>
           </template>
           <template v-else>
@@ -97,7 +137,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <SharedVideosWarningDialog
       v-if="warning"
       :videos="warning"
-      @cancel="warning = null; askRestrict = false"
+      @cancel="cancelWarning"
       @continue="send(warning.map((video) => video.id))"
     />
   </Teleport>
@@ -106,4 +146,5 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 <style scoped>
 .availability-backdrop { z-index: 60; }
 .modal-body p { margin: 0 0 10px; }
+.modal-body .not-live { margin: 12px 0 0; }
 </style>

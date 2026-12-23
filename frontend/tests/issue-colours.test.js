@@ -4,7 +4,8 @@ import { nextTick } from 'vue'
 import CompletenessStatus from '../src/editor/CompletenessStatus.vue'
 import { a, docs, mountEditor, s, settle } from './editorHarness'
 
-// Orange "nog te doen" that turns red at a click on "Opslaan als concept" (specs/005 FR-022a, FR-023).
+// Orange messages at the steps that turn red at a click on "Opslaan" (specs/005 FR-022a), and the
+// check mark or red circle in the bar (specs/020 US5).
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -84,28 +85,62 @@ describe('colours of messages', () => {
   })
 })
 
-describe('the status in the bar (FR-023)', () => {
-  it('shows "n nog te doen" in orange, red after saving, with a list that opens the step', async () => {
+describe('the status in the bar (specs/005 FR-023, specs/020 FR-025, FR-026)', () => {
+  it('shows the number in a red circle, before and after saving, with a list that opens the step', async () => {
     const { q, doc } = openRoute()
     const save = vi.fn().mockResolvedValue(doc)
     const { ed, wrapper } = mountEditor(doc, { component: CompletenessStatus, save })
     const button = () => wrapper.find('[data-test="todo"]')
-    expect(button().text()).toBe('1 nog te doen')
-    expect(button().classes()).not.toContain('flagged')
+    const check = () => {
+      expect(button().text()).toBe('1')
+      expect(button().find('.count').exists()).toBe(true)
+      expect(button().attributes()).toMatchObject({ title: '1 punt nog te doen', 'aria-label': '1 punt nog te doen', 'aria-expanded': 'false' })
+    }
+    check()
     ed.course.name = 'X'
     await settle()
     await ed.saveDraft()
     await flushPromises()
-    expect(button().classes()).toContain('flagged')
+    check()
     await button().trigger('click')
+    expect(button().attributes('aria-expanded')).toBe('true')
     await wrapper.find('[data-test="todo-item"]').trigger('click')
     expect(ed.selectedId).toBe(s(q.id))
   })
 
-  it('shows "Cursus is compleet" without messages', () => {
+  it.each([
+    [98, '99'],
+    [99, '99+'],
+  ])('shows at most "99+": %i empty videos and a missing start', (videos, text) => {
+    const steps = Array.from({ length: videos }, () => docs.video({ videoId: null, video: null }))
+    const { ed, wrapper } = mountEditor(docs.doc(...steps), { component: CompletenessStatus })
+    expect(ed.issues.issues).toHaveLength(videos + 1)
+    const todo = wrapper.find('[data-test="todo"]')
+    expect(todo.text()).toBe(text)
+    // The name always has the real number.
+    expect(todo.attributes('aria-label')).toBe(`${videos + 1} punten nog te doen`)
+  })
+
+  it('shows only a check mark without messages, with the text as tooltip and name', () => {
     const v = docs.video({ isStart: true })
     const { wrapper } = mountEditor(docs.doc(v), { component: CompletenessStatus })
-    expect(wrapper.find('[data-test="complete"]').text()).toBe('Cursus is compleet')
+    const complete = wrapper.find('[data-test="complete"]')
+    expect(complete.text()).toBe('')
+    expect(complete.find('svg').exists()).toBe(true)
+    expect(complete.attributes()).toMatchObject({ role: 'img', title: 'Cursus is compleet', 'aria-label': 'Cursus is compleet' })
+  })
+
+  it('Escape closes the list and puts the focus back', async () => {
+    const { doc } = openRoute()
+    const { wrapper } = mountEditor(doc, { component: CompletenessStatus })
+    document.body.append(wrapper.element)
+    await wrapper.find('[data-test="todo"]').trigger('click')
+    expect(wrapper.find('[data-test="todo-list"]').exists()).toBe(true)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+    expect(wrapper.find('[data-test="todo-list"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(wrapper.find('[data-test="todo"]').element)
+    wrapper.unmount()
   })
 
   it('brings the whole canvas into view for a course-level message', async () => {

@@ -20,7 +20,7 @@ test('scenario 1: een nieuwe cursus heeft het voorbeeld en "2 nog te doen"', asy
   const question = course.steps.find((s) => s.stepType === 'question');
   const [answerA, answerB] = question.answers;
   const page = await t.pageAs(browser, org.loginCode);
-  await openCourse(page, course.id, { view: 'Canvas + paneel' });
+  await openCourse(page, course.id);
   const node = (id) => page.locator(`.vue-flow__node[data-id="s${id}"]`);
 
   // De startvraag met twee pijlen, A en B, elk naar een eigen videoblok met "Einde".
@@ -37,7 +37,7 @@ test('scenario 1: een nieuwe cursus heeft het voorbeeld en "2 nog te doen"', asy
   }
 
   // De balk en de lijst.
-  const todo = page.getByRole('button', { name: '2 nog te doen' });
+  const todo = page.getByRole('button', { name: '2 punten nog te doen' });
   await expect(todo).toBeVisible();
   await todo.click();
   await expect(page.getByRole('button', { name: /^Video-onderdelen zonder video/ })).toContainText('2');
@@ -57,8 +57,8 @@ test('scenario 2: met een video in beide videoblokken is de cursus compleet', as
     { file: 'valid-512x256.mp4', name: names[0], visibility: 'private' },
     { file: 'valid-opus-audio-512x256.mp4', name: names[1], visibility: 'private' },
   ]);
-  await openCourse(page, course.id, { view: 'Canvas + paneel' });
-  await expect(page.getByRole('button', { name: '2 nog te doen' })).toBeVisible();
+  await openCourse(page, course.id);
+  await expect(page.getByRole('button', { name: '2 punten nog te doen' })).toBeVisible();
 
   for (const [i, id] of videoIds.entries()) {
     await page.locator(`.vue-flow__node[data-id="s${id}"] [data-test="block"]`).click();
@@ -67,6 +67,6 @@ test('scenario 2: met een video in beide videoblokken is de cursus compleet', as
     await expect(page.locator(`.vue-flow__node[data-id="s${id}"]`)).toContainText(names[i]);
   }
 
-  await expect(page.getByText('Cursus is compleet')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Cursus is compleet' })).toBeVisible();
   await expect(page.getByRole('button', { name: /nog te doen/ })).toHaveCount(0);
 });

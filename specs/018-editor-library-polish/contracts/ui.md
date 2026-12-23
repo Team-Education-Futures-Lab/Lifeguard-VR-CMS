@@ -7,6 +7,14 @@ gebruiker ziet en waar de tests op letten (`data-test`).
 
 ## 1. Kop van de editor
 
+> Rijen 5 tot en met 9 en de plek van de prullenbak (6a) zijn vervangen door
+> [specs/020 ui.md](../../020-editor-topbar/contracts/ui.md): geen weergaveknoppen meer, "Opslaan" in plaats van
+> "Opslaan als concept", en "Canvas ordenen" rechtsonder op het canvas.
+>
+> Rijen 1, 2, 4 en 6a zijn vervangen door [specs/021 ui.md](../../021-publish-title-menu/contracts/ui.md): de terugknop
+> "Cursusbibliotheek", het titelmenu met de beschikbaarheid in plaats van het herkomsticoon, één publiceerknop, en
+> verwijderen in het titelmenu.
+
 Van links naar rechts (spec, "Indeling van de kop"):
 
 | # | Onderdeel | Gedrag | `data-test` |
@@ -32,6 +40,8 @@ Regels:
 - Er komt één knop bij: de prullenbak (SC-006, gewijzigd na de handmatige test).
 
 ## 2. Menu bij de naam
+
+> Vervangen door het titelmenu in [specs/021 ui.md](../../021-publish-title-menu/contracts/ui.md).
 
 `role="menu"`, `data-test="course-menu-list"`.
 

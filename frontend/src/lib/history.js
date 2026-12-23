@@ -1,12 +1,15 @@
 import { ref, watch, computed } from 'vue'
 import { applyKeyChanges } from './courseMapping'
 
-/** The editable content of a course as JSON; canvas positions count as content (specs/004 FR-009). */
-export const snapCourse = (c) => JSON.stringify({ name: c.name, description: c.description, startId: c.startId, nodes: c.nodes })
+/**
+ * The blocks of a course as JSON; canvas positions count as content (specs/004 FR-009). The title and
+ * description are saved by themselves and are not part of undo (specs/021 FR-029a, research R2).
+ */
+export const snapBlocks = (c) => JSON.stringify({ startId: c.startId, nodes: c.nodes })
 
-// Undo/redo for a course: snapshots of its editable content, grouped with a short debounce
+// Undo/redo for a course: snapshots of its blocks, grouped with a short debounce
 // so typing a sentence is one undo step. Only the editor's copy changes; nothing is saved until
-// "Opslaan als concept" (specs/004 FR-020a).
+// "Opslaan" (specs/004 FR-020a).
 export function useCourseHistory(getCourse) {
   const stack = ref([])
   const index = ref(-1)
@@ -24,10 +27,10 @@ export function useCourseHistory(getCourse) {
   }
 
   const c0 = getCourse()
-  if (c0) commit(snapCourse(c0))
+  if (c0) commit(snapBlocks(c0))
 
   const stop = watch(
-    () => (getCourse() ? snapCourse(getCourse()) : null),
+    () => (getCourse() ? snapBlocks(getCourse()) : null),
     (json) => {
       if (json == null) return
       pending = json
@@ -56,8 +59,6 @@ export function useCourseHistory(getCourse) {
   const apply = (json) => {
     const d = JSON.parse(json)
     const c = getCourse()
-    c.name = d.name
-    c.description = d.description
     c.startId = d.startId
     c.nodes = d.nodes
   }

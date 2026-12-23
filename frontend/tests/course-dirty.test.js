@@ -36,6 +36,7 @@ const doc = {
 let ed
 let history
 let save
+let saveDetails
 
 /** Mounts a tiny component that provides the editor, the way CourseEditor.vue does. */
 function mountEditor(source = doc) {
@@ -44,7 +45,7 @@ function mountEditor(source = doc) {
     setup() {
       const course = ref(initial.course)
       history = useCourseHistory(() => course.value)
-      ed = provideEditor({ course, stepVideos: reactive(initial.stepVideos), doc: source, history, save })
+      ed = provideEditor({ course, stepVideos: reactive(initial.stepVideos), doc: source, history, save, saveDetails })
       return () => h('div')
     },
   })
@@ -60,6 +61,7 @@ async function settle() {
 beforeEach(() => {
   vi.useFakeTimers()
   save = vi.fn()
+  saveDetails = vi.fn().mockResolvedValue(doc)
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -87,6 +89,50 @@ describe('unsaved changes', () => {
     ed.course.nodes[0].x = 40
     await settle()
     expect(ed.dirty).toBe(true)
+  })
+})
+
+// Title and description are kept apart from the blocks (specs/021 research R2, data-model.md).
+describe('title and description apart from the blocks', () => {
+  it('a changed block is a block change only, and can be saved', async () => {
+    mountEditor()
+    ed.course.nodes[0].x = 40
+    await nextTick()
+    expect([ed.blocksDirty, ed.detailsDirty, ed.dirty, ed.canSave]).toEqual([true, false, true, true])
+  })
+
+  it('a changed title is unsaved, but "Opslaan" is only for a failed automatic save', async () => {
+    mountEditor()
+    ed.course.name = 'Nieuwe titel'
+    await nextTick()
+    expect([ed.blocksDirty, ed.detailsDirty, ed.dirty, ed.canSave]).toEqual([false, true, true, false])
+    ed.detailsState = 'failed'
+    expect(ed.canSave).toBe(true)
+  })
+
+  it.each([['  Redding ', 'Diep bad'], ['', 'Diep bad'], ['Redding', '   ']])('spaces around it or an empty field are no change (%j, %j)', async (name, description) => {
+    mountEditor()
+    ed.course.name = name
+    ed.course.description = description
+    await nextTick()
+    expect(ed.dirty).toBe(false)
+  })
+
+  it('undo and redo never touch them, and a new title is no step in the history (FR-029a)', async () => {
+    mountEditor()
+    ed.course.nodes[0].question = 'Andere vraag'
+    await settle()
+    ed.course.name = 'Nieuwe titel'
+    ed.course.description = 'Nieuwe tekst'
+    await settle()
+    history.undo()
+    await settle()
+    expect(ed.course.nodes[0].question).toBe('Wat doe je eerst?')
+    expect(history.canUndo.value).toBe(false)
+    history.redo()
+    await nextTick()
+    expect(ed.course).toMatchObject({ name: 'Nieuwe titel', description: 'Nieuwe tekst' })
+    expect(ed.course.nodes[0].question).toBe('Andere vraag')
   })
 })
 
@@ -174,14 +220,27 @@ describe('saving', () => {
     expect(ed.dirty).toBe(true)
   })
 
-  it('does not send an empty name or description, and opens the name dialog (US5, T054)', async () => {
+  it('sends the last saved value of an empty field, and leaves the field alone (specs/021 R3)', async () => {
     mountEditor()
+    ed.course.name = 'Nieuwe titel'
     ed.course.description = '   '
-    await settle()
-    expect(await ed.saveDraft()).toBe(false)
-    expect(save).not.toHaveBeenCalled()
-    expect(ed.showSettings).toBe(true)
-    expect(ed.fieldErrors).toEqual({ description: 'Vul een naam en een beschrijving in.' })
+    ed.course.nodes[0].x = 40
+    await nextTick()
+    save.mockResolvedValue({ ...doc, name: 'Nieuwe titel' })
+    expect(await ed.saveDraft()).toBe(true)
+    expect(save.mock.calls[0][0]).toMatchObject({ name: 'Nieuwe titel', description: 'Diep bad' })
+    expect(ed.course.description).toBe('   ')
+    expect(ed.savedDetails).toEqual({ name: 'Nieuwe titel', description: 'Diep bad' })
+    expect(ed.dirty).toBe(false)
+  })
+
+  it('opens the title menu when the server refuses the title', async () => {
+    mountEditor()
+    ed.course.nodes[0].x = 40
+    await nextTick()
+    save.mockRejectedValue(Object.assign(new Error('Controleer de ingevulde gegevens.'), { status: 400, code: 'validation_failed', fields: { name: 'De naam mag maximaal 255 tekens lang zijn.' } }))
+    await ed.saveDraft()
+    expect(ed.detailsOpen).toBe(true)
   })
 
   it('marks the fields of a validation error', async () => {

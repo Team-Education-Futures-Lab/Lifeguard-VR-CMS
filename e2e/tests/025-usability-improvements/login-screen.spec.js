@@ -28,7 +28,9 @@ test('met dezelfde soort knop heen en terug tussen de twee inlogschermen', async
   await expect(page).toHaveURL(/\/admin\/login$/);
   await expect(page.getByRole('heading', { name: 'Inloggen als beheerder' })).toBeVisible();
   await expect(back).toHaveText('Organisatie? Log hier in');
-  expect(await back.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
+  // Na de klik kan de muis op deze knop staan; dan heeft hij de hoverkleur.
+  await page.mouse.move(0, 0);
+  await expect(back).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await back.click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('heading', { name: 'Inloggen', exact: true })).toBeVisible();

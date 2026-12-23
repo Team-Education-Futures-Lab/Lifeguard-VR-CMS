@@ -183,8 +183,9 @@ jobs:
         run: npm ci
       # De browser downloaden duurt meestal 15–35 s, maar soms minuten (210 s op 2026-11-23). Daarom
       # wordt hij bewaard tussen runs, per Playwright-versie. Alleen de headless shell: de tests
-      # draaien headless. De systeembibliotheken (apt) staan niet in de cache en worden elke run
-      # geïnstalleerd.
+      # draaien headless. Komt hij uit de cache, dan slaan we de systeembibliotheken (apt) over: die staan
+      # al op de runner, en install-deps voegde in 106 s alleen lettertypen en pango-updates toe (2026-12-23). Start
+      # Chromium niet door een ontbrekende bibliotheek, zet dan "npx playwright install-deps chromium" terug.
       - name: Playwright – read the version
         id: playwright
         working-directory: e2e
@@ -199,10 +200,6 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         working-directory: e2e
         run: npx playwright install --with-deps --only-shell chromium
-      - name: Playwright – system libraries for Chromium
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        working-directory: e2e
-        run: npx playwright install-deps chromium
       - name: Run the e2e tests
         working-directory: e2e
         run: npx playwright test

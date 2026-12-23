@@ -45,7 +45,15 @@ test('in de beheeromgeving blijft "Uitloggen" in beeld op een telefoon', async (
   const context = await browser.newContext({ storageState: 'playwright/.auth/admin.json', viewport: { width: 375, height: 667 } });
   const page = await context.newPage();
   await page.goto('/admin');
-  await expect(page.getByRole('button', { name: 'Uitloggen' })).toBeInViewport({ ratio: 1 });
+  const logout = page.getByRole('button', { name: 'Uitloggen' });
+  // Ook op 320 px: daar past het menu met geen enkel lettertype, en schuift het zijwaarts.
+  for (const width of [375, 320]) {
+    await page.setViewportSize({ width, height: 667 });
+    await expect(logout).toBeInViewport({ ratio: 1 });
+  }
+  await page.getByRole('link', { name: 'Logboek' }).click();
+  await expect(page).toHaveURL(/\/admin\/log$/);
+  await expect(logout).toBeInViewport({ ratio: 1 });
   await context.close();
 });
 

@@ -8,7 +8,7 @@
 import dagre from '@dagrejs/dagre'
 import { uid, LETTERS } from './util'
 
-export const NODE_W = { video: 220, question: 240 }
+export const NODE_W = { video: 240, question: 240 }
 const NODE_H = { video: 180, questionBase: 80, perAnswer: 30 }
 const GAP = 60
 
@@ -92,15 +92,15 @@ export function positionBelow(course, source, handle) {
   if (source.type === 'question') {
     const i = source.answers.findIndex((a) => 'a-' + a.id === handle)
     const n = source.answers.length
-    dx = (i - (n - 1) / 2) * 260
+    dx = (i - (n - 1) / 2) * (NODE_W.video + 40)
   }
   const h = source.type === 'question' ? 90 + source.answers.length * 30 : 190
   let pos = { x: source.x + dx + (NODE_W[source.type] - NODE_W.video) / 2, y: source.y + h + 70 }
   // Nudge right while overlapping an existing step.
   for (let guard = 0; guard < 20; guard++) {
-    const hit = course.nodes.some((n) => Math.abs(n.x - pos.x) < 200 && Math.abs(n.y - pos.y) < 140)
+    const hit = course.nodes.some((n) => Math.abs(n.x - pos.x) < NODE_W.video && Math.abs(n.y - pos.y) < 140)
     if (!hit) break
-    pos = { x: pos.x + 250, y: pos.y }
+    pos = { x: pos.x + NODE_W.video + 40, y: pos.y }
   }
   return { x: Math.round(pos.x), y: Math.round(pos.y) }
 }

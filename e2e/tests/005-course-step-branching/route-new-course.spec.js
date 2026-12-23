@@ -26,8 +26,8 @@ test('scenario 1: een nieuwe cursus heeft het voorbeeld en "2 nog te doen"', asy
   // De startvraag met twee pijlen, A en B, elk naar een eigen videoblok met "Einde".
   await expect(node(question.id)).toContainText('Wat doe je?');
   await expect(node(question.id).locator('[data-test="badges"]')).toContainText('Start');
-  await expect(page.getByRole('group', { name: `Edge from s${question.id} to s${answerA.nextStepId}` })).toHaveCount(1);
-  await expect(page.getByRole('group', { name: `Edge from s${question.id} to s${answerB.nextStepId}` })).toHaveCount(1);
+  await expect(page.getByRole('img', { name: `Edge from s${question.id} to s${answerA.nextStepId}` })).toHaveCount(1);
+  await expect(page.getByRole('img', { name: `Edge from s${question.id} to s${answerB.nextStepId}` })).toHaveCount(1);
   expect(answerA.nextStepId).not.toBe(answerB.nextStepId);
   await expect(page.locator('[data-letter="A"]')).toHaveCount(1);
   await expect(page.locator('[data-letter="B"]')).toHaveCount(1);
@@ -40,7 +40,7 @@ test('scenario 1: een nieuwe cursus heeft het voorbeeld en "2 nog te doen"', asy
   const todo = page.getByRole('button', { name: '2 punten nog te doen' });
   await expect(todo).toBeVisible();
   await todo.click();
-  await expect(page.getByRole('button', { name: /^Video-onderdelen zonder video/ })).toContainText('2');
+  await expect(page.getByRole('button', { name: /^Videoblokken zonder video/ })).toContainText('2');
   await expect(page.getByRole('button', { name: /^Kies een video/ })).toHaveCount(2);
 });
 

@@ -2,6 +2,9 @@ import { onUnmounted, watch } from 'vue'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]'
 
+/** Whether a window is open on top: keys then belong to that window (specs/022 research R7). */
+export const modalOpen = () => !!document.querySelector('[aria-modal="true"]')
+
 /**
  * Keyboard use of a modal window (specs/021 FR-035): the focus starts at `[data-autofocus]` or else
  * the first control, Tab stays inside, and the focus goes back where it was. `root` is a ref to the

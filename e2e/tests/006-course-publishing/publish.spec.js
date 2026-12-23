@@ -34,7 +34,7 @@ test('scenario 1: een onvolledige cursus wordt niet gepubliceerd', async ({ brow
 
   await rows.first().click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('complementary').getByRole('heading', { name: 'Video-onderdeel' })).toBeVisible();
+  await expect(page.getByRole('complementary').getByRole('heading', { name: 'Videoblok' })).toBeVisible();
 
   const doc = await (await api.get(`/api/organisation/courses/${course.id}`)).json();
   expect(doc.status).toBe('draft');

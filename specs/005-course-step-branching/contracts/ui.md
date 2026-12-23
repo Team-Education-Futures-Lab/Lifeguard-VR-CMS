@@ -3,6 +3,10 @@
 Wijzigingen op [feature 004 contracts/ui.md](../../004-course-steps-draft/contracts/ui.md). Basis
 voor verbindingen is het prototype in git (`1914a00`). Alle teksten Nederlands.
 
+> [specs/022 ui.md](../../022-editor-sidebar-blocks/contracts/ui.md) vervangt het menu bij een verbindingspunt (geen "Bestaand onderdeel" en zoekveld
+> meer), "Daarna" en "Gaat naar…" (nu een eigen menu met iconen) en de namen van de blokken. De "+" onder een videoblok
+> staat er alleen nog zonder uitgaande verbinding.
+
 ## Canvas
 
 - **Pijlen**: van een video-onderdeel naar zijn vervolg; van elk antwoord naar zijn vervolg, met

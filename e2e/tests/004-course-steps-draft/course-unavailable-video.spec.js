@@ -93,7 +93,7 @@ test('scenario 14: A ziet een video die onbeschikbaar is geworden nog in de curs
   await expectStillInCourseOnly(page, s);
 
   // Opslaan lukt (een wijziging nodig, anders staat de knop al op "Opgeslagen"); de video blijft staan.
-  await page.getByRole('button', { name: 'Vraag', exact: true }).click();
+  await page.getByRole('button', { name: 'Vraagblok', exact: true }).click();
   await page.locator('aside.panel').getByRole('button', { name: 'Sluiten' }).click(); // een nieuw onderdeel opent meteen zijn paneel
   await page.locator('[data-test="save"]').click();
   await expect(page.locator('[data-test="save"]')).toHaveText('Opgeslagen');
@@ -171,7 +171,7 @@ test('scenario 14c: na verwijderen met Doorgaan zet Ctrl+Z het onderdeel met vid
 
   // Opslaan lukt. De knop kan al op "Opgeslagen" staan (niets gewijzigd ten opzichte van de opslag); voeg iets
   // toe zodat er echt een opslag is, en controleer na herladen dat de video er nog staat.
-  await page.getByRole('button', { name: 'Vraag', exact: true }).click();
+  await page.getByRole('button', { name: 'Vraagblok', exact: true }).click();
   await page.locator('aside.panel').getByRole('button', { name: 'Sluiten' }).click(); // een nieuw onderdeel opent meteen zijn paneel
   await save.click();
   await expect(save).toHaveText('Opgeslagen');
@@ -182,7 +182,7 @@ test('scenario 14c: na verwijderen met Doorgaan zet Ctrl+Z het onderdeel met vid
 test('scenario 14d: na opslaan komt het onderdeel terug zonder video', async ({ browser }) => {
   // A. Verwijderen met "Doorgaan", opslaan, Ctrl+Z: het blok is terug zonder video, met de melding
   // "Deze video is niet meer beschikbaar en kan niet worden teruggezet." Opslaan lukt; na herladen is het een
-  // video-onderdeel zonder video.
+  // videoblok zonder video.
   test.setTimeout(150_000);
   const { page, videoName } = await setupUnavailableVideo(browser);
   const blocks = page.locator('[data-test="block"]');

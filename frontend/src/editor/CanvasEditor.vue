@@ -8,6 +8,8 @@ import { Background } from '@vue-flow/background'
 import { MiniMap } from '@vue-flow/minimap'
 import { useEditor } from './context'
 import { findNode, outgoing, positionBelow, NODE_W } from '../lib/course'
+import { BLOCK_TYPES, blockName } from '../lib/blockTypes'
+import { modalOpen } from '../lib/dialogFocus'
 import { LETTERS } from '../lib/util'
 import { edgeColour, laneOffsets } from './edgeStyle'
 import { lastCanvasView } from './lastView'
@@ -20,11 +22,14 @@ import Inspector from './Inspector.vue'
 
 const ed = useEditor()
 const flowId = 'course-flow-' + ed.course.id
-const { screenToFlowCoordinate, setCenter, fitView, zoomIn, zoomOut, onInit, getViewport, setViewport } = useVueFlow(flowId)
+const { screenToFlowCoordinate, setCenter, fitView, zoomIn, zoomOut, onInit, getViewport, setViewport, viewport } = useVueFlow(flowId)
 const wrap = ref(null)
+// A mouse movement up to this many pixels on the screen is still a click (specs/022 FR-006). Vue Flow
+// measures in the scale of the canvas, so the zoom is taken out.
+const CLICK_MARGIN = 5
 
 const nodes = computed(() =>
-  ed.course.nodes.map((n) => ({ id: n.id, type: n.type, position: { x: n.x, y: n.y }, data: { node: n }, selected: ed.selectedId === n.id })),
+  ed.course.nodes.map((n) => ({ id: n.id, type: n.type, position: { x: n.x, y: n.y }, data: { node: n }, selected: ed.selectedId === n.id, ariaLabel: blockName(n, ed.stepVideos) })),
 )
 // Connections into the same step get their own lane, so they do not overlap (punt 4).
 const edges = computed(() => {
@@ -86,6 +91,13 @@ function onNodeClick({ node, event }) {
   if (event?.target?.closest?.('.vue-flow__handle')) return
   ed.select(node.id)
 }
+// Enter or space on a block with the focus opens its panel. Vue Flow's own keys are off: they would
+// move a block without the course knowing, with English instructions (specs/022 research R8).
+function onBlockKey(e) {
+  if (!e.target.classList?.contains('vue-flow__node')) return
+  e.preventDefault()
+  ed.select(e.target.dataset.id)
+}
 function onDragStop(e) {
   for (const fn of e.nodes ?? [e.node]) {
     const n = findNode(ed.course, fn.id)
@@ -133,11 +145,6 @@ function createFromMenu(type) {
   menu.value = null
   ed.select(ed.addLinked(m.source, m.handle, type, m.pos).id)
 }
-function chooseFromMenu(targetId) {
-  const m = menu.value
-  menu.value = null
-  ed.connect(m.source, m.handle, targetId)
-}
 function removeFromMenu() {
   const m = menu.value
   menu.value = null
@@ -158,8 +165,10 @@ function addAtCenter(type) {
 }
 
 function onKey(e) {
-  if (e.target.closest('input, textarea, select, [contenteditable]') || menu.value) return
+  if (e.target.closest('input, textarea, select, [contenteditable]') || menu.value || modalOpen()) return
   if (e.key === 'Delete' || e.key === 'Backspace') {
+    // On a button in the panel these keys are not about the block (specs/022 research R7).
+    if (e.target.closest('aside.panel')) return
     if (ed.selectedId) ed.removeNode(ed.selectedId)
     else if (ed.selectedEdge) {
       const [source, handle] = ed.selectedEdge.split('__')
@@ -181,7 +190,7 @@ const selectedNode = computed(() => (ed.selectedId ? findNode(ed.course, ed.sele
 
 <template>
   <div class="layout" :class="{ 'has-panel': selectedNode }">
-    <div ref="wrap" class="canvas" :class="{ 'is-connecting': connecting }">
+    <div ref="wrap" class="canvas" :class="{ 'is-connecting': connecting }" @keydown.enter="onBlockKey" @keydown.space="onBlockKey">
       <VueFlow
         :id="flowId"
         :nodes="nodes"
@@ -191,6 +200,9 @@ const selectedNode = computed(() => (ed.selectedId ? findNode(ed.course, ed.sele
         :delete-key-code="null"
         :connect-on-click="false"
         :connection-radius="40"
+        :node-drag-threshold="CLICK_MARGIN / viewport.zoom"
+        disable-keyboard-a11y
+        :edges-focusable="false"
         connection-mode="strict"
         :is-valid-connection="isValidConnection"
         :zoom-on-double-click="false"
@@ -212,8 +224,8 @@ const selectedNode = computed(() => (ed.selectedId ? findNode(ed.course, ed.sele
       </VueFlow>
 
       <div class="tools left">
-        <button class="btn" @click="addAtCenter('video')"><Icon name="plus" :size="15" />Video</button>
-        <button class="btn" @click="addAtCenter('question')"><Icon name="plus" :size="15" />Vraag</button>
+        <button class="btn" data-test="add-video" @click="addAtCenter('video')"><Icon name="plus" :size="15" />{{ BLOCK_TYPES.video.label }}</button>
+        <button class="btn" data-test="add-question" @click="addAtCenter('question')"><Icon name="plus" :size="15" />{{ BLOCK_TYPES.question.label }}</button>
       </div>
       <div class="tools right">
         <button class="icon-btn" title="Inzoomen" aria-label="Inzoomen" @click="zoomIn({ duration: 150 })"><Icon name="zoomin" /></button>
@@ -230,7 +242,6 @@ const selectedNode = computed(() => (ed.selectedId ? findNode(ed.course, ed.sele
         :x="menu.x"
         :y="menu.y"
         @create="createFromMenu"
-        @choose="chooseFromMenu"
         @remove="removeFromMenu"
         @close="menu = null"
       />

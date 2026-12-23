@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { uniqueName } from '../../helpers/admin.js';
 import { createTracker } from '../../helpers/org-api.js';
 import { openLibraryAs, uploadVideos } from '../../helpers/video-upload.js';
-import { createCourse, openCourse } from '../../helpers/course.js';
+import { chooseTarget, createCourse, openCourse } from '../../helpers/course.js';
 
 // Scenario 5, 7, 17 en 18: opslaan met en zonder meldingen, en de pijlen na herladen.
 // De editor staat op "Canvas + paneel"; verbinden gaat via het menu bij een verbindingspunt.
@@ -26,11 +26,11 @@ test('scenario 5: opslaan met een antwoord zonder vervolg', async ({ browser }) 
   const save = page.locator('[data-test="save"]');
 
   await page.locator(`.vue-flow__node[data-id="s${videoA}"]`).getByTitle(PLUS).click();
-  await menu.getByRole('menuitem', { name: 'Nieuwe vraag' }).click();
+  await menu.getByRole('menuitem', { name: 'Nieuw vraagblok' }).click();
   const newQuestion = page.locator('.vue-flow__node-question').filter({ hasText: 'Nieuwe vraag' });
   await page.getByRole('button', { name: 'Alles in beeld' }).click();
   await newQuestion.getByTitle(answerPoint('A')).click();
-  await menu.getByRole('menuitem', { name: 'Nieuw video-onderdeel' }).click();
+  await menu.getByRole('menuitem', { name: 'Nieuw videoblok' }).click();
 
   await save.click();
   await expect(save).toHaveText('Opgeslagen');
@@ -42,7 +42,7 @@ test('scenario 7: na herladen staan alle pijlen er nog precies zo (SC-002)', asy
   // A. Een route met een vertakking en een lus via het menu maken en opslaan. De pijlen na herladen zijn precies de
   // verbindingen die de API teruggeeft, en evenveel als voor het opslaan. Nieuwe onderdelen hebben voor het opslaan
   // een tijdelijke sleutel; daarom wordt na herladen vergeleken met de API en niet met de namen van voor het opslaan.
-  // De lus gaat naar de startvraag: die heeft in het menu een eigen naam (lege videoblokken heten alle "Kies een video").
+  // De lus gaat naar de startvraag: die heeft in "Gaat naar" een eigen naam (lege videoblokken heten alle "Kies een video").
   const org = await t.organisation({ name: uniqueName('E2E-005-SC7') });
   const api = await t.login(org.loginCode);
   const course = await createCourse(api, { name: uniqueName('SC7-005 cursus') });
@@ -51,18 +51,18 @@ test('scenario 7: na herladen staan alle pijlen er nog precies zo (SC-002)', asy
   await openCourse(page, course.id);
   const menu = page.getByRole('menu');
   const save = page.locator('[data-test="save"]');
-  const edges = page.getByRole('group', { name: /^Edge from / });
+  const edges = page.getByRole('img', { name: /^Edge from / });
   const edgeNames = async () => (await edges.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))).sort();
 
   await page.locator(`.vue-flow__node[data-id="s${videoA}"]`).getByTitle(PLUS).click();
-  await menu.getByRole('menuitem', { name: 'Nieuwe vraag' }).click();
+  await menu.getByRole('menuitem', { name: 'Nieuw vraagblok' }).click();
   const newQuestion = page.locator('.vue-flow__node-question').filter({ hasText: 'Nieuwe vraag' });
   await page.getByRole('button', { name: 'Alles in beeld' }).click();
   await newQuestion.getByTitle(answerPoint('A')).click();
-  await menu.getByRole('menuitem', { name: 'Nieuw video-onderdeel' }).click();
+  await menu.getByRole('menuitem', { name: 'Nieuw videoblok' }).click();
   await page.getByRole('button', { name: 'Alles in beeld' }).click();
-  await newQuestion.getByTitle(answerPoint('B')).click();
-  await menu.getByRole('menuitem', { name: 'Vraag: Wat doe je?' }).click();
+  await newQuestion.locator('[data-test="block"]').click();
+  await chooseTarget(page.getByRole('complementary'), 'B', 'Wat doe je?');
   await expect(edges).toHaveCount(5);
   await expect(page.locator('[data-letter="B"]').filter({ hasText: '↺' })).toHaveCount(1);
 

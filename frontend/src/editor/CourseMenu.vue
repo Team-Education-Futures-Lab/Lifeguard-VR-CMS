@@ -8,7 +8,6 @@ import { useEditor } from './context'
 import { availabilityStatus } from '../lib/availability'
 import { basedOnText } from '../lib/courseReference'
 import { formatPublishedAt } from '../lib/publication'
-import AvailabilityBadge from '../components/AvailabilityBadge.vue'
 import DescriptionField from '../components/DescriptionField.vue'
 import Icon from '../components/Icon.vue'
 import AvailabilityButton from './AvailabilityButton.vue'
@@ -77,7 +76,6 @@ defineExpose({ focus })
       :disabled="ed.publishing"
       @click="ed.detailsOpen = !ed.detailsOpen"
     >
-      <AvailabilityBadge :visibility="visibility" icon-only decorative />
       <span class="name truncate">{{ title }}</span>
       <!-- Always has its room, so pointing at the title moves nothing (FR-012). -->
       <span class="pencil"><Icon name="pencil" :size="15" /></span>

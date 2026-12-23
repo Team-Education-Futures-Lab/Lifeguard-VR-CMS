@@ -7,10 +7,11 @@ import { provideEditor } from '../src/editor/context'
 import { addNode } from '../src/lib/course'
 import { toEditor } from '../src/lib/courseMapping'
 import { useCourseHistory } from '../src/lib/history'
+import { docs, mountEditor } from './editorHarness'
 import { editorStubs } from './editorStubs'
 
-// Question steps: 2 to 4 answers, exactly one correct, optional feedback (specs/004 US3,
-// FR-013, FR-017, FR-026).
+// Question steps: 2 to 4 answers, exactly one correct (specs/004 US3, FR-013, FR-026), shown in green
+// and red with a mark, and the start checkbox at the top (specs/022 US1, US5).
 
 const EMPTY = { id: 12, name: 'Redding', description: 'Diep bad', steps: [] }
 
@@ -78,16 +79,83 @@ describe('answers in the edit form', () => {
     expect(ed.course.nodes[0].answers[0].text).toHaveLength(255)
   })
 
-  it('has a question and a feedback field with counters of 1000', async () => {
+  it('has a question field with a counter of 1000, and no feedback field (specs/022 FR-007)', () => {
     expect(wrapper.find('[data-test="question-counter"]').text()).toBe('1000 tekens over')
-    expect(wrapper.find('[data-test="feedback-counter"]').text()).toBe('1000 tekens over')
-    await wrapper.find('[data-test="feedback"]').setValue('Eerst alarmeren.')
-    expect(ed.course.nodes[0].feedback).toBe('Eerst alarmeren.')
+    expect(wrapper.find('[data-test="feedback"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Feedback')
   })
 
-  it('has a "Gaat naar…" choice per answer and no "Daarna" (specs/005 FR-021)', () => {
+  it('has a "Gaat naar" choice per answer and no "Daarna" (specs/005 FR-021)', () => {
     expect(wrapper.text()).not.toContain('Daarna')
     expect(wrapper.findAll('[data-test="target"]')).toHaveLength(2)
+  })
+})
+
+describe('right and wrong answers (specs/022 US1)', () => {
+  const Both = { components: { NodeEditForm, QuestionNode }, props: ['node'], template: '<div><NodeEditForm :node="node" /><QuestionNode :node="node" /></div>' }
+  let wrapper
+  beforeEach(async () => {
+    wrapper = mountWith(Both)
+    await wrapper.find('[data-test="add-answer"]').trigger('click')
+  })
+  const rows = () => wrapper.findAll('[data-test="answer-row"]')
+  const flags = (list) => list.map((row) => row.attributes('data-correct'))
+  const canvasFlags = () => flags(wrapper.findAll('.qnode .answers li'))
+  const icons = (row) => row.findAllComponents({ name: 'Icon' }).map((i) => i.props('name'))
+
+  it('marks every answer, with a mark that is not a button', () => {
+    expect(flags(rows())).toEqual(['true', 'false', 'false'])
+    const marks = rows().map((row) => row.get('[data-test="answer-mark"]'))
+    expect(marks.map((m) => icons(m)[0])).toEqual(['check', 'x', 'x'])
+    expect(marks.every((m) => m.element.tagName === 'SPAN' && m.attributes('aria-hidden') === 'true')).toBe(true)
+  })
+
+  it('changes panel and canvas at once with one click on the radio', async () => {
+    const radios = wrapper.findAll('input[type="radio"]')
+    expect(radios.map((x) => x.attributes('title'))).toEqual(['Dit is het goede antwoord', 'Maak dit het goede antwoord', 'Maak dit het goede antwoord'])
+    expect(radios[2].attributes('aria-label')).toBe('Antwoord C is goed')
+    await radios[2].trigger('change')
+    expect(flags(rows())).toEqual(['false', 'false', 'true'])
+    expect(canvasFlags()).toEqual(['false', 'false', 'true'])
+    expect(wrapper.findAll('.qnode .answers li').map((li) => li.find('.ok').exists())).toEqual([false, false, true])
+  })
+
+  it('does not change by clicking or typing in the text of another answer', async () => {
+    const field = wrapper.findAll('[data-test="answer"]')[1]
+    await field.trigger('click')
+    await field.setValue('Afwachten')
+    expect(correctFlags()).toEqual([true, false, false])
+  })
+
+  it('makes another answer correct when the correct one is removed, with a bin as icon', async () => {
+    const remove = wrapper.get('[aria-label="Antwoord A verwijderen"]')
+    expect(icons(remove)).toEqual(['trash'])
+    await remove.trigger('click')
+    expect(flags(rows())).toEqual(['true', 'false'])
+    expect(canvasFlags()).toEqual(['true', 'false'])
+  })
+})
+
+describe('"Startonderdeel" at the top (specs/022 US5)', () => {
+  it.each(['video', 'question'])('comes right after the messages of a %s block, or first without them', async (type) => {
+    const step = type === 'video' ? docs.video({ isStart: true, videoId: null, video: null }) : docs.question({ isStart: true, questionText: '' })
+    const { wrapper, ed: editor } = mountEditor(docs.doc(step, docs.video()), { component: NodeEditForm, props: (course) => ({ node: course.nodes[0] }) })
+    const parts = () => [...wrapper.get('.form').element.children]
+    expect(parts()[0].dataset.test).toBe('step-issues')
+    expect(parts()[1].querySelector('[data-test="start"]')).not.toBeNull()
+    expect(parts().at(-1).querySelector('[data-test="remove-step"]')).not.toBeNull()
+
+    await wrapper.get('[data-test="start"]').setValue(false)
+    expect(editor.course.startId).toBeNull()
+    editor.setStart(editor.course.nodes[1].id)
+    await wrapper.vm.$nextTick()
+    await wrapper.get('[data-test="start"]').setValue(true)
+    expect(editor.course.startId).toBe(editor.course.nodes[0].id)
+  })
+
+  it('is the first part of a block without messages', () => {
+    const { wrapper } = mountEditor(docs.doc(docs.video({ isStart: true })), { component: NodeEditForm, props: (course) => ({ node: course.nodes[0] }) })
+    expect(wrapper.get('.form').element.children[0].querySelector('[data-test="start"]')).not.toBeNull()
   })
 })
 

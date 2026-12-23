@@ -169,9 +169,9 @@ describe('punt 6: gegroepeerde nog-te-doen-lijst', () => {
     // Without the line about saving (specs/020 FR-026).
     expect(wrapper.find('[data-test="todo-list"]').text()).not.toContain('voordat de cursus af is')
     const heads = wrapper.findAll('[data-test="group-head"]')
-    expect(heads.map((h) => h.text())).toEqual(['Antwoorden zonder vervolg1', 'Video-onderdelen zonder video1'])
+    expect(heads.map((h) => h.text())).toEqual(['Antwoorden zonder vervolg1', 'Videoblokken zonder video1'])
     expect(wrapper.findAll('[data-test="todo-item"]')).toHaveLength(2)
-    expect(wrapper.findAll('[data-test="todo-item"]')[0].text()).toContain('Vraag: Wat doe je?')
+    expect(wrapper.findAll('[data-test="todo-item"]')[0].text()).toContain('Vraagblok: Wat doe je?')
     await heads[0].trigger('click')
     expect(wrapper.findAll('[data-test="todo-item"]')).toHaveLength(1)
     await wrapper.findAll('[data-test="todo-item"]')[0].trigger('click')

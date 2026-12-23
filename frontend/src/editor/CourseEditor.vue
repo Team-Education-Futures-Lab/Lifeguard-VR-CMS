@@ -14,6 +14,7 @@ import { confirmDialog, toast } from '../lib/ui'
 import { provideEditor } from './context'
 import Icon from '../components/Icon.vue'
 import CanvasEditor from './CanvasEditor.vue'
+import { modalOpen } from '../lib/dialogFocus'
 import CompletenessStatus from './CompletenessStatus.vue'
 import PublishButton from './PublishButton.vue'
 import PublishDialog from './PublishDialog.vue'
@@ -203,7 +204,7 @@ function reload() {
 
 function onKey(e) {
   // While publishing nothing may change: the editor starts again on the new draft (specs/021 R4).
-  if (!(e.ctrlKey || e.metaKey) || ed.publishing || e.target.closest?.('input, textarea')) return
+  if (!(e.ctrlKey || e.metaKey) || ed.publishing || modalOpen() || e.target.closest?.('input, textarea')) return
   const k = e.key.toLowerCase()
   if (k === 'z' && !e.shiftKey) history.undo()
   else if (k === 'y' || (k === 'z' && e.shiftKey)) history.redo()

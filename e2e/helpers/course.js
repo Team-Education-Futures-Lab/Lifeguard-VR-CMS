@@ -26,7 +26,7 @@ export async function openCourse(page, id) {
 }
 
 /**
- * Klikt op een blok op het canvas en wacht op het paneel ernaast ("Video-onderdeel" of "Vraag").
+ * Klikt op een blok op het canvas en wacht op het paneel ernaast ("Videoblok" of "Vraagblok").
  * `block` is een index of een tekst in het blok. Geeft het paneel terug.
  */
 export async function openStep(page, block) {
@@ -39,9 +39,20 @@ export async function openStep(page, block) {
 }
 
 /**
+ * Kiest in de sidebar het volgende onderdeel (spec 022). `point` is 'next' ("Daarna" van een videoblok) of de letter van
+ * een antwoord ("Gaat naar"); `name` is (een deel van) de naam van het blok, of "Geen volgend onderdeel".
+ */
+export async function chooseTarget(panel, point, name) {
+  const button = point === 'next' ? panel.locator('[data-test="next"]') : panel.locator('[data-test="target"]').nth('ABCD'.indexOf(point));
+  await button.click();
+  await panel.locator('[data-test="block-option"]').filter({ hasText: name }).click();
+  await expect(button).toContainText(name);
+}
+
+/**
  * Slaat een andere route op via de API (spec 005): `PUT /api/organisation/courses/<id>` met de naam en beschrijving
  * van `course` en deze `steps`. Elk onderdeel heeft een `key`; verbindingen gaan via `nextStepKey` (bij een
- * video-onderdeel en bij elk antwoord). Geeft het opgeslagen concept terug (met `nextStepId`).
+ * videoblok en bij elk antwoord). Geeft het opgeslagen concept terug (met `nextStepId`).
  */
 export async function saveCourse(api, course, steps) {
   // Spec 006 (research R14): elke opslag noemt het nummer van het concept; dat staat in het actuele document.

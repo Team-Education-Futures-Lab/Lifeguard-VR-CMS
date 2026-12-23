@@ -38,7 +38,7 @@ test('US1: de opslaanknop is groen bij een rode huisstijl', async ({ browser }) 
   await expect(save).toBeDisabled();
   await expectGreen(save, 'niets op te slaan');
 
-  await page.getByRole('button', { name: 'Vraag', exact: true }).click();
+  await page.getByRole('button', { name: 'Vraagblok', exact: true }).click();
   await expect(save).toHaveText('Opslaan');
   await expectGreen(save, 'met wijzigingen');
 

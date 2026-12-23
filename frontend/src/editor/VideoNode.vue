@@ -5,6 +5,8 @@ import { Handle, Position } from '@vue-flow/core'
 import { useEditor } from './context'
 import { incoming, nodeLabel } from '../lib/course'
 import { formatDuration } from '../lib/util'
+import { BLOCK_TYPES } from '../lib/blockTypes'
+import BlockTypeIcon from '../components/BlockTypeIcon.vue'
 import Icon from '../components/Icon.vue'
 import StepBadges from './StepBadges.vue'
 
@@ -28,6 +30,8 @@ const tooltip = computed(() =>
   <div class="vnode" :class="{ selected, todo: issue, flagged: issue && ed.isFlagged(issue), 'focus-end': focusEnd, dimmed }" :title="tooltip" data-test="block">
     <Handle id="in" type="target" :position="Position.Top" :connectable-start="false" class="h-in" />
     <div class="thumb" :style="video?.thumbnailUrl ? { backgroundImage: `url(${video.thumbnailUrl})` } : null">
+      <!-- On the thumbnail, so the block stays as high as "Canvas ordenen" expects (specs/022 R2). -->
+      <span class="kind" data-test="block-type"><BlockTypeIcon type="video" :size="18" />{{ BLOCK_TYPES.video.label }}</span>
       <span v-if="!video" class="novideo">Geen video</span>
     </div>
     <div class="body">
@@ -37,7 +41,8 @@ const tooltip = computed(() =>
       <span v-if="lostNotice" class="lost">Deze video is niet meer beschikbaar en kan niet worden teruggezet.</span>
     </div>
     <Handle id="next" type="source" :position="Position.Bottom" class="h-out" title="Klik of sleep om te verbinden">
-      <span class="plus"><Icon name="plus" :size="14" /></span>
+      <!-- Only without a next block; the edge itself stays a connection point (specs/022 FR-029). -->
+      <span v-if="!node.next" class="plus" data-test="plus"><Icon name="plus" :size="14" /></span>
     </Handle>
   </div>
 </template>
@@ -45,7 +50,7 @@ const tooltip = computed(() =>
 <style scoped>
 .vnode {
   position: relative;
-  width: 220px;
+  width: 240px; /* as wide as a question; see NODE_W */
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: 10px;
@@ -56,8 +61,24 @@ const tooltip = computed(() =>
 .vnode.flagged:not(.selected) { border-color: var(--err); }
 .vnode.focus-end { box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 35%, transparent), var(--shadow); }
 .vnode.dimmed { opacity: 0.45; }
+.kind {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px 2px 2px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 0.75rem;
+  font-weight: 500;
+  box-shadow: var(--shadow);
+}
 .thumb {
-  aspect-ratio: 2 / 1;
+  position: relative;
+  height: 110px;
   border-radius: 9px 9px 0 0;
   background: var(--surface-2) center / cover;
   display: grid;
@@ -90,15 +111,15 @@ const tooltip = computed(() =>
   background: color-mix(in srgb, var(--brand) 10%, transparent);
   box-shadow: inset 0 4px 0 var(--brand);
 }
-/* The handle covers the bottom strip of the block plus the + that sticks out below it,
-   so the whole area reacts the same way (same cursor, same highlight). */
+/* The handle ends at the edge of the block, because that is where its line starts. The + sticks out
+   below it and, as part of the handle, reacts the same way. */
 .h-out.vue-flow__handle {
   top: auto;
-  bottom: -14px;
+  bottom: 0;
   left: 0;
   right: 0;
   width: auto;
-  height: 36px;
+  height: 22px;
   min-height: 0;
   transform: none;
   border: 0;
@@ -133,7 +154,6 @@ const tooltip = computed(() =>
   display: grid;
   place-items: center;
   transform: translate(-50%, -50%);
-  pointer-events: none;
 }
 .h-out.vue-flow__handle:hover .plus { background: var(--brand); color: var(--brand-ink); }
 </style>

@@ -24,7 +24,7 @@ test('US2: titel en beschrijving worden vanzelf opgeslagen, een blok niet', asyn
   const name = uniqueName('US2-021 nieuwe titel');
 
   // Een niet-opgeslagen blok, en daarna titel en beschrijving.
-  await page.getByRole('button', { name: 'Vraag', exact: true }).click();
+  await page.getByRole('button', { name: 'Vraagblok', exact: true }).click();
   await expect(blocks).toHaveCount(4);
   let menu = await openCourseMenu(page);
   const title = menu.getByRole('textbox', { name: 'Titel' });

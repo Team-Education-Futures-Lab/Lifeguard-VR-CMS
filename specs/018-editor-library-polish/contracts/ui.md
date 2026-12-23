@@ -102,7 +102,7 @@ Zoeken én filters moeten allebei passen (ongewijzigd).
 | Blok op het canvas (`VideoNode`) | 2 regels | volledige naam |
 | Videokeuze: gekozen video en keuzes | 2 regels | volledige naam |
 | Lijstweergave: naam en "Verder bij “…”" | 1 regel | volledige tekst |
-| Verbindmenu | 1 regel | volledige naam |
+| "Gaat naar"-menu ([specs/022 ui.md](../../022-editor-sidebar-blocks/contracts/ui.md); het verbindmenu toont geen bestaande blokken meer) | 1 regel | volledige naam |
 | Naam van de cursus en herkomsttekst in de kop en het menu | 1 regel | volledige tekst |
 | Meldingen over een video die niet meer beschikbaar is | de naam 1 regel binnen de melding, of de melding breekt af binnen zijn vak | volledige naam |
 

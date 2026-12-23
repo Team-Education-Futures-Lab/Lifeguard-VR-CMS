@@ -39,7 +39,7 @@ test('scenario 10: weggaan met niet-opgeslagen wijzigingen', async ({ browser })
   const page = await t.pageAs(browser, org.loginCode);
   await openCourse(page, course.id);
 
-  await page.getByRole('button', { name: 'Vraag', exact: true }).click();
+  await page.getByRole('button', { name: 'Vraagblok', exact: true }).click();
   await page.locator('aside.panel').getByRole('button', { name: 'Sluiten' }).click(); // een nieuw onderdeel opent meteen zijn paneel
   await expect(page.locator('[data-test="block"]')).toHaveCount(4);
   await page.locator('[data-test="back"]').click();
@@ -62,7 +62,7 @@ test('scenario 11: herladen met niet-opgeslagen wijzigingen', async ({ browser }
   const page = await t.pageAs(browser, org.loginCode);
   await openCourse(page, course.id);
 
-  await page.getByRole('button', { name: 'Vraag', exact: true }).click();
+  await page.getByRole('button', { name: 'Vraagblok', exact: true }).click();
   await page.locator('aside.panel').getByRole('button', { name: 'Sluiten' }).click(); // een nieuw onderdeel opent meteen zijn paneel
   await expect(page.locator('[data-test="block"]')).toHaveCount(4);
 
@@ -87,7 +87,7 @@ test('scenario 12: opslaan zonder netwerk', async ({ browser }) => {
   const blocks = page.locator('[data-test="block"]');
   const save = page.locator('[data-test="save"]');
 
-  await page.getByRole('button', { name: 'Video', exact: true }).click();
+  await page.getByRole('button', { name: 'Videoblok', exact: true }).click();
   await page.locator('aside.panel').getByRole('button', { name: 'Sluiten' }).click(); // een nieuw onderdeel opent meteen zijn paneel
   await expect(blocks).toHaveCount(4);
 

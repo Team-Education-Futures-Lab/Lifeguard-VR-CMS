@@ -16,7 +16,7 @@ const mineCount = (page) => page.locator('[data-test="tab-mine"] [data-test="tab
 
 /** Adds a question: an unsaved change. */
 async function addQuestion(page) {
-  await page.getByRole('button', { name: 'Vraag', exact: true }).click();
+  await page.getByRole('button', { name: 'Vraagblok', exact: true }).click();
 }
 
 async function openDeleteFromEditor(page) {

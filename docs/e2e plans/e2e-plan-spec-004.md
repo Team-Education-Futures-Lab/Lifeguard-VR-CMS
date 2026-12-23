@@ -5,6 +5,10 @@
 >
 > Sinds spec 021 (`specs/021-publish-title-menu`) staan titel en beschrijving in het titelmenu (`openCourseMenu`) en worden
 > ze vanzelf opgeslagen, en heet de terugknop "Cursusbibliotheek" (`back`).
+>
+> Sinds spec 022 (`specs/022-editor-sidebar-blocks`) heten de knoppen en de sidebar "Videoblok" en "Vraagblok", is het
+> feedbackveld weg (opgeslagen feedback blijft bewaard, zie `022-editor-sidebar-blocks/correct-answer.spec.js`) en is
+> "Gaat naar" een eigen menu (`chooseTarget` in `e2e/helpers/course.js`).
 
 Bron: `specs/004-course-steps-draft/quickstart.md`. Dit document zegt per scenario of het met Playwright wordt geautomatiseerd, hoe, en in welk bestand. Opgebouwd zoals de plannen voor spec 002 en 003; de uitgangspunten en helpers daar gelden ook hier.
 
@@ -42,12 +46,12 @@ Bron: `specs/004-course-steps-draft/quickstart.md`. Dit document zegt per scenar
 | Regel in de lijst | `li` met de cursusnaam; tekst "2 video's · 1 vraag"; label "Concept"; verwijderknop `title="Verwijderen"` |
 | Opslaan | `[data-test="save"]`: "Opslaan als concept", "Opslaan…" of "Opgeslagen"; na opslaan `[data-test="saved-flash"]` |
 | Ongedaan maken / opnieuw | knoppen met `title` "Ongedaan maken (Ctrl+Z)" en "Opnieuw (Ctrl+Y)", of de toetsen |
-| Onderdeel toevoegen | knoppen "Video" en "Vraag" op het canvas |
+| Onderdeel toevoegen | knoppen "Videoblok" en "Vraagblok" op het canvas |
 | Blok op het canvas | `[data-test="block"]`; daarin `[data-test="badges"]` met "Start"/"Einde" |
 | Video kiezen | `[data-test="video-option"]` (met de naam en het label "Eigen" of de organisatie); knop "Wijzig"; `[data-test="remove-video"]` ("Video weghalen") |
 | Zoeken in de videokiezer | `[data-test="video-search"]` (placeholder "Zoek op naam of organisatie"); zonder resultaat `[data-test="video-search-empty"]` ("Geen video's gevonden voor …") |
 | Melding verloren video | `[data-test="lost-video"]` ("Deze video is niet meer beschikbaar en kan niet worden teruggezet.") |
-| Vraag | veld `[data-test="question"]`; antwoorden `[data-test="answer"]`; goed antwoord: radio met label "Antwoord C is goed"; verwijderen: "Antwoord C verwijderen"; `[data-test="add-answer"]`; `[data-test="feedback"]` |
+| Vraag | veld `[data-test="question"]`; antwoorden `[data-test="answer"]`; goed antwoord: radio met label "Antwoord C is goed"; verwijderen: "Antwoord C verwijderen"; `[data-test="add-answer"]` |
 | Start en verwijderen | `[data-test="start"]` (checkbox "Startonderdeel"); `[data-test="remove-step"]` |
 | Bevestigingen | `alertdialog` met titel "Cursus verwijderen?", "Wijzigingen niet opgeslagen" (knoppen "Opslaan en terug" en "Niet opslaan") of "Video niet meer beschikbaar" (knop "Doorgaan"); "Annuleren" in alle drie |
 | Fout bij opslaan | toast "De cursus is niet opgeslagen. Probeer het opnieuw." |
@@ -61,9 +65,9 @@ Bron: `specs/004-course-steps-draft/quickstart.md`. Dit document zegt per scenar
 | 2 | Nieuwe cursus met lege naam | A | "Nieuwe cursus", alleen beschrijving, "Aanmaken": `create-error` "Vul een naam en een beschrijving in.", venster blijft open; via de API (`GET /api/organisation/courses`) is er geen cursus | `course-list.spec.js` |
 | 3 | Nieuwe cursus met naam en beschrijving | A | Aanmaken via het scherm: de editor opent met "Concept", een blok "Wat doe je?" met "Start" en twee videoblokken "Kies een video"; terug naar `/courses`: de regel toont "2 video's · 1 vraag" | `course-list.spec.js` |
 | 4 | De videokiezer toont alleen beschikbare video's | A | A met een eigen video; B met "Algemeen", "Selectief" voor A en "Alleen eigen"; C met "Selectief" voor B. Als A een videoblok openen: precies drie `video-option` (eigen, B-algemeen, B-selectief) | `course-video-picker.spec.js` |
-| 5 | Video-onderdeel zonder video opslaan | A | Knop "Video" op het canvas, niets kiezen, opslaan: "Opgeslagen"; na herladen staat het blok er met "Kies een video" | `course-steps.spec.js` |
+| 5 | Video-onderdeel zonder video opslaan | A | Knop "Videoblok" op het canvas, niets kiezen, opslaan: "Opgeslagen"; na herladen staat het blok er met "Kies een video" | `course-steps.spec.js` |
 | 6a | Antwoorden toevoegen tot 4 | A | Een vraag openen, twee keer `add-answer`: 4 `answer`-velden; `add-answer` is weg | `course-steps.spec.js` |
-| 6b | Vraag met 4 antwoorden blijft na opslaan en herladen gelijk | A | 4 antwoorden, het derde goed, feedback ingevuld, één antwoord leeg; opslaan en herladen: teksten, het goede antwoord, de feedback en het lege antwoord zijn ongewijzigd | `course-steps.spec.js` |
+| 6b | Vraag met 4 antwoorden blijft na opslaan en herladen gelijk | A | 4 antwoorden, het derde goed, één antwoord leeg; opslaan en herladen: teksten, het goede antwoord en het lege antwoord zijn ongewijzigd | `course-steps.spec.js` |
 | 7 | Antwoorden verwijderen tot 2 | A | Vanaf 4 antwoorden het goede antwoord verwijderen: het eerste antwoord is nu goed; verder tot 2: geen verwijderknop meer | `course-steps.spec.js` |
 | 8 | Ander onderdeel als start | A | Een videoblok openen, `start` aanvinken, opslaan, herladen: alleen dat blok heeft "Start" | `course-steps.spec.js` |
 | 9 | Verwijderen en Ctrl+Z | A | Onderdeel verwijderen (`remove-step`): geen bevestiging; Ctrl+Z: blok terug en `save` toont "Opgeslagen" | `course-editing.spec.js` |

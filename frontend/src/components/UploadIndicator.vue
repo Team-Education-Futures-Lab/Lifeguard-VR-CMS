@@ -6,8 +6,8 @@
 // again after 4 seconds. A click opens the list, or the file picker when nothing is listed.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { formatSize } from '../lib/format'
-import { TEXT, useUploads } from '../stores/uploads'
+import { percent, statusText } from '../lib/uploadStatus'
+import { useUploads } from '../stores/uploads'
 import Icon from './Icon.vue'
 
 const AUTO_COLLAPSE_MS = 4000
@@ -78,29 +78,6 @@ const label = computed(() => {
 const summary = computed(() => `Uploaden: ${uploads.running.length} bezig, ${uploads.waiting.length} wachtend`)
 const ringPercent = computed(() => Math.round(uploads.overallProgress * 100))
 const hasProblem = computed(() => uploads.items.some((i) => ['rejected', 'expired'].includes(i.state)))
-
-function percent(item) {
-  return item.bytesTotal > 0 ? Math.floor((item.bytesUploaded / item.bytesTotal) * 100) : 0
-}
-
-function statusText(item) {
-  switch (item.state) {
-    case 'queued':
-      return 'Wacht…'
-    case 'uploading':
-      return `${percent(item)}% (${formatSize(item.bytesUploaded)} van ${formatSize(item.bytesTotal)})`
-    case 'retrying':
-      return 'Verbinding verbroken, opnieuw proberen…'
-    case 'verifying':
-      return 'Video wordt gecontroleerd…'
-    case 'done':
-      return 'Toegevoegd aan de bibliotheek'
-    case 'expired':
-      return TEXT.expired
-    default:
-      return item.message
-  }
-}
 </script>
 
 <template>

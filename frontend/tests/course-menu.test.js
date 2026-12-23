@@ -41,10 +41,10 @@ describe('the title button', () => {
     ['private', 'Privé'],
     ['selective', 'Selectief'],
     ['public', 'Publiek'],
-  ])('shows the icon of %s, and says so in the tooltip and the name', async (visibility, label) => {
+  ])('says %s in the tooltip and the name, without an icon', async (visibility, label) => {
     await mountWith(base({ availability: { visibility, accessOrganisations: [] } }))
     expect(button().text()).toBe('Redding')
-    expect(button().find('.availability-badge').attributes('aria-hidden')).toBe('true')
+    expect(button().find('.availability-badge').exists()).toBe(false)
     expect(button().attributes()).toMatchObject({
       title: `Redding\nBeschikbaarheid: ${label}`,
       'aria-label': `Redding, titel en beschrijving aanpassen. Beschikbaarheid: ${label}`,

@@ -61,7 +61,7 @@ test('US2: de kop verspringt niet bij opslaan en bij een andere controlestatus',
       const complete = await measure(page);
 
       // Een nieuwe vraag: de controlestatus wordt een rode cirkel met het aantal.
-      await page.getByRole('button', { name: 'Vraag', exact: true }).click();
+      await page.getByRole('button', { name: 'Vraagblok', exact: true }).click();
       await expect(page.locator('[data-test="todo"]')).toBeVisible();
       const todo = await measure(page);
       expectSame(complete, todo, 'controlestatus');

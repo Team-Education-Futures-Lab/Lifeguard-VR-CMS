@@ -19,7 +19,7 @@ test('US4: opslaan en terug, niet opslaan of annuleren', async ({ browser }) => 
   const editorUrl = new RegExp(`/courses/${course.id}$`);
   const savedSteps = async () => (await (await api.get(`/api/organisation/courses/${course.id}`)).json()).steps.length;
   const addQuestion = async () => {
-    await page.getByRole('button', { name: 'Vraag', exact: true }).click();
+    await page.getByRole('button', { name: 'Vraagblok', exact: true }).click();
     await page.locator('aside.panel').getByRole('button', { name: 'Sluiten' }).click();
     await expect(blocks).toHaveCount(4);
   };

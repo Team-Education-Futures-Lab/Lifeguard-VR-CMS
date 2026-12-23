@@ -192,7 +192,7 @@ een eigen huisstijl houden die. Tekst op een huisstijlkleur krijgt nu altijd de 
 - De redesign van CMS en VR-app met Claude Studio, het lettertype van de NRZ, en de vraag of de huisstijl
   naar de beheerder gaat.
 
-## UI-refactor van de cursus-editor — deels gebouwd (spec 020 en 021)
+## UI-refactor van de cursus-editor — deels gebouwd (spec 020, 021 en 022)
 
 Gebouwd met spec 020 (`specs/020-editor-topbar`): "Opslaan" altijd groen, een eigen knop voor de beschikbaarheid
 (ook vóór het publiceren), de prullenbak links met "Hele cursus verwijderen", "nog te doen" als vinkje of rode
@@ -202,9 +202,13 @@ Gebouwd met spec 021 (`specs/021-publish-title-menu`): één publiceerknop met d
 titel en beschrijving in een titelmenu die vanzelf worden opgeslagen, daar ook de beschikbaarheid, de versie en "Cursus
 verwijderen", een duidelijke terugknop met drie keuzes, en een topbar van altijd één regel, met de knoppen direct na de titel.
 
-Vervolg, bewust buiten spec 020 en 021 gelaten:
+Gebouwd met spec 022 (`specs/022-editor-sidebar-blocks`): "Videoblok" en "Vraagblok" met overal dezelfde kleur en
+hetzelfde icoon, goede antwoorden groen en foute rood, een duidelijker "Gaat naar"-menu, uploaden vanuit het videoblok,
+"Startonderdeel" bovenaan en een kort keuzemenu op het canvas.
 
-- **Nieuwe usabilitytest** met minstens 5 docenten, voor SC-001 tot en met SC-004 van spec 021.
+Vervolg, bewust buiten spec 020, 021 en 022 gelaten:
+
+- **Nieuwe usabilitytest** met minstens 5 docenten, voor SC-001 tot en met SC-004 van spec 021 en van spec 022.
 - **"Mijn cursussen"** gebruikt voor de beschikbaarheid nog de oude namen; daar ook de iconen van spec 020 op de
   kaarten (`frontend/src/components/AvailabilityBadge.vue`, met `iconOnly`).
 
@@ -219,7 +223,7 @@ Wat er nu in de editor kan staan (`frontend/src/editor/`):
 
 - **Kop**
   - Terugknop "Cursusbibliotheek" (spec 021).
-  - Titelknop met het beschikbaarheidsicoon, en het titelmenu (spec 021): titel, beschrijving, beschikbaarheid,
+  - Titelknop, en het titelmenu (spec 021): titel, beschrijving, beschikbaarheid,
     versie, "Gebaseerd op …" bij een kopie, en "Cursus verwijderen".
   - Knop voor de beschikbaarheid: Privé, Selectief of Publiek (spec 020).
   - Publiceerknop: Publiceren, Bijwerken of Gepubliceerd, met "Van bril halen" in het menu (spec 021).
@@ -352,6 +356,10 @@ wat erin zit voordat ze hem in een cursus gebruiken. Dit draait een eerder beslu
 Wens van 2026-12-10: elk antwoord krijgt een eigen feedbackregel, in plaats van één feedbacktekst per
 vraag. Dit draait besluiten om in spec 004 (FR-017, feedback per vraag) en spec 007 (clarify: één
 feedbacktekst per vraag in de download).
+
+Stand 2026-12-23 (spec 022): het feedbackveld per vraag is uit de editor. Opgeslagen feedback blijft bewaard en cursisten
+zien die nog, maar een docent kan haar niet meer invoeren of wijzigen. Tot feedback per antwoord er is, is FR-15-VR dus
+niet volledig ingevuld. De afstemming met de stakeholder daarover staat nog open.
 
 - **Cursus-editor**: bij elk antwoord een feedbackveld. Uitzoeken of elk antwoord feedback moet hebben
   (verplicht bij publiceren) of dat het optioneel blijft, en wat er gebeurt met bestaande vragen die

@@ -62,7 +62,8 @@ versie N", "Alles is al bijgewerkt", "Cursus is van de bril gehaald", "Bijwerken
 
 ## 3. Titelknop
 
-- Van links naar rechts: `AvailabilityBadge` (`iconOnly`, decoratief), titel met "…", potlood, pijltje.
+- Van links naar rechts: titel met "…", potlood, pijltje. Het beschikbaarheidsicoon is weg (besluit 2026-12-23): de
+  beschikbaarheidsknop ernaast toont het al. Tooltip en toegankelijke naam noemen de beschikbaarheid nog.
 - De knop is zo breed als de titel, met een maximum. Het label 360°/Plat en de knoppen staan er direct achter.
 - Het potlood is zichtbaar bij aanwijzen en toetsenbordfocus; de ruimte is er altijd.
 - Tooltip: de volledige titel en op een tweede regel "Beschikbaarheid: Privé" (of Selectief, Publiek).

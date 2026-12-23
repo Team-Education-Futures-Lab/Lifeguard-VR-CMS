@@ -74,13 +74,13 @@ test('US4: niets verschuift bij opslaan, open punten en beschikbaarheid', async 
       await expect(page.locator('[data-test="complete"]')).toBeVisible();
       const before = await measureBar(page);
 
-      await page.getByRole('button', { name: 'Vraag', exact: true }).click();
+      await page.getByRole('button', { name: 'Vraagblok', exact: true }).click();
       await expect(page.locator('[data-test="todo"]')).toBeVisible();
       expectSameBar(before, await measureBar(page), 'open punten');
       await page.keyboard.press('Control+z');
       await expect(page.locator('[data-test="complete"]')).toBeVisible();
 
-      await page.getByRole('button', { name: 'Vraag', exact: true }).click();
+      await page.getByRole('button', { name: 'Vraagblok', exact: true }).click();
       await save.click();
       await expect(save).toHaveText('Opgeslagen');
       expectSameBar(before, await measureBar(page), 'na opslaan');

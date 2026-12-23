@@ -10,8 +10,8 @@ import { createCourse, openCourse, openStep } from '../../helpers/course.js';
 const t = createTracker();
 test.afterEach(() => t.cleanup());
 
-test('scenario 5: een video-onderdeel zonder video opslaan', async ({ browser }) => {
-  // A. Knop "Video" op het canvas, geen video kiezen, [data-test="save"]: daarna "Opgeslagen".
+test('scenario 5: een videoblok zonder video opslaan', async ({ browser }) => {
+  // A. Knop "Videoblok" op het canvas, geen video kiezen, [data-test="save"]: daarna "Opgeslagen".
   // Na herladen staat het nieuwe blok er met "Kies een video".
   const org = await t.organisation({ name: uniqueName('E2E-004-SC5') });
   const course = await createCourse(await t.login(org.loginCode), { name: uniqueName('SC5-004 cursus') });
@@ -21,7 +21,7 @@ test('scenario 5: een video-onderdeel zonder video opslaan', async ({ browser })
   const save = page.locator('[data-test="save"]');
   await expect(blocks).toHaveCount(3);
 
-  await page.getByRole('button', { name: 'Video', exact: true }).click();
+  await page.getByRole('button', { name: 'Videoblok', exact: true }).click();
   await page.locator('aside.panel').getByRole('button', { name: 'Sluiten' }).click(); // een nieuw onderdeel opent meteen zijn paneel
   await expect(blocks).toHaveCount(4);
   await save.click();
@@ -53,15 +53,13 @@ test('scenario 6a: antwoorden toevoegen tot 4', async ({ browser }) => {
 });
 
 test('scenario 6b: een vraag met 4 antwoorden blijft na opslaan en herladen gelijk', async ({ browser }) => {
-  // A. 4 antwoorden; het derde goed (radio "Antwoord C is goed"); [data-test="feedback"] invullen; één antwoord
-  // leeg laten. Opslaan, herladen, het blok weer openen: teksten, het goede antwoord, de feedback en het lege
-  // antwoord zijn ongewijzigd.
+  // A. 4 antwoorden; het derde goed (radio "Antwoord C is goed"); één antwoord leeg laten. Opslaan, herladen, het blok weer
+  // openen: teksten, het goede antwoord en het lege antwoord zijn ongewijzigd. Feedback: zie spec 022.
   const org = await t.organisation({ name: uniqueName('E2E-004-SC6b') });
   const course = await createCourse(await t.login(org.loginCode), { name: uniqueName('SC6b-004 cursus') });
   const page = await t.pageAs(browser, org.loginCode);
   await openCourse(page, course.id);
   const texts = ['Ik spring erin', 'Ik roep om hulp', 'Ik gooi een reddingsboei', ''];
-  const feedback = 'Eerst een hulpmiddel gooien, dan pas zelf erin.';
 
   let panel = await openStep(page, 'Wat doe je?');
   await panel.locator('[data-test="add-answer"]').click();
@@ -69,7 +67,6 @@ test('scenario 6b: een vraag met 4 antwoorden blijft na opslaan en herladen geli
   const answers = panel.locator('[data-test="answer"]');
   for (const [i, text] of texts.entries()) await answers.nth(i).fill(text);
   await panel.getByRole('radio', { name: 'Antwoord C is goed' }).check();
-  await panel.locator('[data-test="feedback"]').fill(feedback);
   await panel.getByRole('button', { name: 'Sluiten' }).click();
   await page.locator('[data-test="save"]').click();
   await expect(page.locator('[data-test="save"]')).toHaveText('Opgeslagen');
@@ -79,7 +76,6 @@ test('scenario 6b: een vraag met 4 antwoorden blijft na opslaan en herladen geli
   await expect(answers).toHaveCount(4);
   for (const [i, text] of texts.entries()) await expect(answers.nth(i)).toHaveValue(text);
   await expect(panel.getByRole('radio', { name: 'Antwoord C is goed' })).toBeChecked();
-  await expect(panel.locator('[data-test="feedback"]')).toHaveValue(feedback);
 });
 
 test('scenario 7: antwoorden verwijderen tot er 2 over zijn', async ({ browser }) => {

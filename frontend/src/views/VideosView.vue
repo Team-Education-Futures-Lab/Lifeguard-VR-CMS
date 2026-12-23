@@ -7,6 +7,7 @@ import { deleteVideo, listVideos } from '../api/videos'
 import { formatDate, formatDurationHms, formatGb, formatSize } from '../lib/format'
 import { confirmDialog, toast } from '../lib/ui'
 import { DEFAULT_SORT, libraryView, OWNERSHIP_OPTIONS, SORT_OPTIONS, VIDEO_MODE_OPTIONS } from '../lib/videoLibrary'
+import { useUploadFlow } from '../lib/uploadFlow'
 import { useUploads } from '../stores/uploads'
 import Icon from '../components/Icon.vue'
 import OwnerPill from '../components/OwnerPill.vue'
@@ -21,8 +22,7 @@ const uploads = useUploads()
 const videos = ref([])
 const loaded = ref(false)
 const loadError = ref('')
-const fileInput = ref(null)
-const chosenFiles = ref(null) // files in the upload dialog, or null when it is closed
+const { fileInput, chosenFiles, chooseFiles, onFiles, startUploads } = useUploadFlow()
 const openVideoId = ref(null) // video in the video window, or null when it is closed
 
 const query = ref('')
@@ -82,28 +82,6 @@ onMounted(() => {
 })
 // Reload once an upload has been added to the library; there is no polling.
 watch(() => uploads.addedCount, load)
-
-function chooseFiles() {
-  fileInput.value.click()
-}
-
-async function onFiles(event) {
-  const files = [...event.target.files]
-  event.target.value = ''
-  if (files.length === 0) return
-  try {
-    await uploads.ensureSettings()
-  } catch {
-    return
-  }
-  chosenFiles.value = files
-}
-
-// The dialog has checked every file before anything is sent (FR-013).
-function startUploads(entries) {
-  chosenFiles.value = null
-  uploads.addFiles(entries)
-}
 
 function clearFilters() {
   query.value = ''

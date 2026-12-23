@@ -37,7 +37,7 @@ test('scenario 8: een pijl aanklikken en met Delete weghalen', async ({ browser 
   const { course, page } = await openRoute(browser, '8');
   const q = course.steps.find((s) => s.stepType === 'question');
   const videoA = q.answers[0].nextStepId;
-  const edge = page.getByRole('group', { name: `Edge from s${q.id} to s${videoA}` });
+  const edge = page.getByRole('img', { name: `Edge from s${q.id} to s${videoA}` });
   await expect(edge).toHaveCount(1);
 
   // Op de lijn zelf klikken (een kwart van de lengte, weg van de letter): het midden van het vak rond een geknikte
@@ -92,7 +92,7 @@ test('scenario 10: een onderdeel met twee binnenkomende pijlen verwijderen en Ct
   ]);
   const q = course.steps.find((s) => s.stepType === 'question');
   const v = course.steps.find((s) => s.id === q.answers[0].nextStepId);
-  const edges = page.getByRole('group', { name: `Edge from s${q.id} to s${v.id}` });
+  const edges = page.getByRole('img', { name: `Edge from s${q.id} to s${v.id}` });
   const nodeV = page.locator(`.vue-flow__node[data-id="s${v.id}"]`);
   const panel = page.getByRole('complementary');
   await expect(edges).toHaveCount(2);
@@ -134,12 +134,12 @@ test('scenario 12: een melding in "nog te doen" aanklikken', async ({ browser })
   await page.getByRole('button', { name: '2 punten nog te doen' }).click();
   await page.getByRole('button', { name: /^Kies een video/ }).first().click();
 
-  await expect(panel.getByRole('heading', { name: 'Video-onderdeel' })).toBeVisible();
+  await expect(panel.getByRole('heading', { name: 'Videoblok' })).toBeVisible();
 });
 
 test('scenario 20: de groepen in "n nog te doen"', async ({ browser }) => {
   // A. Route via de API zonder start, met twee video's zonder video en een open antwoord (4 punten): groep "Cursus"
-  // bovenaan, daaronder "Antwoorden zonder vervolg" (1) en "Video-onderdelen zonder video" (2), alle open. Klik op een
+  // bovenaan, daaronder "Antwoorden zonder vervolg" (1) en "Videoblokken zonder video" (2), alle open. Klik op een
   // kop klapt hem in en uit; klik op een regel opent het blok. Een tweede cursus met 6 punten: de groepen zijn dicht.
   const { page, api } = await openRoute(browser, '20', [
     question('q', [['Ik grijp in', 'v1'], ['Ik wacht af', null]]),
@@ -154,25 +154,25 @@ test('scenario 20: de groepen in "n nog te doen"', async ({ browser }) => {
   await page.getByRole('button', { name: '4 punten nog te doen' }).click();
   await expect(header('Cursus')).toBeVisible();
   await expect(header('Antwoorden zonder vervolg')).toContainText('1');
-  await expect(header('Video-onderdelen zonder video')).toContainText('2');
+  await expect(header('Videoblokken zonder video')).toContainText('2');
   const y = async (name) => (await header(name).boundingBox()).y;
   expect(await y('Cursus')).toBeLessThan(await y('Antwoorden zonder vervolg'));
-  expect(await y('Cursus')).toBeLessThan(await y('Video-onderdelen zonder video'));
-  for (const name of ['Cursus', 'Antwoorden zonder vervolg', 'Video-onderdelen zonder video']) {
+  expect(await y('Cursus')).toBeLessThan(await y('Videoblokken zonder video'));
+  for (const name of ['Cursus', 'Antwoorden zonder vervolg', 'Videoblokken zonder video']) {
     await expect(header(name)).toHaveAttribute('aria-expanded', 'true');
   }
 
   // Een kop klapt in en weer uit.
   await expect(videoRows).toHaveCount(2);
-  await header('Video-onderdelen zonder video').click();
-  await expect(header('Video-onderdelen zonder video')).toHaveAttribute('aria-expanded', 'false');
+  await header('Videoblokken zonder video').click();
+  await expect(header('Videoblokken zonder video')).toHaveAttribute('aria-expanded', 'false');
   await expect(videoRows).toHaveCount(0);
-  await header('Video-onderdelen zonder video').click();
+  await header('Videoblokken zonder video').click();
   await expect(videoRows).toHaveCount(2);
 
   // Een regel opent het blok.
   await videoRows.first().click();
-  await expect(page.getByRole('complementary').getByRole('heading', { name: 'Video-onderdeel' })).toBeVisible();
+  await expect(page.getByRole('complementary').getByRole('heading', { name: 'Videoblok' })).toBeVisible();
 
   // 6 punten (geen start, twee open antwoorden, drie video's zonder video): de groepen zijn dicht.
   let other = await createCourse(api, { name: uniqueName('SC20-005 cursus 2') });
@@ -184,7 +184,7 @@ test('scenario 20: de groepen in "n nog te doen"', async ({ browser }) => {
   ]);
   await openCourse(page, other.id);
   await page.getByRole('button', { name: '6 punten nog te doen' }).click();
-  for (const name of ['Cursus', 'Antwoorden zonder vervolg', 'Video-onderdelen zonder video']) {
+  for (const name of ['Cursus', 'Antwoorden zonder vervolg', 'Videoblokken zonder video']) {
     await expect(header(name)).toHaveAttribute('aria-expanded', 'false');
   }
 });

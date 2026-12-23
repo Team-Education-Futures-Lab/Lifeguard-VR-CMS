@@ -186,7 +186,7 @@ describe('question steps (US3, FR-013, FR-017)', () => {
   it('refuses feedback on a video step', async () => {
     const response = await put(body([videoStep({ feedback: 'Goed zo' })]))
     expect(response.status).toBe(400)
-    expect(response.body.error.fields['steps.0.stepType']).toBe('Een video-onderdeel heeft geen vraag, antwoorden of feedback.')
+    expect(response.body.error.fields['steps.0.stepType']).toBe('Een videoblok heeft geen vraag, antwoorden of feedback.')
   })
 })
 
@@ -229,9 +229,9 @@ describe('rejected requests change nothing (SC-004)', () => {
     await expectRejected(
       body([videoStep({ questionText: 'Vraag?' })]),
       'steps.0.stepType',
-      'Een video-onderdeel heeft geen vraag, antwoorden of feedback.',
+      'Een videoblok heeft geen vraag, antwoorden of feedback.',
     )
-    await expectRejected(body([questionStep({ videoId: video.id })]), 'steps.0.stepType', 'Een vraag-onderdeel heeft geen video.')
+    await expectRejected(body([questionStep({ videoId: video.id })]), 'steps.0.stepType', 'Een vraagblok heeft geen video.')
   })
 
   it('rejects 1 or 5 answers and not exactly one correct answer', async () => {

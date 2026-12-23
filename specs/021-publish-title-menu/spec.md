@@ -254,6 +254,9 @@ publicatietoestanden.
 
 **Titelknop**
 
+> Besluit 2026-12-23: het icoon uit FR-011 en acceptatiescenario 1 van User Story 3 is weggehaald. De beschikbaarheidsknop
+> ernaast toont het al; de tooltip noemt de beschikbaarheid nog.
+
 - **FR-011**: De titelknop MUST het beschikbaarheidsicoon (slot, gebouw of wereldbol, elk met deelteken) in de
   kleur van de status tonen, daarna de titel en een pijltje. Dit icoon vervangt het herkomsticoon.
 - **FR-012**: Bij aanwijzen en bij toetsenbordfocus MUST een potloodicoon verschijnen.

@@ -26,6 +26,17 @@ function mountCanvas(doc) {
   return { wrapper, ed }
 }
 
+describe('the buttons at the bottom left of the canvas (specs/022 FR-002)', () => {
+  it('add a block with a plus in front of its name', async () => {
+    const { wrapper, ed } = mountCanvas(docs.doc(docs.video({ isStart: true })))
+    const buttons = wrapper.findAll('.tools.left button')
+    expect(buttons.map((b) => [b.attributes('data-test'), b.text()])).toEqual([['add-video', 'Videoblok'], ['add-question', 'Vraagblok']])
+    expect(buttons.map((b) => b.findComponent({ name: 'Icon' }).props('name'))).toEqual(['plus', 'plus'])
+    await buttons[1].trigger('click')
+    expect(ed.course.nodes.map((n) => n.type)).toEqual(['video', 'question'])
+  })
+})
+
 describe('the buttons at the bottom right of the canvas', () => {
   it('are four icon buttons with a tooltip and a name', () => {
     const { wrapper } = mountCanvas(docs.doc(docs.video({ isStart: true })))

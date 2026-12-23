@@ -81,7 +81,7 @@ describe('connecting (US1, FR-001 – FR-003)', () => {
   })
 })
 
-describe('"Daarna" and "Gaat naar…" (FR-021)', () => {
+describe('"Daarna" and "Gaat naar" (FR-021)', () => {
   function mountForm(step, others) {
     const harness = mountEditor(docs.doc(step, ...others), {
       component: NodeEditForm,
@@ -90,23 +90,27 @@ describe('"Daarna" and "Gaat naar…" (FR-021)', () => {
     return harness
   }
 
-  it('offers every step but the video itself, plus "Geen volgend onderdeel (einde)"', async () => {
+  it('offers every step but the video itself, plus "Geen volgend onderdeel"', async () => {
     const v1 = docs.video({ isStart: true })
     const v2 = docs.video()
     const { wrapper, ed } = mountForm(v1, [v2])
     const select = wrapper.find('[data-test="next"]')
-    expect(select.findAll('option').map((o) => o.text())).toEqual(['Geen volgend onderdeel (einde)', 'Zwembad'])
-    await select.setValue(s(v2.id))
+    await select.trigger('click')
+    expect(wrapper.findAll('[data-test="block-option"]').map((o) => o.text())).toEqual(['Geen volgend onderdeel', 'Zwembad'])
+    await wrapper.get(`[data-value="${s(v2.id)}"]`).trigger('click')
     expect(ed.course.nodes[0].next).toBe(s(v2.id))
-    await select.setValue('')
+    await select.trigger('click')
+    await wrapper.get('[data-value=""]').trigger('click')
     expect(ed.course.nodes[0].next).toBeNull()
   })
 
-  it('offers the question itself per answer', () => {
+  it('offers the question itself per answer', async () => {
     const q = docs.question({ isStart: true })
     const { wrapper } = mountForm(q, [])
-    const options = wrapper.findAll('[data-test="target"]')[0].findAll('option').map((o) => o.text())
-    expect(options).toEqual(['Gaat naar… (geen volgend onderdeel)', '→ Vraag: Wat doe je?'])
+    expect(wrapper.text()).toContain('Gaat naar')
+    await wrapper.findAll('[data-test="target"]')[0].trigger('click')
+    const options = wrapper.findAll('[data-test="block-option"]').map((o) => o.attributes('aria-label'))
+    expect(options).toEqual(['Geen volgend onderdeel', 'Vraagblok: Wat doe je?'])
   })
 })
 
@@ -163,7 +167,6 @@ describe('the connect menu (FR-020)', () => {
               sourceId: ed.course.nodes[sourceIndex].id,
               handle: handle(ed.course.nodes[sourceIndex]),
               onCreate: (t) => (emitted.create = t),
-              onChoose: (t) => (emitted.choose = t),
               onRemove: () => (emitted.remove = true),
               onClose: () => (emitted.close = true),
             })
@@ -173,18 +176,34 @@ describe('the connect menu (FR-020)', () => {
     return { ...harness, emitted }
   }
 
-  it('offers new steps and the existing steps without the video itself', async () => {
-    const v1 = docs.video({ isStart: true })
-    const v2 = docs.video()
-    const { wrapper, emitted } = mountMenu([v1, v2], 0, () => 'next')
-    expect(wrapper.find('[data-test="new-video"]').text()).toBe('Nieuw video-onderdeel')
-    expect(wrapper.find('[data-test="new-question"]').text()).toBe('Nieuwe vraag')
-    expect(wrapper.findAll('[data-test="existing"]')).toHaveLength(1)
-    expect(wrapper.find('[data-test="remove-connection"]').exists()).toBe(false)
-    await wrapper.find('[data-test="new-question"]').trigger('click')
+  it('offers only a new video block or question block, however many blocks there are (specs/022 FR-027)', async () => {
+    const blocks = [docs.video({ isStart: true }), ...Array.from({ length: 9 }, () => docs.question())]
+    const { wrapper, emitted } = mountMenu(blocks, 0, () => 'next')
+    const items = wrapper.findAll('[role="menuitem"]')
+    expect(items.map((x) => [x.attributes('data-test'), x.text()])).toEqual([['new-video', 'Nieuw videoblok'], ['new-question', 'Nieuw vraagblok']])
+    expect(items.map((x) => x.get('[data-block-type]').attributes('data-block-type'))).toEqual(['video', 'question'])
+    expect(wrapper.find('input').exists()).toBe(false)
+    await items[1].trigger('click')
     expect(emitted.create).toBe('question')
-    await wrapper.find('[data-test="existing"]').trigger('click')
-    expect(emitted.choose).toBe(s(v2.id))
+  })
+
+  it('moves between the choices with the arrow keys', async () => {
+    const v2 = docs.video()
+    const { wrapper } = mountMenu([docs.video({ isStart: true, nextStepId: v2.id }), v2], 0, () => 'next')
+    document.body.append(wrapper.element)
+    await nextTick()
+    const at = () => document.activeElement.dataset.test
+    wrapper.get('[data-test="new-video"]').element.focus()
+    const down = () => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    down()
+    expect(at()).toBe('new-question')
+    down()
+    expect(at()).toBe('remove-connection')
+    down()
+    expect(at()).toBe('new-video')
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))
+    expect(at()).toBe('remove-connection')
+    wrapper.element.remove()
   })
 
   it('offers "Verbinding weghalen" only when the point is connected', async () => {
@@ -193,16 +212,6 @@ describe('the connect menu (FR-020)', () => {
     const { wrapper, emitted } = mountMenu([v1, v2], 0, () => 'next')
     await wrapper.find('[data-test="remove-connection"]').trigger('click')
     expect(emitted.remove).toBe(true)
-  })
-
-  it('shows a search field above 8 steps and filters', async () => {
-    const start = docs.video({ isStart: true })
-    const questions = Array.from({ length: 9 }, (_, i) => docs.question({ questionText: `Vraag ${i}` }))
-    const { wrapper } = mountMenu([start, ...questions], 0, () => 'next')
-    const search = wrapper.find('[data-test="search"]')
-    expect(search.exists()).toBe(true)
-    await search.setValue('Vraag 3')
-    expect(wrapper.findAll('[data-test="existing"]').map((b) => b.text())).toEqual(['Vraag: Vraag 3'])
   })
 
   it('closes on Escape without a change', async () => {

@@ -70,7 +70,7 @@ function togglePassword() {
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <button class="btn btn-primary" :disabled="busy">Inloggen</button>
-      <RouterLink to="/login" class="muted small other-login" data-test="organisation-login-link">Inloggen als organisatie</RouterLink>
+      <RouterLink to="/login" class="btn" data-test="organisation-login-link"><Icon name="building" :size="18" />Organisatie? Log hier in</RouterLink>
     </form>
   </div>
 </template>

@@ -3,6 +3,33 @@
 Uitgestelde wensen voor het CMS. Een item hier is nog geen afspraak; het gaat via de Spec Kit-flow
 zodra het wordt opgepakt.
 
+## Handmatige controles van de UI-specs 021 tot en met 025
+
+De automatische tests van deze vijf specs slagen, maar niemand heeft de handmatige controles helemaal zelf met de hand
+doorlopen. Loop per spec de tabel "Handmatige controle" in de quickstart door. De voorbereiding staat er steeds boven. Noteer
+de uitkomst in de `tasks.md` van die spec en vink hem hier af.
+
+- [ ] **Spec 021, publiceerknop, titelmenu en terugknop**: [quickstart](../specs/021-publish-title-menu/quickstart.md),
+  controle 1–17.
+- [ ] **Spec 022, sidebar en blokken van de editor**: [quickstart](../specs/022-editor-sidebar-blocks/quickstart.md), controle
+  1–19. Let extra op 4 (de oude feedback in de klassikale les) en 17 (uploaden met alleen het toetsenbord): die zijn ook nog
+  niet automatisch in de browser nagelopen.
+- [ ] **Spec 023, videobibliotheek**: [quickstart](../specs/023-video-library-cards/quickstart.md), controle 1–25. Nog helemaal
+  niet gedaan: Firefox, met de hand slepen en 24 (schermlezer).
+- [ ] **Spec 024, cursusbibliotheek**: [quickstart](../specs/024-course-library-cards/quickstart.md), controle 1–19. Nog
+  helemaal niet gedaan: 18 (schermlezer).
+- [ ] **Spec 025, kleine verbeteringen en de bovenbalk**: [quickstart](../specs/025-usability-improvements/quickstart.md),
+  controle 1–21. Nog helemaal niet gedaan: 7 (de QR-code scannen met een echte Quest 3).
+
+## Kleine verbeteringen na de gebruikerstest — gebouwd (spec 025)
+
+Gebouwd met spec 025 (`specs/025-usability-improvements`): "Quest koppelen" met de QR-code eerst en alles in één oogopslag, een
+nieuwe cursus die leeg begint met een hint, duidelijke knoppen tussen de twee inlogschermen, een bovenbalk met
+schuine vlakken in beide huisstijlkleuren, en bij organisaties een oogje bij
+het wachtwoord en een waarschuwing om de gegevens zelf door te geven. Nog open:
+
+- **Nieuwe gebruikerstest** voor SC-002, SC-004, SC-006 en SC-007 van de spec.
+
 ## Cursusbibliotheek: duidelijk overnemen en beschikbaarheid op de card — gebouwd (spec 024)
 
 Gebouwd met spec 024 (`specs/024-course-library-cards`): een cursus overnemen met één klik en een groene knop

@@ -230,10 +230,8 @@ vervolg meer en is "Einde", C is "Niet bereikbaar". Ctrl+Z: A → B → C staat 
 - **Geen start**: Na het verwijderen of uitzetten van het startonderdeel meldt de controle
   "Kies een startonderdeel"; verder worden dan geen meldingen over bereikbaarheid getoond (zonder
   start is alles onbereikbaar).
-- **Lege cursus**: Zonder onderdelen (bijvoorbeeld nadat de docent het voorbeeld van FR-028 heeft
-  verwijderd) meldt de controle alleen "Voeg een onderdeel toe".
-- **Nieuwe cursus**: Opent met het voorbeeld van FR-028 en de meldingen "Kies een video" bij de
-  twee video-onderdelen; verder is de route compleet.
+- **Lege cursus**: Zonder onderdelen meldt de controle alleen "Voeg een onderdeel toe".
+- **Nieuwe cursus**: Opent leeg, met een hint op het canvas (gewijzigd door spec 025).
 - **Onbeschikbare video**: Een video-onderdeel met een video die niet meer beschikbaar is
   (feature 004, FR-016) wordt gemeld met "Kies een andere video: deze is niet meer beschikbaar",
   omdat bij publiceren een vervangende video nodig is (constitutie, principe V).
@@ -339,13 +337,9 @@ vervolg meer en is "Einde", C is "Niet bereikbaar". Ctrl+Z: A → B → C staat 
   vertakkingen naast elkaar), zoals in het prototype.
 - **FR-026**: Acties MUST met één klik werken; er is geen actie die alleen met dubbelklikken kan.
 - **FR-027**: Alle teksten die de docent ziet MUST in het Nederlands zijn.
-- **FR-028**: Een nieuwe cursus MUST beginnen met een klein voorbeeld dat laat zien hoe
-  vertakken werkt (vervangt FR-001a van feature 004): een vraag-onderdeel "Wat doe je?" als
-  startonderdeel, met de antwoorden "Ik grijp in" (goed) en "Ik wacht af"; elk antwoord is
-  verbonden met een eigen video-onderdeel zonder video, en beide video-onderdelen zijn een einde.
-  Op het canvas staat de vraag bovenaan en staan de twee video-onderdelen er naast elkaar onder.
-  De docent kan het voorbeeld gewoon wijzigen of verwijderen. Zolang er geen video's zijn gekozen,
-  meldt de controle bij beide video-onderdelen "Kies een video".
+- **FR-028**: Een nieuwe cursus MUST leeg beginnen, met een hint op het canvas (gewijzigd door spec 025, FR-012 en
+  FR-013). Eerder begon een nieuwe cursus met een voorbeeld: een vraag "Wat doe je?" met twee antwoorden, elk naar een
+  eigen video-onderdeel zonder video. Cursussen die zo gemaakt zijn, blijven ongewijzigd.
 
 ### Key Entities *(include if feature involves data)*
 

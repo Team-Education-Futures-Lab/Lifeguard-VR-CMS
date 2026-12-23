@@ -1,16 +1,23 @@
 <script setup>
+import { onMounted, ref } from 'vue'
+
 // How to show the view of the Quest on the school screen (specs/017 FR-040, contracts/ui.md):
-// with the cast function of the Quest itself; the CMS needs no settings for it. Open when the
-// address ends in #casten (link from "Klassikale les").
+// with the cast function of the Quest itself; the website needs no settings for it. Open when the
+// address ends in #casten (link from "Klassikale les"), and then also in view: the router does not
+// scroll to a # address (specs/025 research R3).
 const open = window.location.hash === '#casten'
+const block = ref(null)
+onMounted(() => {
+  if (open) block.value.scrollIntoView?.()
+})
 </script>
 
 <template>
-  <details id="casten" class="card casting-help" :open="open">
+  <details id="casten" ref="block" class="card casting-help" :open="open">
     <summary>Beeld van de Quest op het schoolscherm</summary>
     <p>
-      Wil de klas zien wat de speler in de bril ziet? Gebruik dan de castfunctie van de Quest. Daar hoeft in het CMS
-      niets voor ingesteld te worden.
+      Wil de klas zien wat de speler in de bril ziet? Gebruik dan de castfunctie van de Quest. Daar hoef je op
+      deze website niets voor in te stellen.
     </p>
 
     <h3>Naar een tv of Chromecast</h3>

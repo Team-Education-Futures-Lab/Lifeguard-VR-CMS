@@ -65,7 +65,8 @@ test('een lege naam wordt niet bewaard, en na een fout blijft de tekst staan', a
   await page.unroute('**/api/organisation/videos/*');
   await page.locator('[data-test="save-retry"]').click();
   await expect(card(page, 'Blijft').locator('[data-test="description"]')).toHaveText('Niet kwijtraken');
-  expect((await videosOf(page))[0]).toMatchObject({ name: 'Blijft', description: 'Niet kwijtraken' });
+  // De card toont de tekst al vóór het bewaren klaar is.
+  await expect.poll(async () => (await videosOf(page))[0]).toMatchObject({ name: 'Blijft', description: 'Niet kwijtraken' });
 });
 
 test('kaarten in een rij zijn even hoog, ook tijdens het aanpassen, en niets valt buiten beeld', async ({ browser }) => {

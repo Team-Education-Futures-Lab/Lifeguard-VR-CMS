@@ -47,6 +47,8 @@ test('titel en beschrijving wijzigen zonder de editor; de nieuwe tekst is meteen
   await page.keyboard.press('Escape');
   await expect(renamed.locator('[data-test="description"]')).toHaveText('Een nieuwe beschrijving.');
 
+  // De card toont de tekst al vóór het bewaren klaar is; herladen kan pas daarna.
+  await expect.poll(async () => (await live()).description).toBe('Een nieuwe beschrijving.');
   await page.reload();
   await expect(renamed.locator('[data-test="description"]')).toHaveText('Een nieuwe beschrijving.');
   expect(await live()).toMatchObject({ name, description: 'Een nieuwe beschrijving.' });

@@ -1,11 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import QuestLinkQr from '../src/components/QuestLinkQr.vue'
-import { confirmDialog } from '../src/lib/ui'
+import { confirmDialog, toast } from '../src/lib/ui'
 import QuestLinkView from '../src/views/QuestLinkView.vue'
 import { jsonResponse } from './helpers'
 
-// "Quest koppelen" with the QR code and the explanation (specs/013, contracts/ui.md).
+// "Quest koppelen" with the QR code and the explanation (specs/013, specs/025 contracts/ui.md § 2).
 
 vi.mock('../src/lib/ui', () => ({ confirmDialog: vi.fn(), toast: vi.fn() }))
 
@@ -33,9 +33,10 @@ const shownCode = (wrapper) => wrapper.get('[aria-label="Koppelcode"]').text()
 
 beforeEach(() => {
   confirmDialog.mockReset()
+  toast.mockReset()
 })
 
-describe('the QR code next to the code (US1)', () => {
+describe('the QR code with the code (US1)', () => {
   it('shows the code with a QR code of the same code', async () => {
     mockApi()
     const wrapper = await mountView()
@@ -50,9 +51,12 @@ describe('the QR code next to the code (US1)', () => {
     const wrapper = mount(QuestLinkView)
     await flushPromises()
     expect(qr(wrapper).exists()).toBe(false)
+    // Its place is kept, so the parts below do not move when the code arrives (specs/025 R3).
+    expect(wrapper.find('[data-test="quest-code-loading"]').exists()).toBe(true)
     answer(jsonResponse(200, { questLinkCode: CODE }))
     await flushPromises()
     expect(qr(wrapper).props('code')).toBe(CODE)
+    expect(wrapper.find('[data-test="quest-code-loading"]').exists()).toBe(false)
   })
 
   it('shows no QR code when the code cannot be loaded', async () => {
@@ -60,18 +64,40 @@ describe('the QR code next to the code (US1)', () => {
     const wrapper = await mountView()
     expect(wrapper.find('[role="alert"]').exists()).toBe(true)
     expect(qr(wrapper).exists()).toBe(false)
+    expect(wrapper.find('[data-test="quest-code-loading"]').exists()).toBe(false)
   })
 
-  it('still copies the code', async () => {
-    const writeText = vi.fn(async () => {})
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+  it('has the QR code, the code, the explanation and the casting help in this order (specs/025 FR-001, FR-002)', async () => {
+    mockApi()
+    const html = (await mountView()).html()
+    const places = ['data-test="quest-code"', 'quest-link-qr', 'aria-label="Koppelcode"', 'data-test="quest-explanation"', 'id="casten"'].map((part) => html.indexOf(part))
+    expect(places.every((place) => place >= 0)).toBe(true)
+    expect(places).toEqual([...places].sort((x, y) => x - y))
+  })
+
+  it('has no button to copy the code (specs/025 FR-010)', async () => {
     mockApi()
     const wrapper = await mountView()
-    const button = wrapper.findAll('button').find((b) => b.text() === 'Kopiëren')
-    await button.trigger('click')
+    expect(wrapper.findAll('button').map((b) => b.text())).toEqual(['Nieuwe koppelcode maken'])
+  })
+
+  it('never says "CMS", also not in errors, the question and the message (specs/025 FR-009)', async () => {
+    confirmDialog.mockResolvedValue(true)
+    mockApi()
+    let wrapper = await mountView()
+    const texts = [wrapper.text()]
+    await wrapper.get('[data-test="quest-code"] button').trigger('click')
     await flushPromises()
-    expect(writeText).toHaveBeenCalledWith(CODE)
-    expect(button.text()).toBe('Gekopieerd')
+    texts.push(JSON.stringify(confirmDialog.mock.calls), JSON.stringify(toast.mock.calls))
+    expect(toast).toHaveBeenCalledOnce()
+    mockApi({ renew: serverError })
+    await wrapper.get('[data-test="quest-code"] button').trigger('click')
+    await flushPromises()
+    texts.push(wrapper.text())
+    mockApi({ load: serverError })
+    wrapper = await mountView()
+    texts.push(wrapper.text())
+    for (const text of texts) expect(text).not.toContain('CMS')
   })
 })
 
@@ -132,10 +158,18 @@ describe('the explanation (US3)', () => {
       'Als je een Quest koppelt, hoort de bril daarna bij jullie organisatie. De bril kan dan jullie cursussen downloaden.',
     )
     expect(text).toContain('Zo koppel je een Quest')
-    expect(text).toContain('Zet de bril op en open de app LifeGuard VR.')
-    expect(text).toContain('Kies QR-code scannen en houd de bril voor dit scherm, tot de QR-code goed in beeld is.')
-    expect(text).toContain('Of typ de koppelcode hieronder in op de bril.')
     expect(text).toContain('Scannen kan alleen op een Quest 3 of Quest 3S. De code intypen werkt altijd, ook op een Quest 2.')
+  })
+
+  it('starts with scanning; typing the code is the alternative (specs/025 FR-005, FR-007)', async () => {
+    mockApi()
+    const wrapper = await mountView()
+    const steps = wrapper.findAll('[data-test="quest-explanation"] ol li').map((li) => li.text().replace(/\s+/g, ' '))
+    expect(steps).toEqual([
+      'Open op de bril de app LifeGuard VR, kies QR-code scannen en houd de bril voor dit scherm, tot de QR-code goed in beeld is.',
+      'Lukt scannen niet? Typ dan de koppelcode in op de bril.',
+    ])
+    expect(wrapper.text()).not.toContain('hieronder')
   })
 
   it('marks the button name in bold', async () => {
@@ -144,10 +178,10 @@ describe('the explanation (US3)', () => {
     expect(wrapper.findAll('strong').map((s) => s.text())).toContain('QR-code scannen')
   })
 
-  it('replaces the old sentence on the code card', async () => {
+  it('says at the code that it is not for logging in (specs/025 FR-008)', async () => {
     mockApi()
-    const text = (await mountView()).text()
-    expect(text).toContain('Dit is niet de code waarmee je inlogt in het CMS.')
+    const text = (await mountView()).get('[data-test="quest-code"]').text()
+    expect(text).toContain('Met deze code log je niet in op deze website.')
     expect(text).not.toContain('Vul hem in op de Quest.')
   })
 

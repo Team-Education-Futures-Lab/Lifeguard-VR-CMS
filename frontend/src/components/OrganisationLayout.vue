@@ -101,7 +101,7 @@ async function logout() {
         <RouterLink to="/settings/style" active-class="on">Huisstijl</RouterLink>
         <RouterLink to="/quest" active-class="on">Quest koppelen</RouterLink>
       </nav>
-      <button class="topbar-logout org-logout" @click="logout">Uitloggen</button>
+      <button class="btn btn-sm topbar-logout org-logout" @click="logout">Uitloggen</button>
 
       <!-- Narrow screens: the counter stays in the bar, the items go behind the menu button. -->
       <span
@@ -154,8 +154,11 @@ async function logout() {
 @media (max-width: 900px) {
   .org-nav,
   .org-logout { display: none; }
-  .topbar-org { flex: 1 1 auto; }
   .topbar-name { max-width: none; }
+  .topbar-org:has(+ .nav a.on:first-child)::before { clip-path: var(--slanted-right); }
+  .menu-count,
+  .menu-button { margin-left: auto; }
+  .menu-count + .menu-button { margin-left: 12px; }
   .menu-count {
     display: inline-grid;
     place-items: center;
@@ -163,8 +166,8 @@ async function logout() {
     height: 20px;
     padding: 0 6px;
     border-radius: 999px;
-    background: var(--brand-2);
-    color: var(--brand-2-ink);
+    background: var(--surface);
+    color: var(--fg);
     font-size: 0.75rem;
     font-weight: 700;
     flex-shrink: 0;
@@ -175,14 +178,14 @@ async function logout() {
     width: 40px;
     height: 40px;
     flex-shrink: 0;
-    border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+    border: 1px solid var(--line-strong);
     border-radius: var(--r-sm);
-    background: transparent;
-    color: inherit;
+    background: var(--surface);
+    color: var(--fg);
     cursor: pointer;
   }
-  .menu-button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
-  .menu-button:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 2px; }
+  .menu-button:hover { background: var(--surface-2); }
+  .menu-button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
   .menu-panel {
     position: absolute;
     top: 100%;
@@ -191,9 +194,8 @@ async function logout() {
     z-index: 50;
     display: grid;
     padding: 6px 0;
-    background: var(--brand);
-    color: var(--brand-ink);
-    box-shadow: 0 8px 20px rgb(0 0 0 / 0.18);
+    background: var(--brand-2);
+    box-shadow: var(--shadow-lg);
   }
   .menu-panel a,
   .menu-logout {
@@ -202,7 +204,6 @@ async function logout() {
     gap: 8px;
     padding: 12px 20px;
     border: 0;
-    border-left: 4px solid transparent;
     background: none;
     color: inherit;
     font: inherit;
@@ -212,9 +213,11 @@ async function logout() {
     cursor: pointer;
   }
   .menu-panel a:hover,
-  .menu-logout:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
-  .menu-panel a.on { font-weight: 700; border-left-color: var(--brand-2); }
-  .menu-logout { margin-top: 6px; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+  .menu-logout:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+  .menu-panel a.on { font-weight: 700; background: var(--brand); color: var(--brand-ink); }
+  .menu-panel a:focus-visible,
+  .menu-logout:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+  .menu-logout { margin-top: 6px; border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
   .menu-panel .count {
     display: inline-grid;
     place-items: center;
@@ -222,8 +225,8 @@ async function logout() {
     height: 18px;
     padding: 0 5px;
     border-radius: 999px;
-    background: var(--brand-2);
-    color: var(--brand-2-ink);
+    background: var(--surface);
+    color: var(--fg);
     font-size: 0.72rem;
     font-weight: 700;
   }

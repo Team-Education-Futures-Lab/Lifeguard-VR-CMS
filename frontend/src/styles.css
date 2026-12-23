@@ -349,46 +349,67 @@ html { scrollbar-gutter: stable; }
 /* app shell with top bar (organisation and admin layouts) */
 .shell { min-height: 100%; display: flex; flex-direction: column; }
 .shell.in-editor { height: 100%; }
+/* The bar has the secondary colour. The organisation and the active item are slanted blocks in the
+   primary colour; with the first item active they are one block (specs/025 FR-029). */
 .topbar {
+  --slant: 20px;
+  --slanted-right: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
   display: flex;
   align-items: center;
-  gap: 32px;
-  padding: 0 20px;
+  padding: 0 20px 0 0;
   height: 56px;
-  background: var(--brand);
-  color: var(--brand-ink);
+  background: var(--brand-2);
+  color: var(--brand-2-ink);
   flex-shrink: 0;
 }
-.topbar-org { display: flex; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; font-weight: 600; }
-.topbar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
-.topbar-logout {
-  margin-left: auto;
-  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
-  background: transparent;
-  color: inherit;
-  border-radius: var(--r-sm);
-  padding: 5px 12px;
-  font: inherit;
-  font-size: 0.9rem;
-  cursor: pointer;
+.topbar-org {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 calc(var(--slant) + 14px) 0 20px;
+  color: var(--brand-ink);
+  text-decoration: none;
+  font-weight: 600;
 }
+.topbar-org::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--brand); clip-path: var(--slanted-right); }
+.topbar-org:has(+ .nav a.on:first-child)::before { clip-path: none; }
+.topbar-org:focus-visible,
+.nav a:focus-visible { outline: 2px solid currentColor; outline-offset: -6px; }
+.topbar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.topbar-logout { margin-left: auto; }
 .topbar-user + .topbar-logout { margin-left: 0; }
 .topbar-user { margin-left: auto; }
-.topbar-logout:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
-.nav { display: flex; gap: 4px; height: 100%; }
+.nav { display: flex; height: 100%; }
 .nav a {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
-  padding: 0 10px;
+  padding: 0 26px;
   text-decoration: none;
   color: inherit;
-  opacity: 0.78;
   font-weight: 500;
-  border-bottom: 3px solid transparent;
-  padding-top: 3px;
+  white-space: nowrap;
 }
-.nav a:hover { opacity: 1; }
-.nav a.on { opacity: 1; border-bottom-color: var(--brand-2); }
+.nav a::before {
+  content: '';
+  position: absolute;
+  inset: 0 -4px;
+  z-index: -1;
+  clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+}
+.nav a:hover::before { background: color-mix(in srgb, currentColor 14%, transparent); }
+.nav a.on { color: var(--brand-ink); font-weight: 600; }
+.nav a.on::before { background: var(--brand); }
+/* One pixel over the block of the organisation, so there is no seam. */
+.nav a.on:first-child::before { left: -1px; clip-path: var(--slanted-right); }
+@media (max-width: 1150px) {
+  .nav a { padding: 0 15px; }
+}
 /* Number of taken-over courses with a new version (specs/010 contracts/ui.md § Teller). */
 .nav .count {
   display: inline-grid;
@@ -398,8 +419,8 @@ html { scrollbar-gutter: stable; }
   margin-left: 6px;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--brand-2);
-  color: var(--brand-2-ink);
+  background: var(--surface);
+  color: var(--fg);
   font-size: 0.72rem;
   font-weight: 700;
 }
@@ -417,9 +438,10 @@ html { scrollbar-gutter: stable; }
   .shell.in-editor:has(.layout.has-panel) .uploads { right: 16px; bottom: calc(45vh + 72px); }
 }
 @media (max-width: 640px) {
-  .topbar { gap: 12px; padding: 0 12px; }
+  .topbar { --slant: 12px; padding: 0 12px 0 0; }
+  .topbar-org { padding-left: 12px; }
   .topbar-name { max-width: 120px; }
-  .nav a { padding: 0 6px; font-size: 0.9rem; }
+  .nav a { padding: 0 8px; font-size: 0.9rem; }
 }
 
 /* login pages */
@@ -435,8 +457,6 @@ html { scrollbar-gutter: stable; }
   gap: 16px;
 }
 .auth-logo { height: 96px; width: auto; justify-self: start; }
-/* Quiet link to the other login page (organisation ↔ administrator). */
-.auth-card .other-login { justify-self: start; text-decoration: underline; }
 
 /* data tables */
 .table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }

@@ -482,7 +482,8 @@ foutvorm)
   casten naar een tv of Chromecast; (b) stappen om te casten naar de laptop via de castpagina van Meta
   in de browser, met een link die in een nieuw tabblad opent; (c) "Lukt het niet?": schoolwifi
   blokkeert casten vaak; probeer de hotspot van een telefoon voor Quest en laptop, of sluit de Quest
-  met een USB-kabel aan op de laptop. De bestaande inhoud van spec 013 blijft ongewijzigd.
+  met een USB-kabel aan op de laptop. De bestaande inhoud van spec 013 blijft ongewijzigd. Het blok noemt
+  de website niet "CMS" (gewijzigd door spec 025).
 
 **Privacy (AVG)**
 

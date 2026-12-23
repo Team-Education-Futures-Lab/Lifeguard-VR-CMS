@@ -4,7 +4,7 @@ import { createTracker } from '../../helpers/org-api.js';
 import { openLibraryAs, uploadVideos } from '../../helpers/video-upload.js';
 import { createCourse, openCourse } from '../../helpers/course.js';
 
-// Scenario 1 en 2: het voorbeeld in een nieuwe cursus en een complete cursus.
+// Scenario 1 en 2: een cursus met het voorbeeld uit createCourse (sinds spec 025 testinhoud) en een complete cursus.
 // De editor staat op "Canvas + paneel": een blok aanklikken opent het in het zijpaneel.
 // Blokken worden gevonden op hun id op het canvas (`s<id van het onderdeel>`), pijlen op "Edge from … to …".
 // Bron: docs/e2e plans/e2e-plan-spec-005.md.
@@ -12,7 +12,7 @@ import { createCourse, openCourse } from '../../helpers/course.js';
 const t = createTracker();
 test.afterEach(() => t.cleanup());
 
-test('scenario 1: een nieuwe cursus heeft het voorbeeld en "2 nog te doen"', async ({ browser }) => {
+test('scenario 1: een cursus met een vraag en twee lege videoblokken heeft "2 nog te doen"', async ({ browser }) => {
   // A+H. createCourse, openCourse: vraag "Wat doe je?" met "Start", pijlen A en B naar twee videoblokken met "Einde".
   // Balk "2 nog te doen"; in de lijst twee keer "Kies een video". Handmatig: de oranje kleur.
   const org = await t.organisation({ name: uniqueName('E2E-005-SC1') });

@@ -23,7 +23,7 @@ Bron: `specs/005-course-step-branching/quickstart.md`. Dit document zegt per sce
 
 - Mapnaam: `e2e/tests/005-course-step-branching/`.
 - Alle uitgangspunten van spec 002 t/m 004 gelden: eigen organisaties per test via `createTracker()`, ingelogd via `t.pageAs` (het inloggen zelf wordt hier niet getest), `uniqueName('E2E-005-SC<nummer>')`, een directe API-aanroep als een organisatie met `t.login(loginCode)`.
-- **Cursus klaarzetten via de API** met `createCourse` (spec 004). Een nieuwe cursus heeft het voorbeeld van FR-028: startvraag "Wat doe je?" met antwoord A en B, elk naar een videoblok zonder video. Bijna elk scenario begint daar.
+- **Cursus klaarzetten via de API** met `createCourse` (spec 004). Die functie slaat het voorbeeld op als testinhoud; een nieuwe cursus zelf is sinds spec 025 leeg. Het voorbeeld: startvraag "Wat doe je?" met antwoord A en B, elk naar een videoblok zonder video. Bijna elk scenario begint daar.
 - **Een andere route klaarzetten via de API** (scenario 9, 10, 13 en 20): een `PUT` met `key` en `nextStepKey` (contracts/api.md van spec 005). Alleen de handeling die het scenario test, gaat via het scherm.
 - **Verbinden via het menu, niet door te slepen.** Eén klik op een verbindingspunt ("+" onder een video, de letter onder een antwoord) opent het menu met "Nieuw videoblok", "Nieuw vraagblok" en "Verbinding weghalen". Slepen op het canvas (Vue Flow) is kwetsbaar en geeft hetzelfde resultaat (ook scenario 6, de lus).
 - **Video's klaarzetten** via `uploadVideos` uit `helpers/video-upload.js`, alleen waar een gekozen video nodig is (scenario 2 en 17). Eigen video's, "Privé".
@@ -61,7 +61,7 @@ De teksten komen uit `specs/005-course-step-branching/contracts/ui.md` en de qui
 
 | # | Wat | Label | Aanpak in Playwright | Bestand |
 |---|---|---|---|---|
-| 1 | Nieuwe cursus: het voorbeeld en "2 nog te doen" | A+H | `createCourse`, `openCourse`: vraag "Wat doe je?" met "Start", pijlen A en B naar twee videoblokken met "Einde"; balk "2 nog te doen"; in de lijst twee keer "Kies een video". De oranje kleur is handmatig | `route-new-course.spec.js` |
+| 1 | Cursus met het voorbeeld: "2 nog te doen" | A+H | `createCourse`, `openCourse`: vraag "Wat doe je?" met "Start", pijlen A en B naar twee videoblokken met "Einde"; balk "2 nog te doen"; in de lijst twee keer "Kies een video". De oranje kleur is handmatig | `route-new-course.spec.js` |
 | 2 | In beide videoblokken een video: compleet | A | Twee eigen video's uploaden, in elk videoblok een kiezen: balk "Cursus is compleet" | `route-new-course.spec.js` |
 | 3 | "+" onder video A → "Nieuw vraagblok" | A | Het venster van de nieuwe vraag is open; pijl van video A naar de vraag; video A geen "Einde" meer, de nieuwe vraag wel | `route-connect.spec.js` |
 | 4 | Antwoord A van die vraag → "Nieuw videoblok" | A+H | Zoals 3, dan antwoord A verbinden: melding "Antwoord B is nog niet verbonden". Oranje is handmatig | `route-connect.spec.js` |

@@ -80,9 +80,10 @@ jobs:
       - name: Build api and web images
         run: docker compose build api web
 
-  tests:
-    name: Tests (backend in Docker, frontend Vitest)
-    needs: build
+  # Order: lint, then audit and build, then all tests next to each other (each on its own runner).
+  test-backend:
+    name: Backend tests (MariaDB in Docker)
+    needs: [audit, build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -107,10 +108,6 @@ jobs:
           EOF
       - name: Backend tests (MariaDB test database in Docker)
         run: docker compose --profile test run --rm --build api-test
-      # Also when the backend tests failed, so one run shows every failing test.
-      - name: Frontend tests (Vitest)
-        if: ${{ !cancelled() }}
-        run: docker compose run --rm web-build npm test
       - name: Show container status and logs
         if: failure()
         run: |
@@ -120,10 +117,22 @@ jobs:
         if: always()
         run: docker compose --profile test down --volumes --remove-orphans
 
-  # Playwright (end-to-end tests in a browser) comes later: its job goes here, after tests.
+  test-frontend:
+    name: Frontend tests (Vitest)
+    needs: [audit, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # docker-compose.yml reads .env; dummy values are enough, no database is used here.
+      - name: Create .env with dummy values
+        run: cp .env.example .env
+      - name: Frontend tests (Vitest)
+        run: docker compose run --rm web-build npm test
+
+  # Playwright: end-to-end tests in a browser, against the running app.
   e2e:
     name: End-to-end tests (Playwright)
-    needs: tests
+    needs: [audit, build]
     runs-on: ubuntu-latest
     env:  
       # Alleen voor de wegwerp-omgeving in deze job; geen geheimen. Het wachtwoord van de admin is
@@ -221,8 +230,8 @@ jobs:
   # pull request merged since the last tag raises B or A. Explained in docs/ci.md.
   release:
     name: Release (version tag and images on GHCR)
-    # Only after every other job passed: audit (after lint) and e2e (after build and tests).
-    needs: [audit, e2e]
+    # Only after every other job passed. The jobs run in parallel, so all of them are listed.
+    needs: [audit, build, test-backend, test-frontend, e2e]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

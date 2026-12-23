@@ -26,7 +26,7 @@ Bron: `specs/004-course-steps-draft/quickstart.md`. Dit document zegt per scenar
 
 - Mapnaam: `e2e/tests/004-course-steps-draft/`.
 - Alle uitgangspunten van spec 002 en 003 gelden: eigen organisaties per test via `createTracker()`, inloggen via het scherm met `loginViaScreen` in een eigen `t.browserContext(browser)`, `uniqueName('E2E-004-SC<nummer>')`, een directe API-aanroep als een organisatie met `t.login(loginCode)`.
-- **Cursus klaarzetten via de API**, niet via het scherm, behalve in scenario 2 en 3 (die testen juist het aanmaken). Een nieuwe cursus krijgt sinds spec 005 al het voorbeeld: startvraag "Wat doe je?" met twee antwoorden, elk naar een videoblok zonder video.
+- **Cursus klaarzetten via de API**, niet via het scherm, behalve in scenario 2 en 3 (die testen juist het aanmaken). Een nieuwe cursus is sinds spec 025 leeg; `createCourse` slaat daarna als testinhoud het voorbeeld op: startvraag "Wat doe je?" met twee antwoorden, elk naar een videoblok zonder video.
 - **Video's klaarzetten** via het uploadvenster met `uploadVideos(page, [{ file, name, visibility, organisation? }])` uit `helpers/video-upload.js`. Kies altijd expliciet een beschikbaarheid; geef video's unieke namen.
 - Scenario's met een video van een andere organisatie (4, 14, 23) hebben twee of drie organisaties nodig. Houd dat aantal laag.
 - De editor opent standaard in de weergave "Canvas". Een blok aanklikken opent het onderdeel in een venster ("Video-onderdeel" of "Vraag") met de knop "Klaar". Gebruik die weergave, tenzij een scenario iets anders vraagt.
@@ -63,7 +63,7 @@ Bron: `specs/004-course-steps-draft/quickstart.md`. Dit document zegt per scenar
 |---|---|---|---|---|
 | 1 | Geen cursussen | A | Nieuwe organisatie, `/courses`: "Er zijn nog geen cursussen." | `course-list.spec.js` |
 | 2 | Nieuwe cursus met lege naam | A | "Nieuwe cursus", alleen beschrijving, "Aanmaken": `create-error` "Vul een naam en een beschrijving in.", venster blijft open; via de API (`GET /api/organisation/courses`) is er geen cursus | `course-list.spec.js` |
-| 3 | Nieuwe cursus met naam en beschrijving | A | Aanmaken via het scherm: de editor opent met "Concept", een blok "Wat doe je?" met "Start" en twee videoblokken "Kies een video"; terug naar `/courses`: de regel toont "2 video's · 1 vraag" | `course-list.spec.js` |
+| 3 | Nieuwe cursus met naam en beschrijving | A | Aanmaken via het scherm: de editor opent met "Concept" en een leeg canvas met een hint (spec 025); terug naar `/courses`: de regel toont "0 video's · 0 vragen" | `course-list.spec.js` |
 | 4 | De videokiezer toont alleen beschikbare video's | A | A met een eigen video; B met "Algemeen", "Selectief" voor A en "Alleen eigen"; C met "Selectief" voor B. Als A een videoblok openen: precies drie `video-option` (eigen, B-algemeen, B-selectief) | `course-video-picker.spec.js` |
 | 5 | Video-onderdeel zonder video opslaan | A | Knop "Videoblok" op het canvas, niets kiezen, opslaan: "Opgeslagen"; na herladen staat het blok er met "Kies een video" | `course-steps.spec.js` |
 | 6a | Antwoorden toevoegen tot 4 | A | Een vraag openen, twee keer `add-answer`: 4 `answer`-velden; `add-answer` is weg | `course-steps.spec.js` |
@@ -112,7 +112,7 @@ Bron: `specs/004-course-steps-draft/quickstart.md`. Dit document zegt per scenar
 - **Canvas:** blokken staan op een canvas (Vue Flow). Klik op het blok via `[data-test="block"]` met de tekst erin, niet op coördinaten. Een nieuw blok komt in het midden van het canvas; mogelijk moet de test eerst "Alles in beeld" klikken.
 - **Offline (12):** `context.setOffline(true)` geldt voor de hele context. Zet het na de test terug, of gebruik een eigen context.
 - **Twee tabbladen (17):** de laatste opslag wint zonder waarschuwing. Zet de wijzigingen zo neer dat duidelijk is welke er na herladen staat (bijvoorbeeld een andere cursusnaam in tabblad 1 en 2).
-- **Afhankelijkheid van spec 005:** het voorbeeld in een nieuwe cursus (scenario 3) en de knoppen "Daarna"/"Gaat naar…" komen uit spec 005. Wijzigt dat voorbeeld, dan moet scenario 3 mee.
+- **Afhankelijkheid van spec 005:** de knoppen "Daarna"/"Gaat naar…" komen uit spec 005.
 
 ## Open punten
 

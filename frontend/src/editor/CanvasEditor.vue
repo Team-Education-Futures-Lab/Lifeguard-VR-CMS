@@ -223,6 +223,17 @@ const selectedNode = computed(() => (ed.selectedId ? findNode(ed.course, ed.sele
         <MiniMap v-if="ed.course.nodes.length > 6" pannable zoomable node-color="#c9cdd2" mask-color="rgba(240,241,243,.7)" />
       </VueFlow>
 
+      <!-- How to start, as long as the course has no blocks. The buttons do the same as those at the
+           bottom left (specs/025 FR-013). -->
+      <p v-if="!ed.course.nodes.length" class="canvas-hint" data-test="canvas-hint">
+        <span>
+          Begin met
+          <button class="btn" data-test="hint-add-video" @click="addAtCenter('video')">+ {{ BLOCK_TYPES.video.label }}</button>
+          of
+          <button class="btn" data-test="hint-add-question" @click="addAtCenter('question')">+ {{ BLOCK_TYPES.question.label }}</button>
+        </span>
+      </p>
+
       <div class="tools left">
         <button class="btn" data-test="add-video" @click="addAtCenter('video')"><Icon name="plus" :size="15" />{{ BLOCK_TYPES.video.label }}</button>
         <button class="btn" data-test="add-question" @click="addAtCenter('question')"><Icon name="plus" :size="15" />{{ BLOCK_TYPES.question.label }}</button>
@@ -256,6 +267,10 @@ const selectedNode = computed(() => (ed.selectedId ? findNode(ed.course, ed.sele
 .layout.has-panel { grid-template-columns: minmax(0, 1fr) 360px; }
 .canvas { position: relative; min-height: 0; height: 100%; background: var(--bg); }
 .side { min-height: 0; overflow: auto; }
+/* Lets every click and drag beside its buttons through to the canvas, and stays clear of the buttons at the bottom. */
+.canvas-hint { position: absolute; inset: 0 16px 68px; z-index: 4; display: grid; place-items: center; pointer-events: none; text-align: center; color: var(--muted); font-size: 1.05rem; }
+.canvas-hint span { line-height: 2.6; }
+.canvas-hint .btn { margin: 0 4px; pointer-events: auto; }
 .tools { position: absolute; bottom: 16px; display: flex; gap: 6px; z-index: 5; }
 .tools.left { left: 16px; }
 .tools.left .btn { box-shadow: var(--shadow); }

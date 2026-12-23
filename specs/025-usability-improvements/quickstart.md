@@ -46,7 +46,7 @@ Verwacht: alles slaagt. De nieuwe e2e-tests komen in `e2e/tests/025-usability-im
 | # | Doe dit | Verwacht |
 |---|---------|----------|
 | 8 | Maak een nieuwe cursus | Leeg canvas met de hint |
-| 9 | Klik op "Videoblok" | Blok met "Start"; hint weg |
+| 9 | Klik in de hint op "+ Videoblok" | Blok met "Start"; hint weg, net als met de knop linksonder |
 | 10 | Verwijder het blok en maak dat ongedaan | Hint terug, daarna weer weg |
 | 11 | Open de oude cursus met het voorbeeld | Niets veranderd |
 
@@ -54,8 +54,8 @@ Verwacht: alles slaagt. De nieuwe e2e-tests komen in `e2e/tests/025-usability-im
 
 | # | Doe dit | Verwacht |
 |---|---------|----------|
-| 12 | Open het inlogscherm, ook op 375 px | Tip zichtbaar; "Inloggen" valt het meest op |
-| 13 | Klik op "Beheerder? Log hier in" | De bestaande beheerderslogin |
+| 12 | Open het inlogscherm, ook op 375 px | Geen tip over accounts; "Inloggen" valt het meest op |
+| 13 | Klik op "Beheerder? Log hier in" | De bestaande beheerderslogin, met "Organisatie? Log hier in" om terug te gaan |
 | 14 | Log in als organisatie met Enter, en als beheerder | Werkt zoals altijd |
 
 **Organisatie (US4)**
@@ -69,4 +69,10 @@ Verwacht: alles slaagt. De nieuwe e2e-tests komen in `e2e/tests/025-usability-im
 | 19 | Bekijk "Organisatie wijzigen" | Waarschuwing boven "Opslaan" en boven "Wachtwoord instellen" |
 | 20 | Doe 15 met alleen het toetsenbord | Het oogje werkt en verstuurt het formulier niet |
 
-SC-002 en SC-004 tot en met SC-007 vragen een nieuwe gebruikerstest; die valt buiten deze controle.
+**Bovenbalk**
+
+| # | Doe dit | Verwacht |
+|---|---------|----------|
+| 21 | Kies bij "Huisstijl" een felle hoofdkleur | De balk heeft de tweede kleur; het logo en het actieve item staan op een schuin vlak in de hoofdkleur; "Uitloggen" blijft wit |
+
+SC-002, SC-004, SC-006 en SC-007 vragen een nieuwe gebruikerstest; die valt buiten deze controle.

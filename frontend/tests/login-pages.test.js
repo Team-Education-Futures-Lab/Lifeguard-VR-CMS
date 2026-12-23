@@ -29,15 +29,26 @@ describe('login pages', () => {
   it('the organisation login links to the administrator login', async () => {
     const { wrapper, router } = await mountAt(LoginView, '/login')
     const link = wrapper.get('[data-test="admin-login-link"]')
-    expect(link.text()).toBe('Inloggen als beheerder')
+    expect(link.text()).toBe('Beheerder? Log hier in')
+    expect(link.findComponent({ name: 'Icon' }).props('name')).toBe('admin')
+    // A clear button, but quieter than "Inloggen" (specs/025 FR-019).
+    expect(link.classes()).toContain('btn')
+    expect(wrapper.findAll('.btn-primary').map((b) => b.text())).toEqual(['Inloggen'])
     await link.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/admin/login')
   })
 
-  it('the administrator login links back to the organisation login', async () => {
-    const { wrapper } = await mountAt(AdminLoginView, '/admin/login')
-    expect(wrapper.get('[data-test="organisation-login-link"]').attributes('href')).toBe('/login')
+  it('the administrator login has the same button back (specs/025 FR-018)', async () => {
+    const { wrapper, router } = await mountAt(AdminLoginView, '/admin/login')
+    const link = wrapper.get('[data-test="organisation-login-link"]')
+    expect(link.text()).toBe('Organisatie? Log hier in')
+    expect(link.findComponent({ name: 'Icon' }).props('name')).toBe('building')
+    expect(link.classes()).toContain('btn')
+    expect(wrapper.findAll('.btn-primary').map((b) => b.text())).toEqual(['Inloggen'])
+    await link.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/login')
   })
 
   it('the eye button shows and hides the password', async () => {

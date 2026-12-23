@@ -39,14 +39,14 @@ async function putRoute(courseId, { first, second, questionText = 'Wat doe je?' 
   const [v1, v2] = doc.steps.filter((s) => s.stepType === 'video')
   const steps = [
     {
-      key: 'q', id: q.id, stepType: 'question', isStart: true, positionX: 0, positionY: 0, questionText, feedback: null,
+      key: 'q', ...(q ? { id: q.id } : {}), stepType: 'question', isStart: true, positionX: 0, positionY: 0, questionText, feedback: null,
       answers: [
-        { id: q.answers[0].id, answerText: 'Ingrijpen', isCorrect: true, nextStepKey: 'v1' },
-        { id: q.answers[1].id, answerText: 'Afwachten', isCorrect: false, nextStepKey: 'v2' },
+        { ...(q ? { id: q.answers[0].id } : {}), answerText: 'Ingrijpen', isCorrect: true, nextStepKey: 'v1' },
+        { ...(q ? { id: q.answers[1].id } : {}), answerText: 'Afwachten', isCorrect: false, nextStepKey: 'v2' },
       ],
     },
-    { key: 'v1', id: v1.id, stepType: 'video', isStart: false, positionX: -130, positionY: 260, videoId: first, nextStepKey: null },
-    { key: 'v2', id: v2.id, stepType: 'video', isStart: false, positionX: 130, positionY: 260, videoId: second, nextStepKey: null },
+    { key: 'v1', ...(v1 ? { id: v1.id } : {}), stepType: 'video', isStart: false, positionX: -130, positionY: 260, videoId: first, nextStepKey: null },
+    { key: 'v2', ...(v2 ? { id: v2.id } : {}), stepType: 'video', isStart: false, positionX: 130, positionY: 260, videoId: second, nextStepKey: null },
   ]
   return agentB.put(url).send({ draftVersionNumber: doc.draftVersionNumber, name: doc.name, description: 'Beschrijving', steps })
 }

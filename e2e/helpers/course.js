@@ -5,16 +5,31 @@ import { openLibraryAs, uploadVideos } from './video-upload.js';
 
 /**
  * Maakt een cursus aan via de API en geeft het concept terug (met `id` en `steps`). `api` komt van
- * `t.login(loginCode)`; die stuurt de CSRF-header al mee. Een nieuwe cursus krijgt het voorbeeld van spec 005:
- * startvraag "Wat doe je?" met twee antwoorden, elk naar een videoblok zonder video.
+ * `t.login(loginCode)`; die stuurt de CSRF-header al mee. Een nieuwe cursus is leeg (spec 025); als testinhoud slaat
+ * deze functie daarna een voorbeeld op: startvraag "Wat doe je?" met twee antwoorden, elk naar een videoblok zonder
+ * video. Met `empty: true` blijft de cursus leeg.
  */
-export async function createCourse(api, { name, description = 'Beschrijving van de testcursus' }) {
+export async function createCourse(api, { name, description = 'Beschrijving van de testcursus', empty = false }) {
   const res = await api.post('/api/organisation/courses', { data: { name, description } });
   if (res.status() !== 201) {
     throw new Error(`Cursus aanmaken mislukt: ${res.status()} ${await res.text()}`);
   }
-  return res.json();
+  const course = await res.json();
+  return empty ? course : saveCourse(api, course, EXAMPLE_STEPS);
 }
+
+const exampleVideo = (key, positionX) => ({ key, stepType: 'video', isStart: false, positionX, positionY: 260, videoId: null, nextStepKey: null });
+const EXAMPLE_STEPS = [
+  {
+    key: 'question', stepType: 'question', isStart: true, positionX: 0, positionY: 0, questionText: 'Wat doe je?', feedback: null,
+    answers: [
+      { answerText: 'Ik grijp in', isCorrect: true, nextStepKey: 'left' },
+      { answerText: 'Ik wacht af', isCorrect: false, nextStepKey: 'right' },
+    ],
+  },
+  exampleVideo('left', -130),
+  exampleVideo('right', 130),
+];
 
 /**
  * Opent de editor van deze cursus en wacht tot de knop Opslaan er staat. De editor heeft één weergave (spec 020):

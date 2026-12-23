@@ -39,15 +39,16 @@ stellen." Eindigt het adres op `#casten`, dan is het blok open en in beeld.
 
 ## 3. Leeg canvas in de editor
 
-- Midden op het canvas (`canvas-hint`): "Begin met **+ Videoblok** of **+ Vraagblok**."
-- Alleen als de cursus geen blokken heeft. Vangt geen klikken op en ligt niet over de knoppen onderaan.
+- Midden op het canvas (`canvas-hint`): "Begin met **+ Videoblok** of **+ Vraagblok**"
+- De twee namen zijn knoppen (`hint-add-video`, `hint-add-question`) die hetzelfde doen als de knoppen linksonder.
+- Alleen als de cursus geen blokken heeft. Vangt naast die knoppen geen klikken op en ligt niet over de knoppen onderaan.
 
-## 4. Inlogscherm voor organisaties
+## 4. Inlogschermen
 
-- Onder de titel (`login-tip`): "Je logt in met het account van je organisatie. Dat is één account voor de hele organisatie."
-- Een melding als "Je sessie is verlopen" staat boven de tip.
 - Onder "Inloggen" en "Wachtwoord vergeten?": knop (`admin-login-link`) met icoon `admin` en "Beheerder? Log hier in", over de
   volle breedte, wit met een rand. Opent `/admin/login`.
+- Op de beheerderslogin onder "Inloggen": dezelfde soort knop (`organisation-login-link`) met icoon `building` en
+  "Organisatie? Log hier in". Opent `/login`.
 
 ## 5. Formulier voor een organisatie
 
@@ -68,3 +69,13 @@ organisatie." Rode rand, lichtrode achtergrond, donkere tekst.
 |---|---|
 | Nieuwe organisatie | "Aanmaken" |
 | Organisatie wijzigen | "Opslaan" en ook "Wachtwoord instellen" |
+
+## 6. Bovenbalk
+
+- Achtergrond `--brand-2`, tekst `--brand-2-ink`. Even hoog als voorheen (56 px).
+- Links een vlak in `--brand` met een schuine rechterkant: het logo op een wit tegeltje en de naam in `--brand-ink`. Een lange
+  naam wordt afgekapt.
+- Het actieve menu-item: een vlak in `--brand` met twee schuine kanten, tekst `--brand-ink` en iets vetter. Is het eerste item
+  actief, dan loopt het vlak van het logo door tot het einde van dat item.
+- "Uitloggen": gewone kleine witte knop (`btn btn-sm`). De teller bij "Cursusbibliotheek" is wit met donkere tekst.
+- Het menu op een smal scherm: `--brand-2`, met het actieve item in `--brand`.

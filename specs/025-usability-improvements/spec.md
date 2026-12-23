@@ -20,7 +20,7 @@ elke volgorde gebouwd, getest en opgeleverd worden.
 |-----------|------------|--------------|
 | Quest koppelen | US1 | FR-001 t/m FR-011 |
 | Nieuwe cursus | US2 | FR-012 t/m FR-016 |
-| Inlogscherm | US3 | FR-017 t/m FR-020 |
+| Inlogscherm | US3 | FR-018 t/m FR-020 |
 | Organisatie aanmaken en wijzigen | US4 | FR-021 t/m FR-027 |
 
 **Past eerder gedrag aan**:
@@ -50,6 +50,11 @@ Bij het bouwen van een onderdeel worden de genoemde eisen in die specs aangepast
 
 - Q: Waar staat de waarschuwing over het doorgeven bij een bestaande organisatie? → A: Boven beide knoppen: "Opslaan" en
   "Wachtwoord instellen" (FR-026).
+- Feedback na het bekijken van het resultaat (2026-12-23): de tip op het inlogscherm verdwijnt (FR-017); de beheerderslogin
+  krijgt dezelfde knop terug naar het inlogscherm voor organisaties (FR-018); de namen in de hint op het canvas zijn knoppen
+  die het blok toevoegen (FR-013); "Uitloggen" wordt neutraal (FR-030).
+- Bovenbalk: een hele balk in de hoofdkleur is te fel en een witte balk is te kaal. Gekozen: de balk in de tweede kleur, met
+  schuine vlakken in de hoofdkleur bij het logo en bij het actieve menu-item (FR-029).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -104,20 +109,20 @@ Een docent maakt een nieuwe cursus en krijgt een leeg canvas. Een korte hint ver
 
 ### User Story 3 - Weten hoe je inlogt (Priority: P2)
 
-Een docent ziet op het inlogscherm dat de organisatie één gezamenlijk account heeft. Een beheerder ziet meteen de knop
-naar de beheerderslogin.
+Een beheerder ziet op het inlogscherm meteen de knop naar de beheerderslogin. Wie daar verkeerd zit, gaat met dezelfde soort
+knop terug.
 
 **Why this priority**: iedereen komt langs dit scherm. Testers twijfelden, maar het inloggen zelf werkt.
 
-**Independent Test**: open het inlogscherm, lees de tip, ga met de knop naar de beheerderslogin en log op beide schermen in.
+**Independent Test**: open het inlogscherm, ga met de knop naar de beheerderslogin en terug, en log op beide schermen in.
 
 **Acceptance Scenarios**:
 
-1. **Given** het inlogscherm voor organisaties, **When** het opent, **Then** staat er "Je logt in met het account van je
-   organisatie. Dat is één account voor de hele organisatie."
+1. **Given** het inlogscherm voor organisaties, **When** het opent, **Then** staat er geen uitleg over accounts.
 2. **Given** hetzelfde scherm, **When** een beheerder kijkt, **Then** is er een knop met een beheerdericoon en de tekst
    "Beheerder? Log hier in", die minder opvalt dan "Inloggen".
-3. **Given** het inlogscherm, **When** de beheerder op die knop klikt, **Then** opent de bestaande beheerderslogin.
+3. **Given** het inlogscherm, **When** de beheerder op die knop klikt, **Then** opent de bestaande beheerderslogin, met
+   daar de knop "Organisatie? Log hier in" om terug te gaan.
 4. **Given** ingevulde inloggegevens, **When** de docent op Enter drukt, **Then** logt de docent in als organisatie, net
    als nu.
 
@@ -171,7 +176,7 @@ waarschuwing op beide schermen.
 
 **Inlogscherm**
 
-- **Melding op het scherm** ("Je sessie is verlopen" of een inlogfout): de tip en de knop blijven staan.
+- **Melding op het scherm** ("Je sessie is verlopen" of een inlogfout): de knop blijft staan.
 - **Smal scherm**: de tekst van de knop blijft helemaal leesbaar.
 
 **Organisatie**
@@ -206,22 +211,23 @@ waarschuwing op beide schermen.
 **Onderdeel 2: Nieuwe cursus (US2)**
 
 - **FR-012**: Een nieuwe cursus MUST zonder blokken beginnen. Naam en beschrijving invullen blijft zoals nu.
-- **FR-013**: Op een canvas zonder blokken MUST een korte hint staan: "Begin met + Videoblok of + Vraagblok." De namen MUST
-  gelijk zijn aan die op de knoppen.
+- **FR-013**: Op een canvas zonder blokken MUST een korte hint staan: "Begin met + Videoblok of + Vraagblok" De namen MUST
+  gelijk zijn aan die op de knoppen. De twee namen in de hint MUST zelf knoppen zijn, die hetzelfde doen als de knoppen
+  linksonder.
 - **FR-014**: De hint MUST er staan zolang de cursus geen blokken heeft, en verdwijnen zodra er een blok is.
 - **FR-015**: De hint MUST NOT in de weg zitten: alle knoppen en het canvas blijven bruikbaar.
 - **FR-016**: Bestaande cursussen MUST NOT veranderen, ook niet als het voorbeeld er nog in staat.
 
 **Onderdeel 3: Inlogscherm (US3)**
 
-- **FR-017**: Het inlogscherm voor organisaties MUST deze tip tonen: "Je logt in met het account van je organisatie. Dat is
-  één account voor de hele organisatie." De tip MUST zichtbaar zijn zonder ergens op te klikken.
+- **FR-017**: Vervallen na feedback: de tip over het account van de organisatie komt niet op het inlogscherm.
 - **FR-018**: De link "Inloggen als beheerder" MUST een knop worden met een beheerdericoon en de tekst "Beheerder? Log hier
-  in". De knop opent de bestaande beheerderslogin.
+  in". De knop opent de bestaande beheerderslogin. Daar MUST een knop in dezelfde stijl staan, met een gebouw als icoon en de
+  tekst "Organisatie? Log hier in", die teruggaat.
 - **FR-019**: De beheerdersknop MUST herkenbaar zijn als knop, maar minder opvallen dan "Inloggen": "Inloggen" is de enige
   knop met een gevulde hoofdkleur en staat boven de beheerdersknop.
 - **FR-020**: Het inloggen zelf MUST NOT veranderen: velden, controles, foutmeldingen, sessies en de pagina waar iemand na
-  het inloggen uitkomt blijven gelijk. De beheerderslogin blijft zoals hij is.
+  het inloggen uitkomt blijven gelijk.
 
 **Onderdeel 4: Organisatie aanmaken en wijzigen (US4)**
 
@@ -240,6 +246,14 @@ waarschuwing op beide schermen.
 - **FR-027**: De huidige zin over het doorgeven onder het wachtwoordveld MUST verdwijnen, zodat de boodschap alleen nog in
   het vak staat. "Minimaal 10 tekens." blijft.
 
+**Onderdeel 5: Bovenbalk (na feedback)**
+
+- **FR-029**: De bovenbalk MUST de tweede kleur van de huisstijl hebben. Het logo met de naam en het actieve menu-item MUST
+  op een schuin vlak in de hoofdkleur staan. Is het eerste item actief, dan lopen die twee door als één vlak. De kleuren zijn
+  precies zoals de organisatie ze koos. De beheeromgeving heeft dezelfde balk in de standaardkleuren; het menu op een smal
+  scherm heeft dezelfde kleuren.
+- **FR-030**: "Uitloggen" MUST een neutrale knop zijn, zonder huisstijlkleur.
+
 **Algemeen**
 
 - **FR-028**: Elk onderdeel MUST apart gebouwd en getest kunnen worden; de taken MUST per onderdeel gegroepeerd zijn.
@@ -252,7 +266,7 @@ waarschuwing op beide schermen.
 - **SC-002**: Bij een nieuwe test met een Quest 3 of 3S kiest minstens 4 van de 5 testers uit zichzelf voor de QR-code.
 - **SC-003**: Het woord "CMS" komt 0 keer voor in de tekst van de pagina "Quest koppelen".
 - **SC-004**: Minstens 4 van de 5 testers voegt in een nieuwe cursus binnen 30 seconden het eerste blok toe, zonder hulp.
-- **SC-005**: Minstens 4 van de 5 testers kan na het zien van het inlogscherm zeggen met welk account zij inloggen.
+- **SC-005**: Vervallen, samen met FR-017.
 - **SC-006**: Een beheerder vindt de beheerderslogin vanaf het inlogscherm binnen 5 seconden.
 - **SC-007**: Minstens 4 van de 5 beheerders kan na het aanmaken van een organisatie zeggen dat zij de gegevens zelf moeten
   doorgeven.
@@ -267,7 +281,6 @@ waarschuwing op beide schermen.
 - **"Nieuwe koppelcode maken"**: hoort bij de koppelcode in de linkerkolom, maar hoeft op een gewoon laptopscherm niet zonder
   scrollen zichtbaar te zijn.
 - **Exacte hinttekst op het canvas**: er was geen vaste tekst gevraagd; FR-013 legt een voorstel vast.
-- **Inlogscherm**: de tip en de nieuwe knop komen alleen op het scherm voor organisaties, niet op de beheerderslogin.
 - **Testgegevens**: testcursussen die met opzet inhoud hebben, houden die. Bestaande tests die uitgaan van het voorbeeld in
   een nieuwe cursus moeten aangepast worden.
 

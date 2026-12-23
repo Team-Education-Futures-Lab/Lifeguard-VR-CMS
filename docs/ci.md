@@ -147,7 +147,7 @@ op `git push` van de tag, dan ontbreekt stap 2 of 3.
    met al haar data daarna weer weg. Alleen een deel draaien:
    `npm run test:local -- tests/011-course-reference-copy`; de omgeving laten staan om te kijken:
    `npm run test:local -- --keep`. Een kaal `npx playwright test` gaat ook naar poort 9443
-   (`e2e/helpers/base-url.js`); CI zet `E2E_BASE_URL=https://localhost`.
+   (`e2e/helpers/base-url.js`); CI gebruikt dezelfde poort, want 443 is op sommige runners bezet.
 
 5. Een run opnieuw starten (bijvoorbeeld bij een tijdelijke netwerkfout): knop **Re-run jobs**
    rechtsboven in de run. Voor **Release** is dat veilig: is de tag er al, dan brengt de job niets

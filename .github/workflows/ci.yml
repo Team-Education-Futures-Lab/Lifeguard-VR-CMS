@@ -140,9 +140,11 @@ jobs:
       E2E_ADMIN_LOGIN: testadmin
       E2E_ADMIN_PASSWORD: ci-e2e-admin-password
       E2E_PASSWORD: ci-e2e-org-password
-      # In CI is de app zelf de wegwerpomgeving (poort 443); lokaal draaien de tests op een aparte
-      # omgeving op poort 9443 (e2e/scripts/run-local.mjs, e2e/helpers/base-url.js).
-      E2E_BASE_URL: https://localhost
+      # Net als lokaal op poort 9443 (docker-compose.e2e.yml). Niet op 443: op sommige runners is die
+      # poort al bezet, en dan start de web-container niet ("address already in use", sinds het
+      # runner-image van 2026-12-14). COMPOSE_FILE geldt voor elke "docker compose" in deze job.
+      COMPOSE_FILE: docker-compose.yml:docker-compose.e2e.yml
+      E2E_BASE_URL: https://localhost:9443
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -172,7 +174,7 @@ jobs:
       - name: Start the app
         run: docker compose up -d --build api web
       - name: Wait until the API answers
-        run: curl -ksf --retry 30 --retry-delay 2 --retry-all-errors https://localhost/api/health
+        run: curl -ksf --retry 30 --retry-delay 2 --retry-all-errors "$E2E_BASE_URL/api/health"
       - name: Migrate the database
         run: docker compose exec -T api npx knex migrate:latest
       - name: Create the test administrator

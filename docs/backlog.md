@@ -6,8 +6,8 @@ zodra het wordt opgepakt.
 ## Handmatige controles van de UI-specs 021 tot en met 025
 
 De automatische tests van deze vijf specs slagen, maar niemand heeft de handmatige controles helemaal zelf met de hand
-doorlopen. Loop per spec de tabel "Handmatige controle" in de quickstart door. De voorbereiding staat er steeds boven. Noteer
-de uitkomst in de `tasks.md` van die spec en vink hem hier af.
+doorlopen. Alles staat in één ronde in [handmatige-controle-ui-specs.md](handmatige-controle-ui-specs.md), vóór de merge naar
+`main`. Vink daarna hier per spec af; wat overblijft, blijft hier staan.
 
 - [ ] **Spec 021, publiceerknop, titelmenu en terugknop**: [quickstart](../specs/021-publish-title-menu/quickstart.md),
   controle 1–17.

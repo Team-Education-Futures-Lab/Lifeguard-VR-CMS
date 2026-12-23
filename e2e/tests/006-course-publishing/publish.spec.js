@@ -60,7 +60,7 @@ test('scenario 2: een complete cursus publiceren', async ({ browser }) => {
   await page.goto('/courses');
   const rowStatus = page.locator('li').filter({ hasText: course.name }).locator('[data-test="publication-status"]');
   await expect(rowStatus).toHaveAttribute('data-status', 'published');
-  await expect(rowStatus).toContainText(versionLine(1));
+  await expect(rowStatus).toHaveText('Gepubliceerd'); // de versie staat alleen in de editor (spec 024)
 });
 
 test('scenario 7: bijwerken slaat de wijzigingen eerst zelf op', async ({ browser }) => {

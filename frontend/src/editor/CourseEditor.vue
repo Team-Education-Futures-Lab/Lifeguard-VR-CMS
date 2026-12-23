@@ -113,6 +113,10 @@ async function closeAvailability() {
   await nextTick()
   courseMenu.value?.focus()
 }
+function courseGone() {
+  closeAvailability()
+  toast('Deze cursus is niet meer beschikbaar.')
+}
 function availabilitySaved(result) {
   ed.applyAvailability(result)
   closeAvailability()
@@ -315,6 +319,7 @@ onBeforeRouteLeave(async (to) => {
       @ask="ed.detailsOpen = false"
       @saved="availabilitySaved"
       @cancel="closeAvailability"
+      @gone="courseGone"
     />
     <PublishDialog
       v-if="ed.publishIssues"

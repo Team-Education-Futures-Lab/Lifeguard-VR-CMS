@@ -41,7 +41,7 @@ Uit `specs/006-course-publishing/contracts/ui.md`. Wat daar niet staat, wordt bi
 
 | Wat | Tekst of locator |
 |---|---|
-| Status (overzicht) | `[data-test="publication-status"]` met `data-status` (`draft`, `published`, `published_changed`); tekst "Concept", "Gepubliceerd" of "Gepubliceerd · wijzigingen nog niet gepubliceerd"; extra regel "Versie 2 · 23 november 2026 om 14:05" of "Op de Quest: versie 2 · …" |
+| Status (overzicht) | `[data-test="publication-status"]` met `data-status` (`draft`, `published`, `published_changed`); tekst "Concept", "Gepubliceerd" of "Gepubliceerd · wijzigingen nog niet gepubliceerd"; geen versie of datum (spec 024) |
 | Publiceerknop (editor) | `[data-test="publish-control"]` met `data-state`: `off` ("Niet gepubliceerd", "Publiceren"), `outdated` ("Niet bijgewerkt", "Bijwerken") of `current` ("Alles bijgewerkt", "Gepubliceerd"); "Bezig…" tijdens een verzoek. De versie staat in het titelmenu (`course-version`) |
 | Menu | `[data-test="publish"]` publiceert of werkt bij; `[data-test="publish-menu"]` opent het menu, met alleen `[data-test="unpublish"]` ("Van bril halen") |
 | Bevestiging publiceren | `alertdialog` "Cursus publiceren?"; knoppen "Publiceren" en "Annuleren". Bijwerken vraagt niets |

@@ -82,7 +82,7 @@ describe('TakenOverCourseDialog', () => {
     store.replace(REFERENCE)
     const wrapper = await mountDialog(REFERENCE)
     await wrapper.get('[data-test="remove-reference"]').trigger('click')
-    expect(ui.confirm.body).toContain('De cursus van Brandweer Noord zelf blijft bestaan.')
+    expect(ui.confirm.body).not.toContain('blijft bestaan')
     expect(ui.confirm.body).not.toContain('niet opnieuw toevoegen')
     await answerConfirm(false)
     expect(calls.filter((c) => c.method === 'DELETE')).toEqual([])
@@ -155,9 +155,11 @@ describe('TakenOverCourseDialog', () => {
       mockApi()
       const wrapper = await mountDialog(REFERENCE)
       await wrapper.get('[data-test="copy-reference"]').trigger('click')
-      expect(ui.confirm.title).toBe('Deze cursus zelf aanpassen?')
-      expect(ui.confirm.body).toContain('versie 2 van “Redden in open water”')
-      expect(ui.confirm.confirmLabel).toBe('Aanpassen')
+      expect(ui.confirm).toMatchObject({
+        title: 'Cursus aanpassen',
+        body: 'Deze cursus is van Brandweer Noord. Wil je hem aanpassen, dan maak je een eigen kopie.',
+        confirmLabel: 'Kopie maken',
+      })
       expect([ui.confirm.title, ui.confirm.body, wrapper.text()].join(' ').toLowerCase()).not.toContain('verwijzing')
       await answerConfirm(false)
       expect(calls.filter((c) => c.url.endsWith('/copy'))).toEqual([])
@@ -178,6 +180,19 @@ describe('TakenOverCourseDialog', () => {
       expect(wrapper.emitted('copied')).toEqual([[87]])
       expect(store.references).toEqual([])
       expect(ui.toasts.map((t) => t.message)).toContain('Je eigen kopie is klaar. Je kunt hem nu aanpassen.')
+    })
+
+    it('explains a lost connection in Dutch and keeps the course (specs/024 R4)', async () => {
+      mockApi({ copy: () => Promise.reject(new TypeError('Failed to fetch')) })
+      const store = useCourseReferences()
+      store.replace(REFERENCE)
+      const wrapper = await mountDialog(REFERENCE)
+      await wrapper.get('[data-test="copy-reference"]').trigger('click')
+      await answerConfirm(true)
+      expect(ui.toasts.map((t) => t.message)).toEqual(['Kopie maken is niet gelukt. Controleer je internetverbinding en probeer het opnieuw.'])
+      expect(store.references).toHaveLength(1)
+      expect(wrapper.emitted('stale')).toBeUndefined()
+      expect(wrapper.get('[data-test="copy-reference"]').attributes('disabled')).toBeUndefined()
     })
 
     it('reports course_already_copied and asks for a reload', async () => {

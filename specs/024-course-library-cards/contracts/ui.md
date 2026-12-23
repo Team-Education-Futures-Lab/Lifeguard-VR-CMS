@@ -10,7 +10,8 @@ Namen tussen haakjes zijn `data-test`-namen. Bestaande namen blijven waar het on
 |---|---|
 | `POST /api/organisation/course-references` | overnemen; `404` niet meer beschikbaar, `409 course_already_added` |
 | `POST /api/organisation/course-references/:id/copy` | "Kopie maken" |
-| `GET /api/organisation/courses/:id` | actuele beschikbaarheid na een keuze op de card |
+| `GET /api/organisation/courses/:id` | actuele beschikbaarheid, titel en beschrijving vóór een wijziging op de card |
+| `PUT /api/organisation/courses/:id/details` | titel of beschrijving bewaren |
 | `PUT /api/organisation/courses/:id/availability` | bewaren; `409 shared_videos_warning` vraagt eerst om bevestiging |
 | `GET /api/organisation/organisations` | andere organisaties |
 
@@ -26,9 +27,11 @@ Voet: links de knop om over te nemen, rechts "Bekijken" (alleen na overnemen, `v
 | `busy` | "Bezig met toevoegen…" | gedempt, `aria-disabled`, `aria-busy` |
 | `done` | vinkje en "Overgenomen" | groen (`--ok`) met witte tekst, `aria-disabled` |
 
+- Het venster krijgt van het tabblad `takeOver` en `busy` (research R1); bij `busy` opent het met de knop in die toestand.
 - De knop houdt dezelfde plek, breedte en focus in alle toestanden.
 - Animatie: hooguit 600 ms, klasse `celebrate`, alleen na net gelukt overnemen en niet bij "minder beweging".
 - Voor schermlezers staat er een `role="status"` met "“{cursus}” is overgenomen." na gelukt overnemen.
+- Een cursus die al is overgenomen opent dit venster niet, maar meteen het venster van de overgenomen cursus (`taken-over-details`).
 - Het label "Al overgenomen" in het venster en de melding "Cursus toegevoegd aan jouw cursussen" vervallen.
 - De hint over een eigen kopie (`has-copy-hint`) staat in de inhoud van het venster.
 
@@ -62,9 +65,24 @@ De statuskolom, van boven naar beneden:
 | Informatieblok (`course-counts`) | "2 video’s · 1 vraag" | idem | idem |
 
 - Weg: "Op de Quest: versie …", publicatiedatum (`publication-detail`) en "bewerkt …".
+- Meldingen op de card, zonder versienummer: "Nieuwe versie beschikbaar", "Nieuwere versie beschikbaar", of de bestaande reden van
+  intrekken met "Jullie houden de huidige versie." In het cursusvenster blijven de versienummers staan.
 - Al het andere op de card blijft. Een klik op de card doet hetzelfde als nu.
-- Breed 164 px hoog. Tot 900 px breed staan de delen onder elkaar, zonder vaste hoogte.
+- Breed minstens 164 px hoog; een lange beschrijving staat er helemaal en maakt de card hoger. Tot 900 px breed staan de delen onder elkaar, zonder vaste hoogte.
 - Een afgekapt label is met een tooltip helemaal te lezen.
+
+**Titel en beschrijving** van een eigen cursus: `InlineTextField` met `quiet` (potlood pas bij hover of focus).
+
+- Openen: `edit-name` en `edit-description`; tekstvak: `name-input` en `description-input`; uitkomst: `save-state`, alleen voor schermlezers.
+- Een gepubliceerde cursus zonder andere wijzigingen gaat na bewaren meteen live. Mislukt dat: "“{cursus}” is bewaard, maar nog niet
+  gepubliceerd. Open de cursus om hem te publiceren."
+- Leeg: "Vul een naam in. De oude naam is teruggezet." of "Vul een beschrijving in. De oude beschrijving is teruggezet."
+- Mislukt: "Niet opgeslagen. Probeer het opnieuw." met "Opnieuw proberen" en "Annuleren".
+- De afbeelding (`.cc-open`) is de link naar de editor: "{cursus} openen".
+- Een eigen cursus heeft geen herkomstlabel; een eigen kopie wel.
+
+**Verwijderen uit mijn organisatie**: "“{cursus}” verdwijnt uit jouw cursussen en is na de volgende synchronisatie niet meer te
+downloaden op de VR-brillen.", en bij een ingetrokken cursus dat opnieuw toevoegen niet kan.
 
 **Beschikbaarheid**: `AvailabilityMenu` met icoon, tekst en pijl, zoals in de editor.
 

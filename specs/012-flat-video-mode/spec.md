@@ -216,8 +216,8 @@ cursusbibliotheek. In het cursusoverzicht heeft elke cursus met video's het juis
    en kopie het label van het concepttype, en bij een overgenomen cursus het type van de gekozen
    versie. Een cursus zonder video's heeft geen label.
 3. **Given** een gepubliceerde cursus waarvan het concept een ander type heeft dan de live versie,
-   **When** de docent het cursusoverzicht opent, **Then** is te zien welk type er op de Quests staat
-   (bijvoorbeeld bij de status "Op de Quest: versie 3 · 360°").
+   **When** de docent het cursusoverzicht opent, **Then** staat er alleen het label van het
+   concepttype; het type op de Quests staat niet meer op de kaart (gewijzigd door spec 024).
 4. **Given** de cursusbibliotheek (feature 009), **When** de docent die opent, **Then** staat bij
    elke cursus het type van de versie die in de bibliotheek getoond wordt, en kan zij filteren op
    "360°" of "Plat", samen met zoeken, sorteren en de bestaande filters.
@@ -363,9 +363,8 @@ plat en volgt dezelfde regels.
   niet vult. De vakken in de interface en de cursusafbeelding voor de Quest (feature 008) MUST
   NOT van vorm veranderen. Voor 360°-video's verandert de thumbnail niet.
 - **FR-012**: Het cursusoverzicht en de editor MUST het label van het concepttype tonen (bij een
-  overgenomen cursus: het type van de gekozen versie); zonder video's MUST er geen label staan. Heeft
-  de live versie een ander type dan het concept, dan MUST het overzicht tonen welk type er op de
-  Quests staat.
+  overgenomen cursus: het type van de gekozen versie); zonder video's MUST er geen label staan. Een
+  afwijkend type van de live versie hoeft het overzicht niet te tonen (gewijzigd door spec 024, FR-018).
 - **FR-013**: De cursusbibliotheek MUST bij elke cursus het type van de getoonde versie tonen (zonder
   video's: "360°") en MUST een filter op type hebben dat samenwerkt met zoeken, sorteren en de
   bestaande filters (feature 009).

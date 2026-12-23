@@ -24,12 +24,12 @@ test('US2: een overgenomen cursus bekijken en verwijderen', async ({ browser }) 
   await expect(page.locator('[data-test="taken-over-section"]')).toBeVisible();
   const row = takenOverRow(page, shared.course.name);
   await expect(row.locator('[data-test="taken-over-pill"]')).toHaveText(`Overgenomen van ${shared.org.name}`);
-  await expect(row).toContainText('Op de Quest: versie 1');
 
   // Het venster: samenvatting, geen weg naar de editor.
   await row.locator('button.cc-main').click();
   const details = page.getByRole('dialog', { name: shared.course.name });
   await expect(details.locator('[data-test="taken-over-details"]')).toContainText('3 onderdelen');
+  await expect(details.locator('[data-test="chosen-version"]')).toHaveText('1');
   await expect(details.locator('a[href^="/courses/"]')).toHaveCount(0);
 
   // Buiten de interface: bewerken geeft 404.

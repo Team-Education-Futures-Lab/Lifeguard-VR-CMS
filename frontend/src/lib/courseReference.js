@@ -14,11 +14,16 @@ export function withdrawnText(reference) {
   return reason ? `${reason} Jullie houden versie ${reference.version.versionNumber}.` : ''
 }
 
+/** The same on a card, which names no version (specs/024 FR-018). */
+export function withdrawnCardText(reference) {
+  const reason = WITHDRAWN[reference?.withdrawn]
+  return reason ? `${reason} Jullie houden de huidige versie.` : ''
+}
+
 /** The notice, or the quiet text after "Huidige versie houden"; '' without a newer version. */
 export function newVersionLabel(reference) {
   if (!reference?.newVersion) return ''
-  const n = reference.newVersion.versionNumber
-  return reference.notice ? `Nieuwe versie beschikbaar (versie ${n})` : `Nieuwere versie beschikbaar (versie ${n})`
+  return reference.notice ? 'Nieuwe versie beschikbaar' : 'Nieuwere versie beschikbaar'
 }
 
 /**
@@ -51,23 +56,12 @@ export function losingReceiversSentence(count) {
     : `${count} daarvan hebben deze cursus overgenomen en houden hun huidige versie.`
 }
 
-/** The confirmation of "Toevoegen aan mijn organisatie" (specs/010, text changed by specs/011). */
-export function addConfirmationBody(course) {
-  const owner = course.owner.name
-  return `“${course.name}” van ${owner} komt bij jouw cursussen en wordt te downloaden op de VR-brillen. De cursus blijft van ${owner}. Wil je hem aanpassen, dan maak je later een eigen kopie. Komt er een nieuwe versie, dan kies je zelf of je die gebruikt.`
-}
-
-/** "Aanpassen" (specs/011 contracts/ui.md § Bevestiging aanpassen): the confirmDialog options. */
+/** "Aanpassen" (specs/011, short since specs/024 FR-009): the confirmDialog options. */
 export function copyConfirmation(reference) {
-  const owner = reference.owner.name
   return {
-    title: 'Deze cursus zelf aanpassen?',
-    body:
-      `Je krijgt een eigen kopie van versie ${reference.version.versionNumber} van “${reference.name}”. Die kun je zelf aanpassen en publiceren. ` +
-      `De kopie krijgt geen nieuwe versies meer van ${owner}, en de cursus van ${owner} verandert niet. ` +
-      'De VR-brillen krijgen de kopie als nieuwe cursus en downloaden hem de volgende keer opnieuw. Tot je publiceert staat dezelfde inhoud erop. ' +
-      'Dit kun je niet ongedaan maken.',
-    confirmLabel: 'Aanpassen',
+    title: 'Cursus aanpassen',
+    body: `Deze cursus is van ${reference.owner.name}. Wil je hem aanpassen, dan maak je een eigen kopie.`,
+    confirmLabel: 'Kopie maken',
   }
 }
 
@@ -84,6 +78,7 @@ export const COPY_NOT_SHARED = 'Een aangepaste cursus is alleen voor jouw organi
 
 /** Toasts around "Aanpassen" (specs/011 contracts/ui.md). */
 export const COPY_DONE = 'Je eigen kopie is klaar. Je kunt hem nu aanpassen.'
+export const COPY_NO_CONNECTION = 'Kopie maken is niet gelukt. Controleer je internetverbinding en probeer het opnieuw.'
 export const COPY_GONE = 'Deze cursus staat niet meer bij jouw cursussen.'
 
 /** The label of the notice counter in the navigation. */

@@ -105,8 +105,9 @@ cursus van A staat erin met de pil "Eigen". Als C openen: alleen de cursus van A
 
 1. **Given** gedeelde cursussen die voor de organisatie beschikbaar zijn, **When** de docent de
    cursusbibliotheek opent, **Then** staan ze in één lijst met per cursus de thumbnail (feature
-   008, of een neutrale afbeelding als er geen is), naam, beschrijving (ingekort), eigenaar,
-   versienummer en publicatiedatum van de live versie, en het aantal onderdelen.
+   008, of een neutrale afbeelding als er geen is), naam, beschrijving (ingekort), eigenaar
+   en het aantal video's en vragen van de live versie. Versienummer en publicatiedatum staan alleen in
+   het venster (gewijzigd door spec 024).
 2. **Given** een cursus van een andere organisatie, **When** hij in de bibliotheek staat,
    **Then** heeft hij een duidelijk zichtbare pil met de naam van de eigenaar, zoals bij video's
    (feature 003, FR-009); een eigen gedeelde cursus heeft de neutrale pil "Eigen".
@@ -343,8 +344,9 @@ staat hij er weer. Verwijderen: hij staat er niet meer in en is ook niet meer op
   "Alleen eigen organisatie" MUST NOT in de bibliotheek staan, ook niet bij de eigenaar.
 - **FR-015**: Per cursus MUST de bibliotheek de thumbnail van de live versie (feature 008; een
   neutrale afbeelding als er geen is, of als de video van die thumbnail niet in de videobibliotheek
-  van de kijkende organisatie staat, zodat er geen beperkte video zichtbaar wordt, FR-018), naam, ingekorte beschrijving, eigenaar, versienummer,
-  publicatiedatum en het aantal onderdelen tonen. Een cursus van een andere organisatie MUST een
+  van de kijkende organisatie staat, zodat er geen beperkte video zichtbaar wordt, FR-018), naam, ingekorte beschrijving, eigenaar
+  en het aantal video's en vragen tonen. Versienummer en publicatiedatum MUST NOT in de lijst staan, wel
+  in het venster van FR-017 (gewijzigd door spec 024). Een cursus van een andere organisatie MUST een
   duidelijk zichtbare pil met de naam van de eigenaar hebben, een eigen gedeelde cursus de neutrale
   pil "Eigen", zoals in de videobibliotheek (feature 003, FR-009).
 - **FR-016**: Alles wat een andere organisatie van een cursus ziet, MUST uit de live versie komen;

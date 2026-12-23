@@ -28,7 +28,7 @@ test('US2: gedeelde cursussen vinden en bekijken', async ({ browser }) => {
   const card = libraryCard(page, shared.course.name);
   await expect(card).toBeVisible();
   await expect(card.locator('[data-test="shared-by"]')).toHaveText(`Gedeeld door ${shared.org.name}`);
-  await expect(card).toContainText('Op de Quest: versie 1');
+  await expect(card).not.toContainText('versie 1'); // alleen in het venster (spec 024)
   await expect(libraryCard(page, own.course.name)).toHaveCount(0);
   // De afbeelding komt van een video op Privé, dus B ziet de neutrale afbeelding (research R6).
   await expect(card.locator('[data-test="thumbnail-placeholder"]')).toBeVisible();

@@ -37,7 +37,7 @@ test('de eigenaar wordt verwijderd: bibliotheek, overgenomen cursus en kopie', a
   // Spec 010, scenario 18: B houdt versie 1 met de uitleg; de Quest van B heeft de cursus nog.
   await openTakenOver(pageB);
   await expect(takenOverRow(pageB, name).locator('[data-test="withdrawn"]')).toHaveText(
-    'De eigenaar van deze cursus bestaat niet meer. Jullie houden versie 1.',
+    'De eigenaar van deze cursus bestaat niet meer. Jullie houden de huidige versie.',
   );
   await expect(takenOverRow(pageB, name).locator('[data-test="taken-over-pill"]')).toHaveText(`Overgenomen van ${shared.org.name}`);
   expect((await questVersions(t, b.questLinkCode)).get(shared.course.id)).toBe(1);

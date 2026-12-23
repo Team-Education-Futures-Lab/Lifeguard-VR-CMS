@@ -27,6 +27,7 @@ Bij een cursus van een andere organisatie geeft de server geen `visibility`; de 
 | `busy` | mislukt (`failed`) | `idle`, met uitleg |
 | `busy` | niet meer gedeeld (`unavailable`) | venster dicht, melding, lijst opnieuw geladen |
 | venster opent, cursus is overgenomen | – | `done`, zonder animatie |
+| venster opent, overnemen is nog bezig | – | `busy` |
 
 ## Beschikbaarheid op de card
 

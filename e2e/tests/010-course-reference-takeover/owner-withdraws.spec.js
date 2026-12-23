@@ -40,12 +40,12 @@ test('US4: ontvangers houden hun versie als de eigenaar intrekt', async ({ brows
   const pageC = await t.pageAs(browser, c.loginCode);
   await openTakenOver(pageC);
   await expect(takenOverRow(pageC, name).locator('[data-test="withdrawn"]')).toHaveText(
-    'De eigenaar deelt deze cursus niet meer met jullie. Jullie houden versie 1.',
+    'De eigenaar deelt deze cursus niet meer met jullie. Jullie houden de huidige versie.',
   );
   expect((await questVersions(t, c.questLinkCode)).get(shared.course.id)).toBe(1);
   const pageB = await t.pageAs(browser, b.loginCode);
   await openTakenOver(pageB);
-  await expect(takenOverRow(pageB, name).locator('[data-test="new-version-notice"]')).toHaveText('Nieuwe versie beschikbaar (versie 2)');
+  await expect(takenOverRow(pageB, name).locator('[data-test="new-version-notice"]')).toHaveText('Nieuwe versie beschikbaar');
 
   // Scenario 14: van de bril halen via het scherm; de bevestiging noemt beide ontvangers. B ziet "ingetrokken".
   await owner.reload();
@@ -57,7 +57,7 @@ test('US4: ontvangers houden hun versie als de eigenaar intrekt', async ({ brows
   await expectPublishState(owner, 'off');
   await pageB.reload();
   await expect(takenOverRow(pageB, name).locator('[data-test="withdrawn"]')).toHaveText(
-    'De eigenaar heeft deze cursus ingetrokken. Jullie houden versie 1.',
+    'De eigenaar heeft deze cursus ingetrokken. Jullie houden de huidige versie.',
   );
   expect((await questVersions(t, b.questLinkCode)).get(shared.course.id)).toBe(1);
 
@@ -68,10 +68,10 @@ test('US4: ontvangers houden hun versie als de eigenaar intrekt', async ({ brows
   expect(republished.publication.versionNumber).toBe(2);
   await pageB.reload();
   await expect(takenOverRow(pageB, name).locator('[data-test="withdrawn"]')).toHaveCount(0);
-  await expect(takenOverRow(pageB, name).locator('[data-test="new-version-notice"]')).toHaveText('Nieuwe versie beschikbaar (versie 2)');
+  await expect(takenOverRow(pageB, name).locator('[data-test="new-version-notice"]')).toHaveText('Nieuwe versie beschikbaar');
   await pageC.reload();
   await expect(takenOverRow(pageC, name).locator('[data-test="withdrawn"]')).toHaveText(
-    'De eigenaar deelt deze cursus niet meer met jullie. Jullie houden versie 1.',
+    'De eigenaar deelt deze cursus niet meer met jullie. Jullie houden de huidige versie.',
   );
 
   // Scenario 16: verwijderen in het cursusoverzicht; de bevestiging noemt de ontvangers. B en C houden hun versie.
@@ -83,7 +83,7 @@ test('US4: ontvangers houden hun versie als de eigenaar intrekt', async ({ brows
   await expect(owner.locator('li.row').filter({ hasText: name })).toHaveCount(0);
   await pageB.reload();
   await expect(takenOverRow(pageB, name).locator('[data-test="withdrawn"]')).toHaveText(
-    'De eigenaar heeft deze cursus verwijderd. Jullie houden versie 1.',
+    'De eigenaar heeft deze cursus verwijderd. Jullie houden de huidige versie.',
   );
   expect((await questVersions(t, b.questLinkCode)).get(shared.course.id)).toBe(1);
   expect((await questVersions(t, c.questLinkCode)).get(shared.course.id)).toBe(1);

@@ -22,6 +22,10 @@ Alle keuzes gaan uit van de bestaande code. Er zijn geen open vragen en geen nie
 geeft een uitkomst terug: `done`, `already`, `unavailable` of `failed` met een tekst. Het venster toont de uitkomst. Is het
 venster dan al dicht, dan toont `DiscoverTab` alleen bij `failed` en `unavailable` een korte melding.
 
+**Wie doet wat**: `DiscoverTab` voert het overnemen uit en houdt per cursus bij of het bezig is. Het geeft het venster twee props:
+`takeOver` (functie zonder argumenten die de uitkomst belooft) en `busy`. Het venster roept `takeOver` aan en toont de uitkomst. Een
+venster dat tijdens het overnemen opnieuw opent, krijgt `busy` en toont dus "Bezig met toevoegen…".
+
 **Rationale**: een gesloten Vue-component kan geen gebeurtenissen meer doorgeven; een fout zou dan verdwijnen (FR-006). De store
 `courseReferences` leeft door, dus lijst, aantal en label kloppen altijd (FR-008).
 
@@ -82,6 +86,7 @@ verliest. De lijst met cursussen heeft de gekozen organisaties niet. `GET /cours
 
 **Decision**: de statuskolom krijgt drie delen onder elkaar: beschikbaarheid, labels, aantallen. Alleen de labels mogen afgekapt worden;
 de beschikbaarheid staat buiten het deel dat afknipt, anders is het menu niet te zien. De brede card gaat van 150 naar 164 px hoog.
+Twee kolommen mogen smaller worden (264 en 188 px), omdat de card op 901 px 48 px breder was dan het scherm.
 Het informatieblok (`course-counts`) bevat alleen de aantallen.
 
 **Rationale**: het langste geval ("Gepubliceerd · wijzigingen nog niet gepubliceerd" over twee regels, met "Overgenomen door …")
@@ -92,9 +97,12 @@ vraagt met een knop van 36 px ongeveer 130 px; er is nu 126 px. Een eigen kolom 
 **Decision**: de regels met "Op de Quest" in `DiscoverTab` en `TakenOverTab` vervallen. `PublicationStatus` wordt alleen in "Mijn
 cursussen" gebruikt en toont voortaan alleen de titel van de status. `statusLabel` levert dan geen `detail` meer.
 
+Ook de meldingen op de card noemen geen versienummer: `newVersionLabel` verliest het nummer, en een nieuwe `withdrawnCardText` eindigt
+met "Jullie houden de huidige versie." Het venster houdt `withdrawnText` met het nummer.
+
 **Gevolg**: als het concept een ander soort video heeft dan de versie op de Quest, stond dat in deze regel ("· Plat", feature 012,
 FR-012). Dat is dan nergens in de bibliotheek meer te zien. De pil toont nog wel het soort van het concept. Dit volgt uit de spec
-("de versie-informatie verdwijnt").
+("de versie-informatie verdwijnt"). De eisen van 006, 009, 010, 012, 015 en 016 zijn daarop aangepast.
 
 ## R8. Korte melding bij aanpassen
 

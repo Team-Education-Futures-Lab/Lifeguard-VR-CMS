@@ -19,7 +19,7 @@ Uit `specs/011-course-reference-copy/contracts/ui.md`, nagegaan op het scherm.
 | Wat | Tekst of locator |
 |---|---|
 | Knop | `copy-reference` "Aanpassen" in het venster van een overgenomen cursus |
-| Bevestiging | `.confirm-backdrop` met "Je krijgt een eigen kopie van versie N van …"; knoppen "Aanpassen" en "Annuleren" |
+| Bevestiging | `.confirm-backdrop` met "Deze cursus is van <organisatie>. Wil je hem aanpassen, dan maak je een eigen kopie."; knoppen "Kopie maken" en "Annuleren" (spec 024) |
 | Gebaseerd op | `editor-based-on` (editor) en `based-on` (cursusoverzicht): "Gebaseerd op <cursus> van <organisatie>" |
 | Een kopie is niet te delen | `availability-button` toont "Privé" en is `aria-disabled`, met de uitleg "Een aangepaste cursus is alleen voor jouw organisatie en kan niet gedeeld worden." (spec 021); dezelfde uitleg (`copy-not-shared`) in de bevestiging bij publiceren |
 | Hint in de bibliotheek | `has-copy-hint`: "Jullie hebben al een aangepaste kopie van deze cursus." |
@@ -30,7 +30,7 @@ Uit `specs/011-course-reference-copy/contracts/ui.md`, nagegaan op het scherm.
 
 | # | Wat | Label | Aanpak in Playwright | Bestand |
 |---|---|---|---|---|
-| 1 | Aanpassen → Annuleren | A | De bevestiging noemt versie 1; daarna is de overgenomen cursus er nog | `copy-course.spec.js` |
+| 1 | Aanpassen → Annuleren | A | De bevestiging noemt de eigenaar; daarna is de overgenomen cursus er nog | `copy-course.spec.js` |
 | 2 | Aanpassen → bevestigen | A | De editor opent met de gekozen versie (niet de nieuwere van de eigenaar) en "Gebaseerd op …" | `copy-course.spec.js` |
 | 3 | Het cursusoverzicht na aanpassen | A | De kopie bij de eigen cursussen met "Gebaseerd op …"; de overgenomen cursus is weg en de teller telt hem niet meer | `copy-course.spec.js` |
 | 4 | De Quest | A | De Quest-API toont de kopie (versie 1) en niet meer het origineel | `copy-course.spec.js` |

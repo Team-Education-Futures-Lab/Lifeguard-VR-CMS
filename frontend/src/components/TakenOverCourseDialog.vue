@@ -6,7 +6,7 @@
 import { computed, ref } from 'vue'
 import { copyReference, removeReference, useNewVersion, keepVersion } from '../api/courseReferences'
 import { formatPublishedAt } from '../lib/publication'
-import { COPY_DONE, COPY_GONE, copyConfirmation, videoModeChangeText, withdrawnText } from '../lib/courseReference'
+import { COPY_DONE, COPY_GONE, COPY_NO_CONNECTION, copyConfirmation, videoModeChangeText, withdrawnText } from '../lib/courseReference'
 import { confirmDialog, toast } from '../lib/ui'
 import { useCourseReferences } from '../stores/courseReferences'
 import { ORIGIN_ICON } from '../lib/origin'
@@ -73,7 +73,8 @@ async function copy() {
       toast(error.status === 404 ? COPY_GONE : error.message)
       emit('stale', r.courseId)
     } else {
-      toast(error.message)
+      // Without a status there was no answer at all.
+      toast(error.status ? error.message : COPY_NO_CONNECTION)
     }
   } finally {
     busy.value = false
@@ -85,7 +86,7 @@ async function remove() {
   const ok = await confirmDialog({
     title: 'Cursus verwijderen uit jouw organisatie?',
     body:
-      `“${r.name}” verdwijnt uit jouw cursussen en is na de volgende synchronisatie niet meer te downloaden op de VR-brillen. De cursus van ${r.owner.name} zelf blijft bestaan.` +
+      `“${r.name}” verdwijnt uit jouw cursussen en is na de volgende synchronisatie niet meer te downloaden op de VR-brillen.` +
       (r.withdrawn ? ' Je kunt hem daarna niet opnieuw toevoegen, omdat hij niet meer in de cursusbibliotheek staat.' : ''),
     confirmLabel: 'Verwijderen',
     danger: true,

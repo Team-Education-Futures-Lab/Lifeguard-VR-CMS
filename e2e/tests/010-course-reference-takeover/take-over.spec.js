@@ -24,17 +24,13 @@ test('US1: een cursus uit de bibliotheek toevoegen', async ({ browser }) => {
   await card.locator('button.cc-main').click();
   const details = page.getByRole('dialog', { name: shared.course.name });
 
-  // Eerst annuleren: er verandert niets.
-  await details.locator('[data-test="add-course"]').click();
-  await expect(page.getByText('Cursus toevoegen aan jouw organisatie?')).toBeVisible();
-  await page.getByRole('button', { name: 'Annuleren' }).click();
+  // Bekijken alleen verandert niets.
+  await expect(details.locator('[data-test="add-course"][data-state="idle"]')).toBeVisible();
   expect((await questVersions(t, b.questLinkCode)).has(shared.course.id)).toBe(false);
 
-  // Dan toevoegen.
+  // Toevoegen gaat meteen, zonder vraag (spec 024).
   await details.locator('[data-test="add-course"]').click();
-  await page.getByRole('button', { name: 'Toevoegen', exact: true }).click();
-  await expect(page.getByText('Cursus toegevoegd aan jouw cursussen')).toBeVisible();
-  await expect(page.locator('[role="dialog"] [data-test="already-taken-over"]')).toBeVisible();
+  await expect(details.locator('[data-test="add-course"][data-state="done"]')).toHaveText('Overgenomen');
   await details.locator('[data-test="details-close"]').click();
   await expect(card.locator('[data-test="already-taken-over"]')).toBeVisible();
 

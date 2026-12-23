@@ -4,10 +4,11 @@
 // so every tab shows its number (R3); the tab is in the link (R2) and the tab and filters are kept
 // for the session (R6). The tabs themselves are in src/library/.
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { createCourse, listCourses } from '../api/courses'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { createCourse, getCourse, listCourses, publishCourse, saveCourseDetails } from '../api/courses'
 import { listLibraryCourses } from '../api/courseLibrary'
 import { noticeCountLabel } from '../lib/courseReference'
+import { toast } from '../lib/ui'
 import { useAuth } from '../stores/auth'
 import { useCourseReferences } from '../stores/courseReferences'
 import { DEFAULT_TAB, TABS, useCourseLibraryView } from '../stores/courseLibraryView'
@@ -113,6 +114,54 @@ const setFilters = (which, value) => memory.setFilters(which, value)
 function removed(id) {
   own.value = own.value.filter((c) => c.id !== id)
 }
+/** Only the availability changes: the course keeps its place in the list (specs/024 FR-017). */
+function visibilityChanged(id, visibility) {
+  own.value = own.value.map((c) => (c.id === id ? { ...c, visibility } : c))
+}
+function ownGone(id) {
+  if (!own.value.some((c) => c.id === id)) return
+  removed(id)
+  toast('Deze cursus is niet meer beschikbaar.')
+}
+/**
+ * Saves the name or description of an own course (specs/024 US5). The API takes both, so the other
+ * one comes from the server at that moment; per course one at a time, so neither is lost. The new
+ * text goes live at once, but only when nothing else was waiting to be published: unfinished changes
+ * from the editor never go live from here (FR-030).
+ */
+const saves = new Map() // id → the last save
+function saveDetails(id, changes) {
+  const save = async () => {
+    try {
+      const { draftVersionNumber, name, description, status: before } = await getCourse(id)
+      const saved = await saveCourseDetails(id, { draftVersionNumber, name, description, ...changes })
+      let { status } = saved
+      if (before === 'published' && status === 'published_changed') {
+        try {
+          status = (await publishCourse(id)).status
+        } catch (error) {
+          if (error.status !== 401) toast(`“${saved.name}” is bewaard, maar nog niet gepubliceerd. Open de cursus om hem te publiceren.`)
+        }
+      }
+      own.value = own.value.map((c) => (c.id === id ? { ...c, name: saved.name, description: saved.description, status } : c))
+    } catch (error) {
+      if (error.status === 404) ownGone(id)
+      throw error
+    }
+  }
+  const run = (saves.get(id) ?? Promise.resolve()).then(save, save)
+  saves.set(id, run)
+  const done = () => saves.get(id) === run && saves.delete(id)
+  run.then(done, done)
+  return run
+}
+// The editor must not open with the old text, so a running save ends first (at most a few seconds).
+const LEAVE_MS = 5000
+onBeforeRouteLeave(async () => {
+  if (document.activeElement?.closest('.inline-text')) document.activeElement.blur()
+  await new Promise((resolve) => setTimeout(resolve))
+  if (saves.size) await Promise.race([Promise.allSettled(saves.values()), new Promise((resolve) => setTimeout(resolve, LEAVE_MS))])
+})
 function gone(id) {
   shared.value = shared.value.filter((c) => c.id !== id)
 }
@@ -192,7 +241,10 @@ async function create() {
         :courses="own"
         :load-state="ownState"
         :filters="filters.mine"
+        :save-details="saveDetails"
         @update:filters="setFilters('mine', $event)"
+        @visibility="visibilityChanged"
+        @gone="ownGone"
         @removed="removed"
         @retry="loadOwn"
         @new-course="openNew"

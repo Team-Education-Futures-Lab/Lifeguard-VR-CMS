@@ -3,6 +3,16 @@
 Uitgestelde wensen voor het CMS. Een item hier is nog geen afspraak; het gaat via de Spec Kit-flow
 zodra het wordt opgepakt.
 
+## Cursusbibliotheek: duidelijk overnemen en beschikbaarheid op de card — gebouwd (spec 024)
+
+Gebouwd met spec 024 (`specs/024-course-library-cards`): een cursus overnemen met één klik en een groene knop
+"Overgenomen", pas bij "Aanpassen" een korte melding over de eigen kopie, titel, beschrijving en beschikbaarheid aanpassen op de card van een
+eigen cursus, en geen versie of datum meer op de card. Nog open:
+
+- **Usabilitytest met minstens 5 docenten** voor SC-001 en SC-002 van de spec.
+- **Ander soort video op de Quest**: staat er een platte versie op de Quest terwijl het concept 360° is (of andersom), dan
+  staat dat niet meer in de bibliotheek (research R7). Zo nodig een plek in de editor geven.
+
 ## Videobibliotheek: slepen, uploaden en aanpassen op de card — gebouwd (spec 023)
 
 Gebouwd met spec 023 (`specs/023-video-library-cards`): video's slepen of kiezen, een stap per video in het venster
@@ -10,8 +20,6 @@ Gebouwd met spec 023 (`specs/023-video-library-cards`): video's slepen of kiezen
 en beschikbaarheid aanpassen op de card. De cursuseditor gebruikt hetzelfde venster en dezelfde voortgang. De
 beschikbaarheid heet overal Privé, Selectief en Publiek. Nog open:
 
-- **De cursuscard op dezelfde manier**: `InlineTextField`, `AvailabilityMenu` en `AvailabilityDialog`
-  (`frontend/src/components/`) weten niets van video's, zodat de cards van de cursusbibliotheek ze ook kunnen gebruiken.
 - **Usabilitytest met minstens 5 docenten** voor SC-001 tot en met SC-003 van de spec.
 - **`docs/requirements.docx`** noemt nog de oude namen van de beschikbaarheid en het sorteren op uploaddatum. Dat bestand
   werkt de gebruiker zelf bij.
@@ -147,13 +155,9 @@ meenemen.
 - **Waarschuwing bij delen van beperkte video's** (handmatige test 009, scenario 4): "Video's die niet
   Publiek zijn" (`frontend/src/components/SharedVideosWarningDialog.vue`) heeft veel
   tekst.
-- **Bevestiging "Toevoegen aan mijn organisatie"** (handmatige test 010, scenario 1): veel tekst
-  (`addConfirmationBody` in `frontend/src/lib/courseReference.js`).
 - **Beperk-bevestiging met overgenomen cursussen** (handmatige test 010, scenario 12): de zin "1
   daarvan heeft deze cursus overgenomen en houdt haar huidige versie." kan beter verwoord worden
   (`losingReceiversSentence` in `frontend/src/lib/courseReference.js`).
-- **Bevestiging "Aanpassen"** (handmatige test 011, scenario 1): veel tekst (`copyConfirmation` in
-  `frontend/src/lib/courseReference.js`).
 - **Bevestiging "Hele cursus verwijderen?" bij een cursus met ontvangers** (handmatige test 010, scenario
   16): veel tekst. De zinnen over de VR-brillen, de cursusbibliotheek en de organisaties die de cursus
   hebben overgenomen worden achter elkaar gezet (`deleteConfirmation` in

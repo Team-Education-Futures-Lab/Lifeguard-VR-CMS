@@ -95,19 +95,18 @@ Story 2.)
 
 1. **Given** een cursus van een andere organisatie in de cursusbibliotheek, **When** de docent het
    venster van de cursus opent, **Then** staat daar de knop "Toevoegen aan mijn organisatie".
-2. **Given** die knop, **When** de docent erop klikt, **Then** vraagt het systeem eerst om
-   bevestiging in eenvoudige taal: de cursus komt op de Quests van de eigen organisatie, blijft van
-   de eigenaar (wie hem wil aanpassen, maakt later een eigen kopie; gewijzigd door spec 011), en bij
-   een nieuwe versie kiest de organisatie zelf of zij die gebruikt. Met "Toevoegen" en "Annuleren".
-3. **Given** de docent bevestigt, **When** het toevoegen gelukt is, **Then** staat de cursus in het
-   eigen cursusoverzicht met de pil "Overgenomen van <naam eigenaar>", het versienummer van de
-   gekozen versie (de live versie op het moment van toevoegen) en de status "Op de Quest: versie N
-   · <datum>" (zoals bij eigen cursussen, feature 006).
+2. **Given** die knop, **When** de docent erop klikt, **Then** begint het toevoegen meteen,
+   zonder bevestiging of uitleg vooraf (gewijzigd door spec 024).
+3. **Given** de docent klikt op die knop, **When** het toevoegen gelukt is, **Then** wordt de knop groen
+   met "Overgenomen" en staat de cursus in het eigen cursusoverzicht met de pil "Overgenomen van
+   <naam eigenaar>". De gekozen versie is de live versie op het moment van toevoegen; versienummer en
+   datum staan alleen in het venster (gewijzigd door spec 024).
 4. **Given** een toegevoegde cursus, **When** een Quest van de organisatie de lijst met cursussen
    opvraagt (feature 007), **Then** staat de gekozen versie erin en kan de Quest de inhoud, de
    thumbnail en de video's ervan downloaden, net als bij een eigen cursus.
 5. **Given** een cursus die de organisatie al heeft toegevoegd, **When** zij hem in de
-   cursusbibliotheek ziet, **Then** staat er "Toegevoegd" in plaats van de knop, en kan zij hem niet
+   cursusbibliotheek ziet, **Then** staat er "Al overgenomen" op de kaart en "Overgenomen" in het
+   venster in plaats van de knop (gewijzigd door spec 024), en kan zij hem niet
    een tweede keer toevoegen.
 6. **Given** een eigen gedeelde cursus in de bibliotheek (pil "Eigen"), **When** de eigenaar het
    venster opent, **Then** staat de knop "Toevoegen aan mijn organisatie" er niet.
@@ -179,7 +178,7 @@ melding krijgt.
 1. **Given** een ontvanger met een verwijzing naar versie N, **When** de eigenaar versie N+1
    publiceert, **Then** ziet de ontvanger bij het volgende laden van het CMS een melding: in de
    navigatie bij "Cursussen" het aantal cursussen met een nieuwe versie, en in het cursusoverzicht
-   bij die cursus "Nieuwe versie beschikbaar (versie N+1)".
+   bij die cursus "Nieuwe versie beschikbaar" (gewijzigd door spec 024).
 2. **Given** die melding, **When** de docent de cursus opent, **Then** ziet zij het versienummer en
    de publicatiedatum van haar huidige versie en van de nieuwe versie, en de knoppen "Nieuwe versie
    gebruiken" en "Huidige versie houden".
@@ -335,10 +334,10 @@ steeds downloaden, en het bestand wordt niet opgeruimd.
 
 - **FR-001**: In het venster van een cursus van een andere organisatie in de cursusbibliotheek
   (feature 009, FR-017) MUST de knop "Toevoegen aan mijn organisatie" staan, tenzij de organisatie
-  de cursus al heeft toegevoegd; dan MUST er "Toegevoegd" staan. Bij een eigen cursus MUST de knop
+  de cursus al heeft toegevoegd; dan MUST er "Overgenomen" staan (gewijzigd door spec 024). Bij een eigen cursus MUST de knop
   er niet staan.
-- **FR-002**: Toevoegen MUST eerst om bevestiging vragen in eenvoudige taal (User Story 1, scenario
-  2), met "Toevoegen" en "Annuleren". Bij annuleren MUST er niets veranderen.
+- **FR-002**: Toevoegen MUST direct beginnen, zonder bevestiging vooraf. Lukt het, dan MUST de knop groen
+  worden met "Overgenomen"; mislukt het, dan MUST er een uitleg staan (gewijzigd door spec 024, FR-001 – FR-006).
 - **FR-003**: Toevoegen MUST een verwijzing maken van de organisatie naar de originele cursus, met
   de live versie van dat moment als gekozen versie. Er MUST NOT iets van de cursus, de versies, de
   onderdelen of de video's gekopieerd worden.
@@ -352,9 +351,9 @@ steeds downloaden, en het bestand wordt niet opgeruimd.
 **De verwijzing bij de ontvanger**
 
 - **FR-006**: Het cursusoverzicht van een organisatie MUST naast de eigen cursussen ook haar
-  verwijzingen tonen, met de naam, beschrijving en thumbnail van de gekozen versie, het
-  versienummer, de pil "Overgenomen van <naam eigenaar>", en waar van toepassing de melding van
-  FR-012 of de uitleg van FR-017.
+  verwijzingen tonen, met de naam, beschrijving en thumbnail van de gekozen versie, de
+  pil "Overgenomen van <naam eigenaar>", en waar van toepassing de melding van FR-012 of de uitleg van
+  FR-017. Versienummer en datum MUST alleen in het venster staan (gewijzigd door spec 024).
 - **FR-007**: Een ontvanger MUST van een overgenomen cursus alleen de samenvatting van de gekozen
   versie kunnen zien (zoals feature 009, FR-017). De volledige inhoud bekijken blijft buiten scope
   (backlog "Inhoud van een gedeelde cursus alleen-lezen bekijken").
@@ -383,7 +382,7 @@ steeds downloaden, en het bestand wordt niet opgeruimd.
 - **FR-012**: Heeft de eigenaar een live versie die nieuwer is dan de gekozen versie van een
   ontvanger, en heeft de ontvanger nog toegang (feature 009, FR-014), dan MUST de ontvanger een
   melding zien: in de navigatie bij "Cursussen" het aantal cursussen met zo'n melding, en in het
-  cursusoverzicht bij de cursus "Nieuwe versie beschikbaar (versie <N>)". De melding MUST
+  cursusoverzicht bij de cursus "Nieuwe versie beschikbaar", zonder versienummer (gewijzigd door spec 024). De melding MUST
   verschijnen bij het volgende laden van het CMS (geen polling, feature 001).
 - **FR-013**: In het venster van een cursus met een melding MUST de ontvanger het versienummer en de
   publicatiedatum van haar gekozen versie en van de live versie zien, met "Nieuwe versie gebruiken"
@@ -407,7 +406,8 @@ steeds downloaden, en het bestand wordt niet opgeruimd.
   cursus een uitleg zien met de reden en de versie die zij houdt: "De eigenaar heeft deze cursus
   ingetrokken.", "De eigenaar heeft deze cursus verwijderd.", "De eigenaar deelt deze cursus niet
   meer met jullie." of "De eigenaar van deze cursus bestaat niet meer.", telkens gevolgd door
-  "Jullie houden versie <N>." Zolang die situatie duurt, MUST er geen melding over nieuwe versies
+  "Jullie houden versie <N>." in het venster en "Jullie houden de huidige versie." in het
+  cursusoverzicht (gewijzigd door spec 024). Zolang die situatie duurt, MUST er geen melding over nieuwe versies
   komen en MUST "Nieuwe versie gebruiken" niet mogelijk zijn. Herstelt de situatie zich (opnieuw
   gepubliceerd, weer toegang), dan MUST de uitleg verdwijnen en geldt FR-012 weer.
 - **FR-018**: Een verwijderde cursus waarnaar nog een verwijzing bestaat MUST (zacht) blijven bestaan

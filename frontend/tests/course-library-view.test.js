@@ -284,7 +284,7 @@ describe('search and filters (US5, FR-015 – FR-019)', () => {
       ],
     })
     const { wrapper } = await mountView()
-    const names = () => wrapper.findAll('li.row').map((r) => r.get('.cc-main').text())
+    const names = () => wrapper.findAll('li.row').map((r) => r.get('[data-test="name"]').text())
     await wrapper.get('[data-test="status-filter"]').setValue('published')
     expect(names()).toEqual(['Live'])
     await wrapper.get('[data-test="status-filter"]').setValue('changed')
@@ -351,7 +351,6 @@ describe('"Mijn cursussen": the list (specs/004, 006, 009, 015)', () => {
     expect(row.text()).toContain('Redding in het diepe bad')
     expect(row.get('[data-test="course-counts"]').text()).toBe('1 video · 2 vragen')
     expect(row.get('[data-test="publication-status"]').text()).toBe('Concept')
-    expect(row.get('[data-test="origin"]').text()).toBe('Eigen')
     wrapper.unmount()
   })
 
@@ -374,11 +373,11 @@ describe('"Mijn cursussen": the list (specs/004, 006, 009, 015)', () => {
       ],
     })
     const { wrapper } = await mountView()
-    expect(wrapper.findAll('li.row').map((r) => r.get('.cc-main').text())).toEqual(['Nieuw', 'Oud'])
+    expect(wrapper.findAll('li.row').map((r) => r.get('[data-test="name"]').text())).toEqual(['Nieuw', 'Oud'])
     wrapper.unmount()
   })
 
-  it('shows draft, published and published with changes, with version and date', async () => {
+  it('shows draft, published and published with changes', async () => {
     mockApi({
       courses: [
         { ...COURSE, id: 1, name: 'Nooit', updatedAt: '2026-11-04T10:00:00Z' },
@@ -389,24 +388,227 @@ describe('"Mijn cursussen": the list (specs/004, 006, 009, 015)', () => {
     const { wrapper } = await mountView()
     const statuses = wrapper.findAll('li.row').map((row) => row.get('[data-test="publication-status"]'))
     expect(statuses.map((s) => s.attributes('data-status'))).toEqual(['draft', 'published', 'published_changed'])
-    expect(statuses[1].text()).toMatch(/Versie 2 · \d+ november 2026 om \d\d:05/)
-    expect(statuses[2].text()).toContain('Op de Quest: versie 1')
+    expect(statuses.map((s) => s.text())).toEqual(['Concept', 'Gepubliceerd', 'Gepubliceerd · wijzigingen nog niet gepubliceerd'])
     wrapper.unmount()
   })
 
-  it('shows the availability of a published course, and nothing for a draft', async () => {
+  it('shows the availability of every own course, also of a draft (specs/024 FR-011)', async () => {
     mockApi({
       courses: [
         { ...COURSE, id: 1, name: 'Concept', visibility: 'public', updatedAt: '2026-11-04T10:00:00Z' },
         { ...COURSE, id: 2, name: 'Eigen', status: 'published', publication: publication(), visibility: 'private', updatedAt: '2026-11-03T10:00:00Z' },
-        { ...COURSE, id: 3, name: 'Algemeen', status: 'published', publication: publication(), visibility: 'public', updatedAt: '2026-11-02T10:00:00Z' },
         { ...COURSE, id: 4, name: 'Selectief', status: 'published_changed', publication: publication(), visibility: 'selective', updatedAt: '2026-11-01T10:00:00Z' },
       ],
     })
     const { wrapper } = await mountView()
-    const labels = wrapper.findAll('li.row').map((row) => row.find('[data-test="course-availability"]'))
-    expect(labels[0].exists()).toBe(false)
-    expect(labels.slice(1).map((l) => l.text())).toEqual(['Privé', 'Publiek', 'Selectief'])
+    expect(wrapper.findAll('li.row').map((row) => row.get('[data-test="course-availability"] [data-test="availability-button"]').text())).toEqual(['Publiek', 'Privé', 'Selectief'])
+    for (const tab of ['taken-over', 'discover']) {
+      await openTab(wrapper, tab)
+      expect(wrapper.findAll('.course-card').length).toBeGreaterThan(0)
+      expect(wrapper.find('[data-test="course-availability"]').exists()).toBe(false)
+    }
+    wrapper.unmount()
+  })
+
+  describe('changing the availability on the card (specs/024 US2)', () => {
+    const COURSES = [
+      { ...COURSE, id: 1, name: 'Een', updatedAt: '2026-11-04T10:00:00Z' },
+      { ...COURSE, id: 2, name: 'Twee', updatedAt: '2026-11-03T10:00:00Z' },
+      { ...COURSE, id: 3, name: 'Drie', updatedAt: '2026-11-02T10:00:00Z' },
+    ]
+    const document_ = (visibility) => ({ availability: { visibility, accessOrganisations: [] }, receivers: [], publication: null })
+    const names = (wrapper) => wrapper.findAll('li.row').map((r) => r.get('[data-test="name"]').text())
+    async function setup({ get = () => jsonResponse(200, document_('private')), organisations = [{ id: 4, name: 'Brandweer Noord' }] } = {}) {
+      mockApi({
+        courses: COURSES,
+        extra: (url, options) => {
+          if (url === '/api/organisation/organisations') return jsonResponse(200, { organisations })
+          if (options.method === 'PUT') return jsonResponse(200, document_(JSON.parse(options.body).visibility))
+          return /\/courses\/\d+$/.test(url) ? get() : null
+        },
+      })
+      return mountView()
+    }
+    async function pick(wrapper, index, value) {
+      await wrapper.findAll('[data-test="availability-button"]')[index].trigger('click')
+      await wrapper.get(`[data-test="pick-${value}"]`).trigger('click')
+      await flushPromises()
+    }
+
+    it('changes only that course, in the same place, without leaving or loading the list again', async () => {
+      const { wrapper, router } = await setup()
+      await pick(wrapper, 1, 'public')
+      expect(names(wrapper)).toEqual(['Een', 'Twee', 'Drie'])
+      expect(wrapper.findAll('[data-test="availability-button"]').map((b) => b.text())).toEqual(['Privé', 'Publiek', 'Privé'])
+      expect(router.currentRoute.value.path).toBe('/course-library')
+      expect(globalThis.fetch.mock.calls.filter(([url]) => url === '/api/organisation/courses')).toHaveLength(1)
+      wrapper.unmount()
+    })
+
+    it('removes a course a colleague deleted, and moves the focus to a card next to it', async () => {
+      const { wrapper } = await setup({ get: () => jsonResponse(404, { error: { code: 'not_found', message: 'Niet gevonden.' } }) })
+      await pick(wrapper, 2, 'public')
+      expect(names(wrapper)).toEqual(['Een', 'Twee'])
+      expect(ui.toasts.map((t) => t.message)).toEqual(['Deze cursus is niet meer beschikbaar.'])
+      expect(document.activeElement.getAttribute('aria-label')).toBe('Twee openen')
+      await pick(wrapper, 0, 'public')
+      expect(document.activeElement.getAttribute('aria-label')).toBe('Twee openen')
+      wrapper.unmount()
+    })
+
+    it('loads the organisations once for all cards, and has no "Selectief" without them', async () => {
+      const { wrapper } = await setup({ organisations: [] })
+      expect(globalThis.fetch.mock.calls.filter(([url]) => url === '/api/organisation/organisations')).toHaveLength(1)
+      await wrapper.get('[data-test="availability-button"]').trigger('click')
+      expect(wrapper.get('[data-test="pick-selective"]').attributes('aria-disabled')).toBe('true')
+      wrapper.unmount()
+    })
+  })
+
+  describe('changing the name and description on the card (specs/024 US5)', () => {
+    const COURSES = [
+      { ...COURSE, id: 1, name: 'Een', status: 'published', publication: publication(), updatedAt: '2026-11-04T10:00:00Z' },
+      { ...COURSE, id: 2, name: 'Twee', status: 'published', publication: publication(), updatedAt: '2026-11-03T10:00:00Z' },
+    ]
+    const names = (wrapper) => wrapper.findAll('li.row').map((r) => r.get('[data-test="name"]').text())
+    /** A server with one course; `put` and `publish` answer instead of storing. */
+    async function setup({ put, publish, status = 'published' } = {}) {
+      const puts = []
+      const publishes = []
+      const stored = { draftVersionNumber: 4, name: 'Twee', description: 'Van een collega.', status }
+      mockApi({
+        courses: COURSES,
+        extra: (url, options) => {
+          if (url === '/api/organisation/courses/2/publish') {
+            publishes.push(stored.name)
+            if (publish) return publish()
+            stored.draftVersionNumber += 1
+            stored.status = 'published'
+            return jsonResponse(200, stored)
+          }
+          if (options.method === 'PUT' && url === '/api/organisation/courses/2/details') {
+            const body = JSON.parse(options.body)
+            puts.push(body)
+            if (put) return put()
+            Object.assign(stored, body, { status: status === 'draft' ? 'draft' : 'published_changed' })
+            return jsonResponse(200, stored)
+          }
+          return url === '/api/organisation/courses/2' ? jsonResponse(200, stored) : null
+        },
+      })
+      return { ...(await mountView()), puts, publishes }
+    }
+    async function type(wrapper, field, text) {
+      const row = wrapper.findAll('li.row').at(-1)
+      await row.get(`[data-test="edit-${field}"]`).trigger('click')
+      await row.get(`[data-test="${field}-input"]`).setValue(text)
+      await row.get(`[data-test="${field}-input"]`).trigger('focusout')
+    }
+
+    it('saves only that text, publishes it at once and keeps the place of the card', async () => {
+      const { wrapper, router, puts, publishes } = await setup()
+      await type(wrapper, 'name', 'Twee nieuw')
+      await flushPromises()
+      expect(puts).toEqual([{ draftVersionNumber: 4, name: 'Twee nieuw', description: 'Van een collega.' }])
+      expect(names(wrapper)).toEqual(['Een', 'Twee nieuw'])
+      expect(wrapper.findAll('[data-test="publication-status"]').map((s) => s.attributes('data-status'))).toEqual(['published', 'published'])
+      expect(publishes).toEqual(['Twee nieuw'])
+      expect(ui.toasts).toHaveLength(0)
+      expect(router.currentRoute.value.path).toBe('/course-library')
+      wrapper.unmount()
+    })
+
+    it.each(['draft', 'published_changed'])('does not publish a course that is %s: nothing unfinished goes live', async (status) => {
+      const { wrapper, puts, publishes } = await setup({ status })
+      await type(wrapper, 'name', 'Twee nieuw')
+      await flushPromises()
+      expect(puts).toHaveLength(1)
+      expect(publishes).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('says so when the text is saved but could not go live', async () => {
+      const { wrapper } = await setup({ publish: () => jsonResponse(422, { error: { code: 'course_incomplete', message: 'Niet klaar.' } }) })
+      await type(wrapper, 'name', 'Twee nieuw')
+      await flushPromises()
+      expect(names(wrapper)).toEqual(['Een', 'Twee nieuw'])
+      expect(wrapper.findAll('[data-test="publication-status"]')[1].attributes('data-status')).toBe('published_changed')
+      expect(ui.toasts.map((t) => t.message)).toEqual(['“Twee nieuw” is bewaard, maar nog niet gepubliceerd. Open de cursus om hem te publiceren.'])
+      wrapper.unmount()
+    })
+
+    it('saves both texts one after the other, so neither is lost', async () => {
+      const { wrapper, puts } = await setup()
+      await type(wrapper, 'name', 'Twee nieuw')
+      await type(wrapper, 'description', 'Ook nieuw.')
+      await flushPromises()
+      expect(puts.at(-1)).toEqual({ draftVersionNumber: 5, name: 'Twee nieuw', description: 'Ook nieuw.' })
+      wrapper.unmount()
+    })
+
+    it('keeps the typed text when saving fails', async () => {
+      const { wrapper } = await setup({ put: () => jsonResponse(500, { error: { code: 'internal_error', message: 'Fout.' } }) })
+      await type(wrapper, 'name', 'Twee nieuw')
+      await flushPromises()
+      expect(wrapper.get('[data-test="save-error"]').text()).toBe('Niet opgeslagen. Probeer het opnieuw.')
+      expect(wrapper.get('[data-test="name-input"]').element.value).toBe('Twee nieuw')
+      wrapper.unmount()
+    })
+
+    it('removes a course a colleague deleted, with one message', async () => {
+      const { wrapper } = await setup({ put: () => jsonResponse(404, { error: { code: 'not_found', message: 'Niet gevonden.' } }) })
+      await type(wrapper, 'name', 'Twee nieuw')
+      await flushPromises()
+      expect(names(wrapper)).toEqual(['Een'])
+      expect(ui.toasts.map((t) => t.message)).toEqual(['Deze cursus is niet meer beschikbaar.'])
+      wrapper.unmount()
+    })
+
+    it('still saves and shows the text after changing tabs', async () => {
+      const { wrapper, puts } = await setup()
+      const row = wrapper.findAll('li.row').at(-1)
+      await row.get('[data-test="edit-name"]').trigger('click')
+      await row.get('[data-test="name-input"]').setValue('Twee nieuw')
+      await openTab(wrapper, 'taken-over')
+      await openTab(wrapper, 'mine')
+      expect(puts).toHaveLength(1)
+      expect(names(wrapper)).toEqual(['Een', 'Twee nieuw'])
+      wrapper.unmount()
+    })
+
+    it('keeps a card in the list while its text is open, also when it no longer matches the search', async () => {
+      const { wrapper } = await setup()
+      const search = wrapper.get('[data-test="search"]')
+      await search.setValue('twee')
+      await wrapper.get('[data-test="edit-name"]').trigger('click')
+      await search.setValue('een')
+      expect(names(wrapper)).toEqual(['Een', 'Twee'])
+      await wrapper.get('[data-test="name-input"]').trigger('focusout')
+      expect(names(wrapper)).toEqual(['Een'])
+      wrapper.unmount()
+    })
+  })
+
+  // No card names a version, a date or "bewerkt" (specs/024 FR-018, SC-007).
+  it('shows no version, date or "bewerkt" on any card', async () => {
+    mockApi({
+      courses: [{ ...COURSE, status: 'published_changed', publication: publication(7), videoMode: 'flat', liveVideoMode: '360' }],
+      references: [
+        { ...REF, courseId: 1, newVersion: { versionNumber: 3 }, notice: true },
+        { ...REF, courseId: 2, newVersion: { versionNumber: 3 } },
+        { ...REF, courseId: 3, withdrawn: 'unpublished' },
+      ],
+    })
+    const { wrapper } = await mountView()
+    for (const tab of ['mine', 'taken-over', 'discover']) {
+      await openTab(wrapper, tab)
+      const cards = wrapper.findAll('.course-card')
+      expect(cards.length).toBeGreaterThan(0)
+      for (const card of cards) {
+        expect(card.text()).not.toMatch(/op de quest|versie \d|20\d\d|november|bewerkt/i)
+        expect(card.get('[data-test="course-counts"]').text()).toMatch(/^\d+ video(’s)? · \d+ (vraag|vragen)$/)
+      }
+    }
     wrapper.unmount()
   })
 
@@ -434,7 +636,7 @@ describe('"Mijn cursussen": the list (specs/004, 006, 009, 015)', () => {
     wrapper.unmount()
   })
 
-  it('shows the type of the draft and the type on the Quests when it differs (specs/012)', async () => {
+  it('shows the type of the draft (specs/012, changed by specs/024 FR-018)', async () => {
     mockApi({
       courses: [
         { ...COURSE, id: 1, name: 'Plat', videoMode: 'flat', liveVideoMode: '360', status: 'published_changed', publication: { versionNumber: 3, publishedAt: '2026-11-20T10:00:00Z' }, updatedAt: '2026-11-04T10:00:00Z' },
@@ -444,7 +646,6 @@ describe('"Mijn cursussen": the list (specs/004, 006, 009, 015)', () => {
     const { wrapper } = await mountView()
     const [plat, leeg] = wrapper.findAll('li.row')
     expect(plat.get('[data-test="video-mode"]').text()).toBe('Plat')
-    expect(plat.get('[data-test="publication-detail"]').text()).toMatch(/^Op de Quest: versie 3 · .* · 360°$/)
     expect(leeg.find('[data-test="video-mode"]').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -457,7 +658,7 @@ describe('"Mijn cursussen": the list (specs/004, 006, 009, 015)', () => {
     expect(router.currentRoute.value.path).toBe('/course-library')
     expect(wrapper.get('[title="Verwijderen"]').attributes('aria-label')).toBe('Redding in het diepe bad verwijderen')
     await answer(false)
-    await wrapper.get('.cc-description').trigger('click')
+    await wrapper.get('.cc-logo').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/courses/12')
     wrapper.unmount()
@@ -555,7 +756,6 @@ describe('"Overgenomen" (specs/010, 011, 015)', () => {
     const { wrapper } = await mountView('/course-library?tab=taken-over')
     const row = wrapper.get('[data-test="taken-over-row"]')
     expect(row.get('[data-test="taken-over-pill"]').text()).toBe('Overgenomen van Brandweer Noord')
-    expect(row.text()).toContain('Op de Quest: versie 2')
     expect(row.get('img').attributes('src')).toBe(REF.thumbnailUrl)
     expect(row.get('[data-test="owner-logo"]').attributes()).toMatchObject({ src: '/media/logos/noord.png', alt: 'Logo Brandweer Noord' })
     expect(row.get('[data-test="course-counts"]').text()).toBe('2 video’s · 1 vraag')
@@ -581,9 +781,9 @@ describe('"Overgenomen" (specs/010, 011, 015)', () => {
     })
     const { wrapper } = await mountView('/course-library?tab=taken-over')
     const [a, b, c] = wrapper.findAll('[data-test="taken-over-row"]')
-    expect(a.get('[data-test="new-version-notice"]').text()).toBe('Nieuwe versie beschikbaar (versie 3)')
-    expect(b.get('[data-test="newer-version"]').text()).toBe('Nieuwere versie beschikbaar (versie 3)')
-    expect(c.get('[data-test="withdrawn"]').text()).toBe('De eigenaar deelt deze cursus niet meer met jullie. Jullie houden versie 2.')
+    expect(a.get('[data-test="new-version-notice"]').text()).toBe('Nieuwe versie beschikbaar')
+    expect(b.get('[data-test="newer-version"]').text()).toBe('Nieuwere versie beschikbaar')
+    expect(c.get('[data-test="withdrawn"]').text()).toBe('De eigenaar deelt deze cursus niet meer met jullie. Jullie houden de huidige versie.')
     wrapper.unmount()
   })
 
@@ -634,6 +834,7 @@ describe('"Ontdekken" (specs/009, 010, 012, 016 US3, US4)', () => {
     await libraryCards(wrapper).find((c) => c.text().includes(name)).get('button.cc-main').trigger('click')
     await flushPromises()
   }
+  const takeOverState = (wrapper) => wrapper.get('[data-test="add-course"]').attributes('data-state')
 
   it('leaves out own shared courses (FR-008)', async () => {
     mockApi()
@@ -643,7 +844,7 @@ describe('"Ontdekken" (specs/009, 010, 012, 016 US3, US4)', () => {
     wrapper.unmount()
   })
 
-  it('shows each course as the same card, with owner, logo, version and counts (FR-010, FR-011)', async () => {
+  it('shows each course as the same card, with owner, logo and counts (FR-010, FR-011)', async () => {
     mockApi()
     const { wrapper } = await discover()
     const [duiken, redden] = libraryCards(wrapper)
@@ -651,7 +852,6 @@ describe('"Ontdekken" (specs/009, 010, 012, 016 US3, US4)', () => {
     expect(redden.get('[data-test="shared-by"]').text()).toBe('Gedeeld door Brandweer Noord')
     expect(redden.get('[data-test="owner-logo"]').attributes('src')).toBe('/media/logos/noord.png')
     expect(redden.get('img.cc-thumb').attributes('src')).toBe('/api/organisation/course-library/31/thumbnail')
-    expect(redden.text()).toContain('Op de Quest: versie 3')
     expect(redden.get('[data-test="course-counts"]').text()).toBe('6 video’s · 8 vragen')
     expect(redden.get('[data-test="course-description-text"]').text()).toContain('Stroming en golven.')
     expect(duiken.find('[data-test="thumbnail-placeholder"]').exists()).toBe(true)
@@ -659,7 +859,7 @@ describe('"Ontdekken" (specs/009, 010, 012, 016 US3, US4)', () => {
     wrapper.unmount()
   })
 
-  it('shows "Al overgenomen" on the card, and "Bekijken" only in the window (FR-012, FR-013)', async () => {
+  it('opens the window of the taken-over course at once for a course with "Al overgenomen" (FR-012, specs/024 FR-007)', async () => {
     mockApi()
     const { wrapper, router } = await discover()
     const [duiken, redden] = libraryCards(wrapper)
@@ -667,11 +867,33 @@ describe('"Ontdekken" (specs/009, 010, 012, 016 US3, US4)', () => {
     expect(redden.get('[data-test="already-taken-over"]').text()).toBe('Al overgenomen')
     expect(redden.find('[data-test="view-taken-over"]').exists()).toBe(false)
     await openWindow(wrapper, 'Redden in open water')
-    await wrapper.get('[data-test="view-taken-over"]').trigger('click')
-    await flushPromises()
-    expect(router.currentRoute.value.path).toBe('/course-library')
-    expect(router.currentRoute.value.query).toEqual({ tab: 'taken-over' })
     expect(wrapper.find('[data-test="taken-over-details"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="library-details"]').exists()).toBe(false)
+    // Still the same tab.
+    expect(router.currentRoute.value.query).toEqual({ tab: 'discover' })
+    wrapper.unmount()
+  })
+
+  it('removes a taken-over course from this tab, after which it can be added again', async () => {
+    mockApi({ extra: (url, init) => (init.method === 'DELETE' ? new Response(null, { status: 204 }) : null) })
+    const { wrapper } = await discover()
+    await openWindow(wrapper, 'Redden in open water')
+    await wrapper.get('[data-test="remove-reference"]').trigger('click')
+    await answer(true)
+    expect(wrapper.find('[data-test="taken-over-details"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="already-taken-over"]').exists()).toBe(false)
+    await openWindow(wrapper, 'Redden in open water')
+    expect(takeOverState(wrapper)).toBe('idle')
+    wrapper.unmount()
+  })
+
+  it('opens the editor of the copy after "Aanpassen"', async () => {
+    mockApi({ extra: (url) => (url === '/api/organisation/course-references/31/copy' ? jsonResponse(201, { courseId: 87 }) : null) })
+    const { wrapper, router } = await discover()
+    await openWindow(wrapper, 'Redden in open water')
+    await wrapper.get('[data-test="copy-reference"]').trigger('click')
+    await answer(true)
+    expect(router.currentRoute.value.path).toBe('/courses/87')
     wrapper.unmount()
   })
 
@@ -711,7 +933,7 @@ describe('"Ontdekken" (specs/009, 010, 012, 016 US3, US4)', () => {
     const { wrapper } = await discover()
     await wrapper.get('[data-test="search"]').setValue('redden')
     await openWindow(wrapper, 'Redden in open water')
-    expect(wrapper.find('[data-test="library-details"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="taken-over-details"]').exists()).toBe(true)
     await wrapper.get('[data-test="details-close"]').trigger('click')
     expect(wrapper.get('[data-test="search"]').element.value).toBe('redden')
     expect(libraryCards(wrapper)).toHaveLength(1)
@@ -741,42 +963,6 @@ describe('"Ontdekken" (specs/009, 010, 012, 016 US3, US4)', () => {
     wrapper.unmount()
   })
 
-  it('shows "Al overgenomen" and "Bekijken" in the window of a course the organisation has', async () => {
-    mockApi()
-    const { wrapper } = await discover()
-    await openWindow(wrapper, 'Redden in open water')
-    expect(wrapper.find('[data-test="library-details"]').exists()).toBe(true)
-    expect(wrapper.get('[data-test="already-taken-over"]').text()).toBe('Al overgenomen')
-    expect(wrapper.get('[data-test="view-taken-over"]').attributes('href')).toBe('/course-library?tab=taken-over&open=31')
-    expect(wrapper.find('[data-test="add-course"]').exists()).toBe(false)
-    wrapper.unmount()
-  })
-
-  it('takes a course over after the confirmation, and marks it on the card and in the count', async () => {
-    const posts = () => globalThis.fetch.mock.calls.filter(([url, options]) => url === '/api/organisation/course-references' && options?.method === 'POST')
-    mockApi({
-      extra: (url, options) =>
-        url === '/api/organisation/course-references' && options.method === 'POST'
-          ? jsonResponse(201, { ...REF, courseId: 41, name: 'Duiken', owner: { id: 5, name: 'Reddingsbrigade Zuid' } })
-          : null,
-    })
-    const { wrapper } = await discover()
-    await openWindow(wrapper, 'Duiken')
-    await wrapper.get('[data-test="add-course"]').trigger('click')
-    expect(ui.confirm.title).toBe('Cursus toevoegen aan jouw organisatie?')
-    expect(ui.confirm.body).toContain('van Reddingsbrigade Zuid komt bij jouw cursussen')
-    await answer(false)
-    expect(posts()).toEqual([])
-    await wrapper.get('[data-test="add-course"]').trigger('click')
-    await answer(true)
-    expect(JSON.parse(posts()[0][1].body)).toEqual({ courseId: 41 })
-    expect(ui.toasts.map((t) => t.message)).toContain('Cursus toegevoegd aan jouw cursussen')
-    expect(wrapper.find('[data-test="add-course"]').exists()).toBe(false)
-    expect(libraryCards(wrapper)[0].find('[data-test="already-taken-over"]').exists()).toBe(true)
-    expect(tabButton(wrapper, 'taken-over').get('[data-test="tab-count"]').text()).toBe('2')
-    wrapper.unmount()
-  })
-
   it('shows the hint when the organisation already has an own copy (specs/011 FR-021)', async () => {
     mockApi()
     vi.mocked(getLibraryCourse).mockImplementation(async (id) => ({ ...SHARED.find((c) => c.id === id), hasCopy: true }))
@@ -786,17 +972,146 @@ describe('"Ontdekken" (specs/009, 010, 012, 016 US3, US4)', () => {
     wrapper.unmount()
   })
 
-  it('reloads the list when the course is no longer available on taking over', async () => {
-    mockApi({
-      extra: (url, options) =>
-        url === '/api/organisation/course-references' && options.method === 'POST' ? jsonResponse(404, { error: { code: 'not_found', message: 'Niet gevonden.' } }) : null,
+  // Taking over (specs/024 US1): no question first, and the button of the window shows the outcome.
+  describe('taking over', () => {
+    const DUIKEN = { ...REF, courseId: 41, name: 'Duiken', owner: { id: 5, name: 'Reddingsbrigade Zuid' } }
+    const refuse = (status, code) => jsonResponse(status, { error: { code, message: 'Van de server.' } })
+    const FAILED = 'Overnemen is niet gelukt. Probeer het later opnieuw.'
+    /** The page, whose POST waits for `answer(response)`. */
+    async function setup(options = {}) {
+      const requests = []
+      mockApi({
+        ...options,
+        extra: (url, init) =>
+          url === '/api/organisation/course-references' && init.method === 'POST'
+            ? new Promise((resolve) => requests.push({ body: JSON.parse(init.body), resolve }))
+            : null,
+      })
+      const { wrapper } = await discover()
+      const answer = async (response) => {
+        requests.at(-1).resolve(response)
+        await flushPromises()
+      }
+      return { wrapper, requests, answer }
+    }
+    async function start(wrapper, name = 'Duiken') {
+      await openWindow(wrapper, name)
+      await wrapper.get('[data-test="add-course"]').trigger('click')
+      await flushPromises()
+    }
+    const close = (wrapper) => wrapper.get('[data-test="details-close"]').trigger('click')
+    const label = (wrapper) => libraryCards(wrapper)[0].find('[data-test="already-taken-over"]')
+    const takenOverCount = (wrapper) => tabButton(wrapper, 'taken-over').get('[data-test="tab-count"]').text()
+    const messages = () => ui.toasts.map((t) => t.message)
+    beforeEach(() => (ui.confirm = null))
+
+    it('starts at once, and turns green with the label and the count right away', async () => {
+      const { wrapper, requests, answer } = await setup()
+      await start(wrapper)
+      expect(ui.confirm).toBe(null)
+      expect(requests.map((r) => r.body)).toEqual([{ courseId: 41 }])
+      expect(takeOverState(wrapper)).toBe('busy')
+      expect(label(wrapper).exists()).toBe(false)
+      await answer(jsonResponse(201, DUIKEN))
+      expect(takeOverState(wrapper)).toBe('done')
+      expect(wrapper.get('[data-test="add-course"]').classes()).toContain('celebrate')
+      expect(label(wrapper).exists()).toBe(true)
+      expect(takenOverCount(wrapper)).toBe('2')
+      expect(messages()).toEqual([])
+      expect(wrapper.get('[data-test="view-taken-over"]').attributes('href')).toBe('/course-library?tab=taken-over&open=41')
+      wrapper.unmount()
     })
-    const { wrapper } = await discover()
-    await openWindow(wrapper, 'Duiken')
-    await wrapper.get('[data-test="add-course"]').trigger('click')
-    await answer(true)
-    expect(ui.toasts.map((t) => t.message)).toContain('Deze cursus is niet meer beschikbaar.')
-    expect(vi.mocked(listLibraryCourses)).toHaveBeenCalledTimes(2)
-    wrapper.unmount()
+
+    it('shows a failure in the window, without a message elsewhere', async () => {
+      const { wrapper, answer } = await setup()
+      await start(wrapper)
+      await answer(refuse(500, 'internal_error'))
+      expect(wrapper.get('[data-test="add-error"]').text()).toBe(FAILED)
+      expect(takeOverState(wrapper)).toBe('idle')
+      expect(label(wrapper).exists()).toBe(false)
+      expect(messages()).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('names the course in a message when the window was closed before the failure', async () => {
+      const { wrapper, answer } = await setup()
+      await start(wrapper)
+      await close(wrapper)
+      await answer(refuse(500, 'internal_error'))
+      expect(messages()).toEqual([`“Duiken”: ${FAILED}`])
+      wrapper.unmount()
+    })
+
+    it('also tells it on another tab', async () => {
+      const { wrapper, answer } = await setup()
+      await start(wrapper)
+      await openTab(wrapper, 'mine')
+      await answer(refuse(500, 'internal_error'))
+      expect(messages()).toEqual([`“Duiken”: ${FAILED}`])
+      wrapper.unmount()
+    })
+
+    it('is still busy when the window opens again, and then shows the outcome', async () => {
+      const { wrapper, requests, answer } = await setup()
+      await start(wrapper)
+      await close(wrapper)
+      await openWindow(wrapper, 'Duiken')
+      expect(takeOverState(wrapper)).toBe('busy')
+      await wrapper.get('[data-test="add-course"]').trigger('click')
+      expect(requests).toHaveLength(1)
+      await answer(jsonResponse(201, DUIKEN))
+      expect(takeOverState(wrapper)).toBe('done')
+      expect(wrapper.get('[data-test="add-course"]').classes()).not.toContain('celebrate')
+      wrapper.unmount()
+    })
+
+    it('tells about a failure when the window was opened again meanwhile', async () => {
+      const { wrapper, answer } = await setup()
+      await start(wrapper)
+      await close(wrapper)
+      await openWindow(wrapper, 'Duiken')
+      await answer(refuse(500, 'internal_error'))
+      expect(takeOverState(wrapper)).toBe('idle')
+      expect(messages()).toEqual([`“Duiken”: ${FAILED}`])
+      wrapper.unmount()
+    })
+
+    it('leaves the window of another course alone', async () => {
+      const { wrapper, answer } = await setup({ references: [] })
+      await start(wrapper)
+      await close(wrapper)
+      await openWindow(wrapper, 'Redden in open water')
+      await answer(refuse(404, 'not_found'))
+      expect(wrapper.get('[role="dialog"]').attributes('aria-label')).toBe('Redden in open water')
+      expect(takeOverState(wrapper)).toBe('idle')
+      expect(messages()).toEqual(['Deze cursus is niet meer beschikbaar.'])
+      wrapper.unmount()
+    })
+
+    it('updates the label and the count when a colleague was first', async () => {
+      const { wrapper, answer } = await setup()
+      await start(wrapper)
+      // The colleague's course is in the list the store loads again.
+      const waiting = globalThis.fetch.getMockImplementation()
+      globalThis.fetch.mockImplementation(async (url, init = {}) =>
+        url === '/api/organisation/course-references' && init.method !== 'POST' ? jsonResponse(200, { references: [REF, DUIKEN] }) : waiting(url, init),
+      )
+      await answer(refuse(409, 'course_already_added'))
+      expect(takeOverState(wrapper)).toBe('done')
+      expect(label(wrapper).exists()).toBe(true)
+      expect(takenOverCount(wrapper)).toBe('2')
+      expect(messages()).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('closes the window and loads the list again when the course is no longer available', async () => {
+      const { wrapper, answer } = await setup()
+      await start(wrapper)
+      await answer(refuse(404, 'not_found'))
+      expect(wrapper.find('[data-test="library-details"]').exists()).toBe(false)
+      expect(messages()).toEqual(['Deze cursus is niet meer beschikbaar.'])
+      expect(vi.mocked(listLibraryCourses)).toHaveBeenCalledTimes(2)
+      wrapper.unmount()
+    })
   })
 })

@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import CourseCard from '../src/components/CourseCard.vue'
 import Icon from '../src/components/Icon.vue'
@@ -32,7 +32,7 @@ describe('lib/courseCard', () => {
       kind: 'own',
       name: 'Redden',
       videoMode: '360',
-      origin: 'Eigen',
+      origin: '',
       icon: 'building',
       thumbnailUrl: '/t.jpg',
       logoUrl: '/media/logos/eigen.png',
@@ -88,36 +88,88 @@ describe('CourseCard', () => {
   it('shows thumbnail with name and origin, logo, status and description, in this order', async () => {
     const { wrapper } = await mountCard(fromOwnCourse(OWN, { logoUrl: '/media/logos/eigen.png', organisationName: 'Zwembad B' }), {
       to: '/courses/12',
-      slots: { status: '<span class="status-slot">Concept</span>', meta: '<span class="meta-slot">bewerkt nu</span>' },
+      slots: { availability: '<span>Privé</span>', status: '<span>Concept</span>' },
     })
     const parts = wrapper.get('.course-card').element.children
     expect([...parts].map((el) => el.className)).toEqual(['cc-media', 'cc-logo', 'cc-status', 'cc-description', 'cc-actions'])
     expect(wrapper.get('.cc-thumb').attributes('src')).toBe('/t.jpg')
-    expect(wrapper.get('.cc-main').text()).toBe('Redden')
-    expect(wrapper.get('[data-test="origin"]').text()).toBe('Eigen')
+    expect(wrapper.get('.cc-title').text()).toBe('Redden')
+    // An own course needs no label that says so (specs/024 FR-019).
+    expect(wrapper.find('.cc-origin').exists()).toBe(false)
     expect(wrapper.get('[data-test="owner-logo"]').attributes()).toMatchObject({ src: '/media/logos/eigen.png', alt: 'Logo Zwembad B' })
-    expect(wrapper.get('.cc-status').text()).toContain('Concept')
+    // From top to bottom: availability, labels, and the block with only the counts (specs/024 R6).
+    expect([...wrapper.get('.cc-status').element.children].map((el) => el.textContent.trim())).toEqual(['Privé', 'Concept', '2 video’s · 1 vraag'])
+    expect(wrapper.get('[data-test="course-labels"]').text()).toBe('Concept')
     expect(wrapper.get('[data-test="course-counts"]').text()).toBe('2 video’s · 1 vraag')
-    expect(wrapper.find('.meta-slot').exists()).toBe(true)
     wrapper.unmount()
   })
 
-  it('links the description to the main element and shows it in full as tooltip', async () => {
-    const { wrapper } = await mountCard(fromOwnCourse(OWN), { to: '/courses/12' })
+  it('links the description to the main element', async () => {
+    const { wrapper } = await mountCard(fromReference({ ...REFERENCE, description: 'Over redden.' }))
     const text = wrapper.get('[data-test="course-description-text"]')
-    expect(text.attributes('title')).toBe('Over redden.')
+    expect(text.text()).toBe('Over redden.')
     expect(wrapper.get('.cc-main').attributes('aria-describedby')).toBe(text.attributes('id'))
-    expect(wrapper.get('.cc-tip').text()).toBe('Over redden.')
     wrapper.unmount()
   })
 
   it('opens the link on a click anywhere on the card', async () => {
     const { wrapper, router } = await mountCard(fromOwnCourse(OWN), { to: '/courses/12' })
-    expect(wrapper.get('.cc-main').element.tagName).toBe('A')
-    await wrapper.get('.cc-description').trigger('click')
+    // The keyboard and a screen reader use the picture.
+    expect(wrapper.get('a.cc-open').attributes()).toMatchObject({ href: '/courses/12', 'aria-label': 'Redden openen' })
+    await wrapper.get('.cc-logo').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/courses/12')
     wrapper.unmount()
+  })
+
+  // Name and description of an own course are changed in place (specs/024 US5).
+  describe('with save', () => {
+    const own = (save = vi.fn().mockResolvedValue()) => mountCard(fromOwnCourse(OWN), { to: '/courses/12', props: { save } })
+
+    it.each([
+      ['name', 'Redden 2'],
+      ['description', 'Nieuw.'],
+    ])('changes the %s without opening the course', async (field, text) => {
+      const save = vi.fn().mockResolvedValue()
+      const { wrapper, router } = await own(save)
+      await wrapper.get(`[data-test="edit-${field}"]`).trigger('click')
+      await wrapper.get('[data-test="editor"]').trigger('click')
+      const input = wrapper.get(`[data-test="${field}-input"]`)
+      await input.setValue(text)
+      await input.trigger('focusout')
+      await flushPromises()
+      expect(save.mock.calls).toEqual([[{ [field]: text }]])
+      expect(router.currentRoute.value.path).toBe('/courses')
+      wrapper.unmount()
+    })
+
+    it('only closes the text on a click next to it', async () => {
+      const { wrapper, router } = await own()
+      const logo = wrapper.get('.cc-logo')
+      await wrapper.get('[data-test="edit-name"]').trigger('click')
+      await logo.trigger('mousedown')
+      await wrapper.get('[data-test="name-input"]').trigger('focusout')
+      await logo.trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.path).toBe('/courses')
+      expect(wrapper.find('[data-test="name-input"]').exists()).toBe(false)
+      await logo.trigger('mousedown')
+      await logo.trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.path).toBe('/courses/12')
+      wrapper.unmount()
+    })
+
+    it('keeps the old description when it is made empty', async () => {
+      const save = vi.fn()
+      const { wrapper } = await own(save)
+      await wrapper.get('[data-test="edit-description"]').trigger('click')
+      await wrapper.get('[data-test="description-input"]').setValue(' ')
+      await wrapper.get('[data-test="description-input"]').trigger('focusout')
+      expect(save).not.toHaveBeenCalled()
+      expect(wrapper.get('[data-test="text-problem"]').text()).toBe('Vul een beschrijving in. De oude beschrijving is teruggezet.')
+      wrapper.unmount()
+    })
   })
 
   it('without a link, has exactly one button and emits open', async () => {
@@ -137,6 +189,24 @@ describe('CourseCard', () => {
     await wrapper.get('[title="Verwijderen"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/courses')
+    wrapper.unmount()
+  })
+
+  it('does not open from the availability, also next to its button', async () => {
+    const { wrapper, router } = await mountCard(fromOwnCourse(OWN), {
+      to: '/courses/12',
+      slots: { availability: '<div class="menu"><button class="choice">x</button></div>' },
+    })
+    await wrapper.get('.choice').trigger('click')
+    await wrapper.get('.menu').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/courses')
+    wrapper.unmount()
+  })
+
+  it('has no empty room for the availability or labels it does not have', async () => {
+    const { wrapper } = await mountCard(fromReference(REFERENCE))
+    expect(wrapper.get('.cc-status').element.children).toHaveLength(1)
     wrapper.unmount()
   })
 
@@ -212,7 +282,6 @@ describe('a shared course as a card (specs/016)', () => {
 describe('the origin icon on the card', () => {
   const LIBRARY = { ...REFERENCE, id: 40, owner: { id: 4, name: 'Brandweer Noord', logoUrl: null } }
   it.each([
-    ['own', fromOwnCourse(OWN, { logoUrl: null, organisationName: 'Zwembad B' })],
     ['copy', fromOwnCourse({ ...OWN, basedOn: { courseName: 'Stroming', ownerName: 'Brandweer Noord' } }, { logoUrl: null, organisationName: 'Zwembad B' })],
     ['takenOver', fromReference(REFERENCE)],
     ['shared', fromLibraryCourse(LIBRARY)],

@@ -16,7 +16,8 @@ export function countsText(videoStepCount, questionStepCount) {
 
 /**
  * The card of an own course or an own copy (`basedOn`, specs/011). `logoUrl` is the logo of the
- * own organisation (the style store; the default logo without an own logo).
+ * own organisation (the style store; the default logo without an own logo). Only a copy names its
+ * origin: that an own course is own speaks for itself (specs/024 FR-019).
  */
 export function fromOwnCourse(course, { logoUrl, organisationName } = {}) {
   const kind = course.basedOn ? 'copy' : 'own'
@@ -24,7 +25,7 @@ export function fromOwnCourse(course, { logoUrl, organisationName } = {}) {
     kind,
     name: course.name,
     videoMode: course.videoMode ?? null,
-    origin: kind === 'copy' ? basedOnText(course.basedOn) : 'Eigen',
+    origin: kind === 'copy' ? basedOnText(course.basedOn) : '',
     icon: ORIGIN_ICON[kind],
     thumbnailUrl: course.thumbnailUrl ?? null,
     logoUrl: logoUrl || defaultStyle.logoUrl,

@@ -50,20 +50,17 @@ test('SC-007: de status in het overzicht in elke toestand', async ({ browser }) 
 
   const expected = [
     { course: neverPublished, status: 'draft', text: 'Concept' },
-    { course: published, status: 'published', text: 'Gepubliceerd', version: 1 },
-    { course: changed, status: 'published_changed', text: 'Gepubliceerd · wijzigingen nog niet gepubliceerd', quest: true },
-    { course: canvasOnly, status: 'published', text: 'Gepubliceerd', version: 1 },
+    { course: published, status: 'published', text: 'Gepubliceerd' },
+    { course: changed, status: 'published_changed', text: 'Gepubliceerd · wijzigingen nog niet gepubliceerd' },
+    { course: canvasOnly, status: 'published', text: 'Gepubliceerd' },
     { course: unpublished, status: 'draft', text: 'Concept' },
-    { course: republished, status: 'published', text: 'Gepubliceerd', version: 1 },
+    { course: republished, status: 'published', text: 'Gepubliceerd' },
   ];
 
   const check = async (status, e) => {
     await expect(status).toHaveAttribute('data-status', e.status);
-    if (e.status === 'draft') await expect(status).toHaveText(e.text);
-    else await expect(status).toContainText(e.text);
-    if (e.version) await expect(status).toContainText(versionLine(e.version));
-    if (e.quest) await expect(status).toContainText(/Op de Quest: versie 1 · /);
-    if (e.status === 'published') await expect(status).not.toContainText('wijzigingen nog niet gepubliceerd');
+    // Zonder versie en datum (spec 024, FR-018).
+    await expect(status).toHaveText(e.text);
   };
 
   // Het overzicht.

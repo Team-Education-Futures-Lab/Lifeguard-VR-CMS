@@ -127,6 +127,20 @@ describe('"Beschikbaarheid wijzigen" (US4)', () => {
   })
 })
 
+describe('a course that a colleague deleted (specs/024 R5)', () => {
+  it('closes the dialog and says so', async () => {
+    const { wrapper } = await mountCourseEditor(live(), {
+      availability: () => jsonResponse(404, { error: { code: 'not_found', message: 'Niet gevonden.' } }),
+    })
+    await pickAvailability(wrapper, 'selective')
+    await wrapper.get('[data-test="organisation-5"]').setValue(true)
+    await wrapper.get('[data-test="availability-save"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-test="availability-dialog"]').exists()).toBe(false)
+    expect(ui.toasts.at(-1).message).toBe('Deze cursus is niet meer beschikbaar.')
+  })
+})
+
 describe('unpublishing a shared course (US5)', () => {
   it('says that other organisations no longer see it in the course library', async () => {
     const shared = (await mountCourseEditor(live(PUBLIC, 'published'))).wrapper

@@ -20,9 +20,9 @@ beforeEach(() => {
   save = vi.fn().mockResolvedValue({ id: 2 })
   ui.toasts.length = 0
 })
-async function open(availability, to) {
+async function open(availability, to, subject = 'video') {
   const wrapper = mount(AvailabilityDialog, {
-    props: { subject: 'video', availability, to, organisations: ORGS, save },
+    props: { subject, availability, to, organisations: ORGS, save },
     global: { stubs: { Teleport: true } },
   })
   await flushPromises()
@@ -85,9 +85,10 @@ describe('AvailabilityDialog for a video', () => {
     expect(wrapper.emitted('saved')).toBeUndefined()
   })
 
-  it('tells that the video is gone, without a message of its own', async () => {
+  // Also for a course (specs/024 R5).
+  it.each(['video', 'course'])('tells that the %s is gone, without a message of its own', async (subject) => {
     save.mockRejectedValue(new ApiError(404, 'not_found', 'x'))
-    const wrapper = await open(PRIVATE, 'public')
+    const wrapper = await open(PRIVATE, 'public', subject)
     expect(wrapper.emitted('gone')).toHaveLength(1)
     expect(messages()).toEqual([])
   })

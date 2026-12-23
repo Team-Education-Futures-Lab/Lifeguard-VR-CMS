@@ -25,7 +25,7 @@ test('US3: kiezen welke versie op de Quests staat', async ({ browser }) => {
   await expect(page.locator('[data-test="notice-count"]')).toHaveText('1');
   await expect(page.locator('[data-test="tab-notice-count"]')).toHaveText('1');
   const row = takenOverRow(page, shared.course.name);
-  await expect(row.locator('[data-test="new-version-notice"]')).toHaveText('Nieuwe versie beschikbaar (versie 2)');
+  await expect(row.locator('[data-test="new-version-notice"]')).toHaveText('Nieuwe versie beschikbaar');
   expect((await questVersions(t, b.questLinkCode)).get(shared.course.id)).toBe(1);
 
   // Huidige versie houden: de melding en de teller verdwijnen.
@@ -35,12 +35,12 @@ test('US3: kiezen welke versie op de Quests staat', async ({ browser }) => {
   await expect(details.locator('[data-test="keep-version"]')).toHaveCount(0);
   await details.locator('[data-test="details-close"]').click();
   await expect(page.locator('[data-test="notice-count"]')).toHaveCount(0);
-  await expect(row.locator('[data-test="newer-version"]')).toHaveText('Nieuwere versie beschikbaar (versie 2)');
+  await expect(row.locator('[data-test="newer-version"]')).toHaveText('Nieuwere versie beschikbaar');
 
   // Een nog nieuwere versie: de melding komt terug; nu de nieuwe versie gebruiken.
   expect(await publishNewVersion(shared.api, shared.course.id, 'Wat doe je als eerste?')).toBe(3);
   await page.reload();
-  await expect(row.locator('[data-test="new-version-notice"]')).toHaveText('Nieuwe versie beschikbaar (versie 3)');
+  await expect(row.locator('[data-test="new-version-notice"]')).toHaveText('Nieuwe versie beschikbaar');
   await row.locator('button.cc-main').click();
   await details.locator('[data-test="use-new-version"]').click();
   await expect(page.getByText('Jullie VR-brillen krijgen versie 3 bij de volgende synchronisatie.')).toBeVisible();

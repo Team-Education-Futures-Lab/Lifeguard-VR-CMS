@@ -19,10 +19,16 @@ hieronder.
 
 | Feature | Onderdeel | Wat verandert |
 |---------|-----------|---------------|
-| 010 | FR-002 | Overnemen vraagt niet meer eerst om bevestiging. |
+| 006 | FR-019 | Versienummer en publicatiedatum staan alleen nog in de editor, niet meer in het overzicht. |
+| 009 | FR-015 | Versienummer en publicatiedatum staan alleen nog in het cursusvenster. |
+| 010 | FR-001, FR-002 | Overnemen vraagt niet meer eerst om bevestiging; "Toegevoegd" wordt "Overgenomen". |
+| 010 | FR-006, FR-012, FR-017 | Op de card noemen de meldingen geen versienummer meer. |
 | 011 | FR-002 | De bevestiging bij aanpassen krijgt een korte, vaste tekst. |
-| 015, 016 | De kaart; 016 FR-012 | De versie en datum op de Quest en "bewerkt …" verdwijnen van de card. |
+| 012 | FR-012 | Een afwijkend soort video op de Quest staat niet meer op de card. |
+| 015, 016 | 015 FR-004 en FR-006; 016 FR-012 | De versie en datum op de Quest en "bewerkt …" verdwijnen van de card. |
 | 009, 016 | Beschikbaarheid op de kaart | Wordt een knop met icoon, tekst en kleur, ook bij cursussen die nog niet gepubliceerd zijn. |
+
+De genoemde eisen zijn in die specs zelf aangepast, met "gewijzigd door spec 024".
 
 ## Begrippen
 
@@ -45,6 +51,11 @@ hieronder.
   cursusvenster (FR-001).
 - Q: Welke labels blijven op de card van een eigen cursus? → A: Alle labels, buiten het informatieblok (FR-019).
 - Q: Welke tekst staat op de knop vóór het overnemen? → A: "Toevoegen aan mijn organisatie", zoals nu (FR-001).
+- Q: Mag er nog een versienummer of datum op de card staan, bijvoorbeeld in een melding? → A: Nee, nergens (FR-018).
+- Na het bouwen: een publieke cursus die al is overgenomen opent meteen het venster van de overgenomen cursus (FR-007).
+- Na het bouwen: de vraag bij het verwijderen van een overgenomen cursus zegt niet meer dat het origineel blijft (FR-025).
+- Na het bouwen: het label "Eigen" verdwijnt van eigen cursussen (FR-019).
+- Na het bouwen: titel en beschrijving van een eigen cursus zijn op de card te wijzigen; ze zien eruit als gewone tekst (US5).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -69,8 +80,8 @@ bereikbaar is.
    kan doen, wordt de knop niet groen en kan de docent het opnieuw proberen.
 5. **Given** een net overgenomen cursus, **When** de docent het venster sluit, **Then** staat op de card "Al overgenomen",
    en staat de cursus zonder verversen in het tabblad met overgenomen cursussen.
-6. **Given** een cursus die eerder is overgenomen, **When** de docent het cursusvenster opent, **Then** staat de groene
-   status "Overgenomen" er meteen, zonder animatie.
+6. **Given** een cursus die eerder is overgenomen, **When** de docent erop klikt bij de publieke cursussen, **Then** opent
+   meteen hetzelfde venster als bij de overgenomen cursussen, zonder van tabblad te wisselen.
 
 ---
 
@@ -144,8 +155,29 @@ zonder.
    bekijkt, **Then** is dat label er nog, buiten het informatieblok.
 3. **Given** een gedeelde of overgenomen cursus, **When** de docent op de card klikt, **Then** opent het cursusvenster met
    alle informatie, ook de versie en publicatiedatum.
-4. **Given** een eigen cursus, **When** de docent op de card klikt, maar niet op de beschikbaarheid of een andere knop,
-   **Then** opent de editor, zoals nu.
+4. **Given** een eigen cursus, **When** de docent op de card klikt, maar niet op de titel, de beschrijving, de
+   beschikbaarheid of een andere knop, **Then** opent de editor, zoals nu.
+
+---
+
+### User Story 5 - Titel en beschrijving wijzigen op de card (Priority: P2)
+
+Een docent klikt op de titel of beschrijving van een eigen cursus en wijzigt die daar, zonder de editor te openen.
+
+**Why this priority**: het scheelt een omweg, maar kan ook in de editor.
+
+**Independent Test**: wijzig op de card de titel en de beschrijving, ververs de pagina en open daarna de editor.
+
+**Acceptance Scenarios**:
+
+1. **Given** een eigen cursus, **When** de docent op de titel of beschrijving klikt, **Then** wordt die tekst een tekstvak op
+   dezelfde plek; de cards verschuiven niet.
+2. **Given** een open tekstvak, **When** de docent ernaast klikt of (bij de titel) op Enter drukt, **Then** is de tekst bewaard
+   en opent de editor niet. Escape bewaart niet.
+3. **Given** een gepubliceerde cursus zonder andere wijzigingen, **When** de tekst is bewaard, **Then** is die meteen live, zonder
+   knop of melding.
+4. **Given** het bewaren mislukt, **When** de fout bekend is, **Then** blijft de getypte tekst staan met "Opnieuw proberen" en
+   "Annuleren".
 
 ### Edge Cases
 
@@ -156,6 +188,7 @@ zonder.
   en de card verdwijnt, zoals nu.
 - **Het venster sluit terwijl het overnemen bezig is**: het overnemen gaat door. Mislukt het daarna, dan ziet de docent
   dat alsnog.
+- **Het venster wordt opnieuw geopend terwijl het overnemen nog bezig is**: de knop toont dat het bezig is.
 - **De organisatie heeft al een eigen kopie**: de bestaande hint blijft en overnemen blijft mogelijk.
 - **"Minder beweging" wordt aangezet terwijl het CMS open is**: de volgende keer overnemen speelt geen animatie.
 - **Niet-gepubliceerde cursus op Publiek of Selectief**: mag, zoals in de editor. Andere organisaties zien de cursus pas
@@ -187,7 +220,8 @@ zonder.
 - **FR-006**: Bij mislukken MUST een uitleg in het cursusvenster staan: wat er misging en wat de gebruiker kan doen. Die
   MUST blijven staan tot de gebruiker het opnieuw probeert of het venster sluit. De knop MUST NOT groen worden en MUST weer te
   gebruiken zijn. Is het venster al gesloten, dan MUST de uitleg als korte melding onderaan het scherm verschijnen.
-- **FR-007**: Bij een cursus die al is overgenomen MUST het cursusvenster dezelfde groene status tonen, zonder animatie.
+- **FR-007**: Klikken op een publieke cursus die al is overgenomen MUST meteen het venster van de overgenomen cursus openen,
+  in hetzelfde tabblad. Alleen direct na het overnemen MUST het venster met de groene status blijven staan.
 - **FR-008**: Na overnemen MUST de lijst en het aantal van de overgenomen cursussen en het label op de card direct kloppen,
   zonder verversen.
 
@@ -216,17 +250,39 @@ zonder.
   cursussen van andere organisaties MUST de card geen beschikbaarheid tonen en MUST wijzigen onmogelijk zijn, ook buiten het
   scherm om.
 
+**Een overgenomen cursus verwijderen**
+
+- **FR-025**: De vraag bij het verwijderen van een overgenomen cursus MUST NOT meer zeggen dat de cursus van de andere
+  organisatie blijft bestaan. Kan de cursus daarna niet opnieuw worden toegevoegd, dan MUST dat er nog staan.
+
+**Titel en beschrijving op de card**
+
+- **FR-026**: Titel en beschrijving van een eigen cursus MUST op de card te wijzigen zijn met een klik op de tekst. In rust MUST
+  de tekst eruitzien als op andere cards; een potlood MUST pas bij hover of focus verschijnen.
+- **FR-027**: De tekst MUST bewaard worden bij het verlaten van het tekstvak en, bij de titel, met Enter. Escape MUST NOT bewaren.
+  Titel (255 tekens) en beschrijving (1000 tekens) zijn verplicht; een lege tekst MUST NOT worden bewaard.
+- **FR-028**: Een klik in of naast een open tekstvak MUST NOT de editor openen. De editor MUST altijd de laatst bewaarde
+  tekst tonen, ook bij meteen doorklikken.
+- **FR-030**: Bij een gepubliceerde cursus MUST een nieuwe titel of beschrijving meteen als nieuwe versie live gaan, zonder knop of
+  melding. Staan er al andere wijzigingen klaar, of is het een concept, dan MUST de tekst alleen worden bewaard: onafgemaakt werk
+  MUST NOT zo live gaan. Lukt publiceren niet, dan MUST de docent dat lezen.
+- **FR-029**: De afbeelding van een eigen cursus MUST een link naar de editor zijn, zodat die ook met het toetsenbord te openen is.
+
 **Inhoud van de card**
 
-- **FR-018**: De regel met de versie en publicatiedatum op de Quest MUST van alle cards verdwijnen. Alleen een melding over
-  een nieuwe versie of een ingetrokken cursus MAG nog een versienummer noemen, zoals nu. In het
+- **FR-018**: De regel met de versie en publicatiedatum op de Quest MUST van alle cards verdwijnen. Een card
+  MUST NOT nog een versienummer of datum noemen, ook niet in een melding: die luidt dan "Nieuwe versie beschikbaar",
+  "Nieuwere versie beschikbaar" of de reden van intrekken met "Jullie houden de huidige versie." In het
   informatieblok MUST alleen het aantal video's en vragen staan; ook "bewerkt …" verdwijnt daar.
-- **FR-019**: Titel, afbeelding, logo, beschrijving, herkomst, 360°/plat en "Verwijderen" MUST blijven. Ook deze labels
+- **FR-019**: Titel, afbeelding, logo, beschrijving, herkomst, 360°/plat en "Verwijderen" MUST blijven, behalve het label
+  "Eigen": dat MUST NOT op een eigen cursus staan. Een eigen kopie MUST wel "Gebaseerd op …" tonen. Ook deze labels
   MUST blijven, buiten het informatieblok: de status (Concept, Gepubliceerd, wijzigingen nog niet gepubliceerd),
   "Overgenomen door …", "Al overgenomen", en de meldingen over een nieuwe versie of een ingetrokken cursus.
-- **FR-020**: Klikken op de card MUST doen wat het nu doet: bij een eigen cursus de editor, bij een andere cursus het
+- **FR-020**: Klikken op de card MUST doen wat het nu doet: bij een eigen cursus de editor (behalve op titel en
+  beschrijving, FR-026), bij een andere cursus het
   cursusvenster met alle informatie. Het cursusvenster MUST de versie en publicatiedatum blijven tonen.
-- **FR-021**: Alle cards in een rij MUST even hoog blijven, met of zonder labels, en op een scherm van 375 px breed
+- **FR-021**: De beschrijving MUST op elke card helemaal te lezen zijn, ook bij 1000 tekens; alleen daardoor mag een card hoger
+  worden. Verder MUST cards even hoog blijven, met of zonder labels, en op een scherm van 375 px breed
   leesbaar en te bedienen zijn.
 
 **Toegankelijkheid**
@@ -259,8 +315,7 @@ Er komen geen nieuwe gegevens bij.
 - **SC-005**: Met "minder beweging" aan is er bij het overnemen in 100% van de gevallen geen animatie, en wel de groene
   status.
 - **SC-006**: Een mislukte poging om over te nemen toont in 100% van de gevallen een uitleg en nooit de groene status.
-- **SC-007**: Op geen enkele card staat nog "Op de Quest" of een publicatiedatum, en een versienummer alleen in een melding
-  over een nieuwe versie of een ingetrokken cursus.
+- **SC-007**: Op geen enkele card staat nog "Op de Quest", een versienummer of een datum.
 - **SC-008**: Geen enkele poging om de beschikbaarheid van een cursus van een andere organisatie of van een eigen kopie te
   wijzigen slaagt.
 - **SC-009**: Alle handelingen uit de user stories lukken met alleen het toetsenbord.
@@ -283,5 +338,5 @@ Er komen geen nieuwe gegevens bij.
 020) en op de videocard (feature 023).
 
 **Buiten scope**: de inhoud en vorm van de waarschuwing over publieke cursussen met privévideo's (die blijft zoals nu);
-titel en beschrijving van een cursus aanpassen op de card; tabbladen, zoeken, filteren en sorteren; de cursuseditor; de
+tabbladen, zoeken, filteren en sorteren; de cursuseditor; de
 beheeromgeving; de Quest-app.

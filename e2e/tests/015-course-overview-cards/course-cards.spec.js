@@ -20,7 +20,7 @@ test('US1/US2: eigen cursus, eigen kopie en overgenomen cursus in dezelfde kaart
   await page.goto('/course-library?tab=taken-over');
   await expect(takenOver.locator('[data-test="taken-over-pill"]')).toHaveText(/^Overgenomen van /);
   await page.goto('/course-library?tab=mine');
-  await expect(own.locator('[data-test="origin"]')).toHaveText('Eigen');
+  await expect(own.locator('.cc-origin')).toHaveCount(0); // een eigen cursus spreekt voor zich (spec 024)
   await expect(copy.locator('[data-test="based-on"]')).toHaveText(/^Gebaseerd op .+ van /);
 
   // Dezelfde hoogte en dezelfde volgorde van de onderdelen (SC-001, SC-002).
@@ -62,19 +62,16 @@ test('US1/US2: eigen cursus, eigen kopie en overgenomen cursus in dezelfde kaart
   expect(fourHigh).toBe(true);
 
   // Klikken: eigen kopie → editor; overgenomen → venster.
-  await copy.locator('.cc-description').click();
+  await copy.locator('.cc-logo').click();
   await expect(page).toHaveURL(new RegExp(`/courses/${copyId}$`));
   await page.goto('/course-library?tab=taken-over');
   await takenOverRow(page, sharedName).locator('.cc-logo').click();
   await expect(page.getByRole('dialog', { name: sharedName })).toBeVisible();
-  await page.goto('/course-library?tab=mine');
+  await page.keyboard.press('Escape');
 
-  // Toetsenbord: de naam is het hoofdelement; bij focus de volledige beschrijving, Enter opent de editor.
-  const ownCard = page.locator('li.row').filter({ hasText: ownNames[0] });
-  await ownCard.locator('.cc-main').focus();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
-  await expect(ownCard.locator('.cc-tip')).toBeVisible();
+  // Bij een eigen cursus is de afbeelding de link naar de editor (spec 024).
+  await page.goto('/course-library?tab=mine');
+  await page.locator('li.row').filter({ hasText: ownNames[0] }).locator('.cc-open').focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/courses\/\d+$/);
 });

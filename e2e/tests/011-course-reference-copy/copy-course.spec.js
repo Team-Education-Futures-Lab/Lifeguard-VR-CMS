@@ -29,7 +29,7 @@ test('US1: aanpassen maakt een eigen kopie van de gekozen versie', async ({ brow
   // Annuleren verandert niets.
   await takenOverRow(page, shared.course.name).locator('button.cc-main').click();
   await page.locator('[data-test="copy-reference"]').click();
-  await expect(page.locator('.confirm-backdrop')).toContainText('Je krijgt een eigen kopie van versie 1');
+  await expect(page.locator('.confirm-backdrop')).toContainText(`Deze cursus is van ${shared.org.name}. Wil je hem aanpassen, dan maak je een eigen kopie.`);
   await page.locator('.confirm-backdrop').getByRole('button', { name: 'Annuleren' }).click();
   await expect(page.locator('.confirm-backdrop')).toHaveCount(0);
   await page.keyboard.press('Escape');

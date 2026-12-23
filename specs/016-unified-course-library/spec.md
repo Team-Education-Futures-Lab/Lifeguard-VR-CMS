@@ -131,8 +131,8 @@ de oude link naar "Cursussen".
 ### User Story 3 - Dezelfde kaart in Ontdekken, met "Al overgenomen" (Priority: P2)
 
 In "Ontdekken" staat elke gedeelde cursus in dezelfde kaart als in de andere tabbladen (feature 015):
-thumbnail met naam en herkomst, logo van de eigenaar, wat er op de Quest staat (versie en datum) met het
-aantal video's en vragen, en de beschrijving. Een cursus die de organisatie al heeft overgenomen, toont
+thumbnail met naam en herkomst, logo van de eigenaar, het aantal video's en vragen (zonder versie en datum;
+gewijzigd door spec 024), en de beschrijving. Een cursus die de organisatie al heeft overgenomen, toont
 "Al overgenomen" met een knop "Bekijken", die naar die cursus in "Overgenomen" gaat. Zo neemt niemand per
 ongeluk een cursus twee keer over.
 
@@ -356,8 +356,8 @@ toetsenbord te bereiken zijn.
 
 - **FR-012**: Alle cursussen in de drie tabbladen MOETEN dezelfde kaart gebruiken (feature 015). Voor een
   gedeelde cursus in "Ontdekken": herkomst "Gedeeld door <organisatie>", het logo van die organisatie
-  (anders het standaardlogo), "Op de Quest: versie N · <datum>", het aantal video's en vragen, en de
-  beschrijving. "Bewerkt", beschikbaarheid en verwijderen staan alleen bij eigen cursussen en kopieën.
+  (anders het standaardlogo), het aantal video's en vragen, en de beschrijving. Versienummer, datum en
+  "bewerkt" MUST NOT op de kaart staan (gewijzigd door spec 024, FR-018). Beschikbaarheid en verwijderen staan alleen bij eigen cursussen en kopieën.
 - **FR-013**: Een gedeelde cursus die de organisatie op dit moment heeft overgenomen, MOET op de kaart "Al
   overgenomen" tonen, met een knop "Bekijken" die "Overgenomen" opent en daar het venster van die
   overgenomen cursus opent. Dit vervangt het label "Toegevoegd". Zo'n cursus blijft op zijn gewone plek in

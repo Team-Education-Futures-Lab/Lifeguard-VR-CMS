@@ -31,7 +31,7 @@ const props = defineProps({
   // (choices) => Promise<what was saved>
   save: { type: Function, required: true },
 })
-// 'ask': there is something to see, a choice or a question. 'gone': the video no longer exists.
+// 'ask': there is something to see, a choice or a question. 'gone': the course or video no longer exists.
 const emit = defineEmits(['saved', 'cancel', 'ask', 'gone'])
 const isCourse = computed(() => props.subject === 'course')
 
@@ -79,7 +79,7 @@ async function send(acknowledgedVideoIds = []) {
       warning.value = error.videos
       return
     }
-    if (error.status === 404 && !isCourse.value) {
+    if (error.status === 404) {
       emit('gone')
       return
     }

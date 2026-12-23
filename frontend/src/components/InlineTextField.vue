@@ -22,6 +22,9 @@ const props = defineProps({
   multiline: { type: Boolean, default: false },
   readonly: { type: Boolean, default: false },
   placeholder: { type: String, default: '' },
+  // Looks like plain text: the pencil is only there on hover and focus, and takes no room. That it is
+  // saved is only said to a screen reader; a failure is always shown.
+  quiet: { type: Boolean, default: false },
 })
 // true when the field opens, false when it closes.
 const emit = defineEmits(['editing'])
@@ -136,7 +139,7 @@ function commit({ focus = false } = {}) {
   close({ focus })
   if (text === clean(shown.value)) return
   if (props.required && !text) {
-    message.value = 'Vul een naam in. De oude naam is teruggezet.'
+    message.value = `Vul een ${NOUN[props.field]} in. De oude ${NOUN[props.field]} is teruggezet.`
     later(MESSAGE_MS, () => !editing.value && (message.value = ''))
     return
   }
@@ -207,7 +210,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="root" class="inline-text" :class="field" @focusout="onFocusOut" @keydown.esc="onEscape">
+  <div ref="root" class="inline-text" :class="[field, { quiet }]" @focusout="onFocusOut" @keydown.esc="onEscape">
     <template v-if="readonly">
       <button v-if="cutOff" type="button" class="opener" title="Hele tekst tonen" :aria-expanded="expanded" data-test="show-full" @click="expanded = !expanded">
         <span ref="text" class="text" :data-test="field">{{ value }}</span>
@@ -253,7 +256,7 @@ onBeforeUnmount(() => {
       </div>
       <p v-else-if="message" class="over problem" role="alert" data-test="text-problem"><Icon name="alert" :size="14" />{{ message }}</p>
       <!-- Always there, so a screen reader hears what changes. -->
-      <span class="state" :class="state" role="status" data-test="save-state">
+      <span :class="quiet ? 'sr-only' : ['state', state]" role="status" data-test="save-state">
         <template v-if="state === 'saving'">Opslaan…</template>
         <template v-else-if="state === 'saved'"><Icon name="check" :size="13" />Opgeslagen</template>
       </span>
@@ -262,7 +265,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.inline-text { --line: 1.35em; position: relative; height: calc(2 * var(--line)); min-width: 0; line-height: var(--line); }
+.inline-text { --line: 1.35em; --lines: 2; position: relative; height: calc(var(--lines) * var(--line)); min-width: 0; line-height: var(--line); }
 .name { font-size: 0.9rem; font-weight: 500; }
 .description { font-size: 0.82rem; }
 .opener { display: block; position: relative; width: 100%; max-height: 100%; padding: 0; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; line-height: inherit; text-align: left; cursor: pointer; }
@@ -271,8 +274,8 @@ onBeforeUnmount(() => {
 .text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: var(--lines);
+  line-clamp: var(--lines);
   overflow: hidden;
   overflow-wrap: anywhere;
 }
@@ -280,6 +283,9 @@ onBeforeUnmount(() => {
 .empty { color: var(--muted); }
 .pencil { position: absolute; top: 2px; right: 3px; color: var(--muted); }
 .opener:hover .pencil { color: var(--brand-text); }
+.quiet .editable { padding-right: 0; }
+.quiet .pencil { padding: 2px; box-sizing: content-box; border-radius: 4px; background: var(--surface-2); opacity: 0; }
+.quiet .opener:hover .pencil, .quiet .opener:focus-visible .pencil { opacity: 1; }
 /* On top of the card: the cards keep their height. */
 .over {
   position: absolute;

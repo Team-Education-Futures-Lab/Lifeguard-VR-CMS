@@ -31,7 +31,7 @@ Verwacht: alles slaagt. De nieuwe e2e-tests komen in `e2e/tests/024-course-libra
 Controle op oude teksten (SC-007). Verwacht: geen schermteksten:
 
 ```powershell
-git grep -n -E "Op de Quest: versie|Cursus toevoegen aan jouw|Deze cursus zelf aanpassen" -- frontend/src
+git grep -n -E "Op de Quest: versie|beschikbaar \(versie|Cursus toevoegen aan jouw|Deze cursus zelf aanpassen" -- frontend/src
 ```
 
 ## Handmatige controle
@@ -47,7 +47,7 @@ git grep -n -E "Op de Quest: versie|Cursus toevoegen aan jouw|Deze cursus zelf a
 | 7 | Laat het overnemen mislukken terwijl je het venster sluit | Korte melding met de naam van de cursus |
 | 8 | Kies bij een overgenomen cursus "Aanpassen" en dan "Annuleren" | De tekst met de naam van B; daarna is er niets veranderd |
 | 9 | Doe het opnieuw en kies "Kopie maken" | De editor opent met de kopie |
-| 10 | Bekijk de cards in alle tabbladen | Geen versie, datum of "bewerkt"; labels zijn er nog; cards even hoog |
+| 10 | Bekijk de cards in alle tabbladen | Geen versienummer, datum of "bewerkt", ook niet in een melding; labels zijn er nog; cards even hoog |
 | 11 | Zet de gepubliceerde cursus van Privé op Publiek | Meteen bewaard; je blijft in de bibliotheek; B ziet de cursus |
 | 12 | Zet hem op Selectief met B | Lijst met organisaties en uitleg over de eigen organisatie; C ziet de cursus niet |
 | 13 | Zet hem op Privé | Bevestiging; "Annuleren" verandert niets |

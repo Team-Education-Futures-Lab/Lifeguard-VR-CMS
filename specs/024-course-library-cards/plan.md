@@ -33,7 +33,7 @@ niet opnieuw
 
 **Constraints**: rechten blijven op de server afgedwongen; cards in een rij even hoog; geen beweging bij "minder beweging"
 
-**Scale/Scope**: 15 bronbestanden in de frontend, waarvan 3 nieuw; ongeveer 6 bestaande testbestanden en 9 e2e-bestanden noemen
+**Scale/Scope**: 15 bronbestanden in de frontend, waarvan 3 nieuw; ongeveer 6 bestaande testbestanden en 12 e2e-bestanden noemen
 geraakte teksten of onderdelen
 
 ## Constitution Check
@@ -48,7 +48,7 @@ geraakte teksten of onderdelen
 | IV. Geen geheimen in git | Niet geraakt. | ✅ |
 | V. Zachte verwijdering | Niet geraakt. | ✅ |
 | VI. Taalconventies | Code in het Engels, schermteksten in het Nederlands. | ✅ |
-| Bronnen en domeinregels | Geen datamodelwijziging, dus geen ERD-wijziging. FR-12 blijft gelden: overnemen, en een kopie bij aanpassen. | ✅ |
+| Bronnen en domeinregels | Geen datamodelwijziging, dus geen ERD-wijziging. FR-12 blijft gelden: overnemen, en een kopie bij aanpassen. FR-11 (zien welke versie op de Quest staat) blijft gelden via de editor en het cursusvenster. De gewijzigde eisen van oudere specs staan in de spec. | ✅ |
 | Ontwikkelworkflow | Spec Kit-flow, branch `Development`. | ✅ |
 
 **Na Phase 1 (opnieuw getoetst)**: het ontwerp voegt geen routes, tabellen, containers of dependencies toe. Alles blijft ✅.
@@ -76,7 +76,7 @@ specs/024-course-library-cards/
 frontend/src/
 ├── lib/
 │   ├── takeOver.js                     # nieuw: overnemen met uitkomst en foutteksten
-│   ├── courseReference.js              # korte melding, addConfirmationBody weg
+│   ├── courseReference.js              # korte melding, teksten zonder versienummer, addConfirmationBody weg
 │   └── publication.js                  # statusLabel zonder detail
 ├── components/
 │   ├── TakeOverButton.vue              # nieuw: knop met toestanden en animatie
@@ -119,9 +119,9 @@ US1 en US3 staan los van de rest. US2 en US4 wijzigen allebei `CourseCard` en `M
 - **Menu valt weg**: de statuskolom knipt af wat uitsteekt. jsdom toont dit niet; controleer in een echte browser, ook bij de
   onderste card.
 - **Fout gaat verloren**: het venster kan dicht zijn als het antwoord komt. Leg dit vast met een test (R1).
-- **Hoogte van de card**: 164 px is berekend, niet gemeten. Meet met het langste label op 901 en 1280 px.
+- **Hoogte van de card**: 164 px is gemeten met het langste label op 901 en 1280 px en past.
 - **Informatie verdwijnt**: het verschil tussen het soort video van het concept en van de Quest (feature 012) staat niet meer op de
-  card (R7). De e2e-test van 012 controleert dat nu nog en moet mee veranderen.
+  card (R7). Dat is besloten; de e2e-test van 012 controleert het nu nog en moet mee veranderen.
 
 ## Complexity Tracking
 

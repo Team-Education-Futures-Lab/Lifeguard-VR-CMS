@@ -57,7 +57,7 @@ test('US4: opslaan en terug, niet opslaan of annuleren', async ({ browser }) => 
 
   // De terugknop van de browser geeft dezelfde vraag; daarna opslaan en terug.
   await page.goto('/course-library?tab=mine');
-  await page.locator('li.row').filter({ hasText: title }).locator('.cc-main').click();
+  await page.locator('li.row').filter({ hasText: title }).locator('.cc-open').click();
   await expect(page).toHaveURL(editorUrl);
   await expect(blocks).toHaveCount(3);
   await addQuestion();

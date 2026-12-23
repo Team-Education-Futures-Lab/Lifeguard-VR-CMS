@@ -6,35 +6,16 @@ export function formatPublishedAt(iso, { timeZone } = {}) {
   return new Intl.DateTimeFormat('nl-NL', { dateStyle: 'long', timeStyle: 'short', timeZone }).format(new Date(iso))
 }
 
-/**
- * The title and the detail line of a status, with the texts of contracts/ui.md, and the CSS class
- * of the status dot (styles.css: grey for a draft, green for live).
- */
-const MODE_TEXT = { 360: '360°', flat: 'Plat' }
+const STATUS_LABELS = {
+  published: { title: 'Gepubliceerd', dot: 'live' },
+  published_changed: { title: 'Gepubliceerd · wijzigingen nog niet gepubliceerd', dot: 'changed' },
+}
 
 /**
- * `videoMode`/`liveVideoMode`: the type of the draft and of the live version (specs/012 FR-012).
- * When they differ, the detail says which type is on the Quests.
+ * The title of a status and the CSS class of its dot (styles.css: grey for a draft, green for live).
+ * Also after unpublishing: just "Concept" (verbeterronde V6). No version or date (specs/024 FR-018).
  */
-export function statusLabel({ status, publication, videoMode = null, liveVideoMode = null }, options = {}) {
-  const liveMode = liveVideoMode && videoMode && liveVideoMode !== videoMode ? ` · ${MODE_TEXT[liveVideoMode]}` : ''
-  if (status === 'published' && publication) {
-    return {
-      title: 'Gepubliceerd',
-      detail: `Versie ${publication.versionNumber} · ${formatPublishedAt(publication.publishedAt, options)}`,
-      dot: 'live',
-    }
-  }
-  if (status === 'published_changed' && publication) {
-    return {
-      title: 'Gepubliceerd · wijzigingen nog niet gepubliceerd',
-      detail: `Op de Quest: versie ${publication.versionNumber} · ${formatPublishedAt(publication.publishedAt, options)}${liveMode}`,
-      dot: 'changed',
-    }
-  }
-  // Also after unpublishing: just "Concept" (verbeterronde V6).
-  return { title: 'Concept', detail: '', dot: '' }
-}
+export const statusLabel = (status) => STATUS_LABELS[status] ?? { title: 'Concept', dot: '' }
 
 /**
  * The states of the publish button in the editor: the small text, the action and the colours in one

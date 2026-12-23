@@ -84,15 +84,15 @@ video's) en feature 005 (verbindingen en de compleetheidscontrole, FR-010 t/m FR
 
 De docent heeft een cursus af en klikt in de editor op "Publiceren". Het systeem vraagt in gewone
 taal om bevestiging, controleert de cursus en zet de inhoud vast als versie 1. Daarna staat de
-cursus als "Gepubliceerd" in het overzicht, met versienummer en datum, en is hij beschikbaar voor
+cursus als "Gepubliceerd" in het overzicht (zonder versienummer en datum; gewijzigd door spec 024), en is hij beschikbaar voor
 de Quest(s) van de eigen organisatie.
 
 **Why this priority**: Dit is de eerste schakel van de keten maken → publiceren → downloaden →
 doorlopen. Zonder publiceren komt geen enkele cursus op een Quest.
 
 **Independent Test**: Bouw een complete cursus (de editor toont "Cursus is compleet"), publiceer
-hem en bevestig: het overzicht en de editor tonen "Gepubliceerd · versie 1" met de datum van
-vandaag, en de vastgezette versie bevat precies de onderdelen, video's, antwoorden en verbindingen
+hem en bevestig: het overzicht toont "Gepubliceerd", de editor ook versie 1 met de datum van
+vandaag (gewijzigd door spec 024), en de vastgezette versie bevat precies de onderdelen, video's, antwoorden en verbindingen
 van het concept op dat moment.
 
 **Acceptance Scenarios**:
@@ -101,8 +101,8 @@ van het concept op dat moment.
    de docent op "Publiceren" klikt, **Then** verschijnt een bevestiging in eenvoudige taal die
    zegt wat er gebeurt (de cursus komt beschikbaar voor de Quests van de organisatie).
 2. **Given** die bevestiging, **When** de docent bevestigt, **Then** wordt de huidige inhoud
-   vastgezet als versie 1 met de publicatiedatum, en tonen editor en overzicht "Gepubliceerd ·
-   versie 1" met die datum.
+   vastgezet als versie 1 met de publicatiedatum, toont het overzicht "Gepubliceerd" en toont de
+   editor ook versie 1 met die datum (gewijzigd door spec 024).
 3. **Given** die bevestiging, **When** de docent annuleert, **Then** verandert er niets.
 4. **Given** een zojuist gepubliceerde cursus, **When** de docent verder bewerkt in de editor,
    **Then** kan dat gewoon; het concept blijft bewerkbaar en de gepubliceerde versie verandert
@@ -168,7 +168,7 @@ tekst.
 
 1. **Given** een gepubliceerde cursus, **When** de docent de inhoud wijzigt en als concept
    opslaat, **Then** tonen overzicht en editor "Gepubliceerd, met wijzigingen die nog niet
-   gepubliceerd zijn", plus versienummer en datum van de live versie.
+   gepubliceerd zijn"; de editor toont ook versienummer en datum van de live versie (gewijzigd door spec 024).
 2. **Given** die status, **When** de docent opnieuw publiceert en bevestigt, **Then** ontstaat
    een nieuwe versie met het volgende versienummer en de datum van nu; deze vervangt de vorige
    als live versie, en de vorige blijft bewaard maar is niet meer live.
@@ -218,21 +218,21 @@ het concept is ongewijzigd. Publiceer opnieuw: de cursus is weer beschikbaar.
 ### User Story 5 - In het overzicht zien wat live staat (Priority: P2)
 
 In het cursusoverzicht ziet de docent bij elke cursus van de eigen organisatie in één oogopslag
-of hij concept is, gepubliceerd, of gepubliceerd met niet-gepubliceerde wijzigingen, en bij een
-gepubliceerde cursus het versienummer en de publicatiedatum van de live versie.
+of hij concept is, gepubliceerd, of gepubliceerd met niet-gepubliceerde wijzigingen. Het
+versienummer en de publicatiedatum staan alleen in de editor (gewijzigd door spec 024).
 
 **Why this priority**: Overzicht over wat er op de Quests staat; bouwt voort op story 1 t/m 4.
 
 **Independent Test**: Zet drie cursussen in de drie verschillende statussen en open het overzicht:
-elke cursus toont de juiste status, en de gepubliceerde tonen versienummer en datum.
+elke cursus toont de juiste status, zonder versienummer en datum (gewijzigd door spec 024).
 
 **Acceptance Scenarios**:
 
 1. **Given** cursussen in de statussen concept, gepubliceerd en gepubliceerd met wijzigingen,
    **When** de docent het overzicht opent, **Then** toont elke cursus de juiste status in tekst
-   (niet alleen met kleur), en de gepubliceerde het versienummer en de publicatiedatum.
+   (niet alleen met kleur), zonder versienummer en publicatiedatum (gewijzigd door spec 024).
 2. **Given** de editor van een cursus, **When** de docent hem opent, **Then** staat dezelfde
-   status met versienummer en datum ook in de editor.
+   status daar ook, met versienummer en datum.
 
 ---
 
@@ -379,8 +379,8 @@ elke cursus toont de juiste status, en de gepubliceerde tonen versienummer en da
   "Inhoudelijk" betekent alles wat FR-004 vastzet; de plaats van blokken op het canvas telt niet
   mee. Niet-opgeslagen wijzigingen in de editor tellen niet mee.
 - **FR-019**: Het cursusoverzicht en de editor MUST de status tonen in tekst (kleur is nooit het
-  enige signaal), en bij een live versie het versienummer en de publicatiedatum. In de editor MUST
-  de status direct na publiceren, onpubliceren en opslaan zijn bijgewerkt, zonder herladen.
+  enige signaal). Bij een live versie MUST de editor ook het versienummer en de publicatiedatum tonen;
+  het cursusoverzicht MUST NOT (gewijzigd door spec 024, FR-018). In de editor MUST de status direct na publiceren, onpubliceren en opslaan zijn bijgewerkt, zonder herladen.
 - **FR-020**: Publiceren en onpubliceren staan in één knop met keuzemenu, links in de editorbalk
   naast de status. De knop heet "Publiceren" zolang de cursus niet live staat en "Wijzigingen
   publiceren" als hij live staat. Bij een gepubliceerde cursus zonder niet-gepubliceerde
@@ -440,7 +440,7 @@ elke cursus toont de juiste status, en de gepubliceerde tonen versienummer en da
   onpubliceren slaagt.
 - **SC-006**: Bij 20 snel achter elkaar of gelijktijdig verstuurde publicatieverzoeken voor één
   cursus heeft de cursus daarna precies één live versie en geen dubbele versienummers.
-- **SC-007**: In het overzicht klopt de getoonde status (met versienummer en datum) in 100% van de
+- **SC-007**: In het overzicht klopt de getoonde status in 100% van de
   geteste situaties: nooit gepubliceerd, gepubliceerd, gewijzigd na publiceren, alleen canvas
   verschoven, onpubliceerd, opnieuw gepubliceerd.
 - **SC-008**: Een onbeschikbare video houdt publiceren in 100% van de geteste gevallen tegen als

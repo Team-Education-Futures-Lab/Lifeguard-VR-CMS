@@ -53,6 +53,8 @@ test('scenario 13b: een codewijziging beeindigt de sessie en alleen de nieuwe co
   const pageA = await (await t.browserContext(browser)).newPage();
   await loginViaScreen(pageA, org.loginCode, TEST_PASSWORD);
   await expect(mainMenu(pageA)).toBeVisible();
+  // Eerst alles laden: een verzoek dat nog loopt, brengt A anders al vóór de klik naar /login.
+  await pageA.waitForLoadState('networkidle');
 
   // De beheerder wijzigt de code van A.
   const newCode = `${org.loginCode}-N`;
